@@ -497,6 +497,31 @@ describe("menu on the tree (EU-1, EU-4)", () => {
     expect(body.children.filter((c) => c.className === "ctx-menu")).toHaveLength(1);
   });
 
+  it("acts on the entry drawn under the pointer when a listing arrived before the next render", () => {
+    const t = sidebar();
+    const drawn = (rel: string) => {
+      const row = new El();
+      row.className = "tree-row";
+      row.dataset.i = String(t.index(rel));
+      return row;
+    };
+    const vide = drawn("Vide");
+    const accueil = drawn("Accueil.md");
+    // A new entry above them moves every index; the rows are not redrawn yet.
+    t.sb.setTree(tree(["Aaa/", ...PATHS]));
+    expect(t.index("Vide")).not.toBe(Number(vide.dataset.i));
+    t.s.treeEl.fire("contextmenu", { target: vide, button: 2, clientX: 1, clientY: 1 });
+    expect([t.s.menu?.target.kind, t.s.menu?.target.rel]).toEqual(["folder", "Vide"]);
+    t.sb.closeMenu();
+    // The entry drawn is gone from the new tree: no menu, on another entry or the root.
+    t.sb.setTree(tree(["Aaa/", ...PATHS.filter((p) => p !== "Accueil.md")]));
+    t.s.treeEl.fire("contextmenu", { target: accueil, button: 2, clientX: 1, clientY: 1 });
+    expect(t.menuEl()).toBeUndefined();
+    t.flush();
+    t.rightClick("Vide");
+    expect(t.s.menu?.target.rel).toBe("Vide");
+  });
+
   it("takes the empty area and the vault name for the vault root", () => {
     const t = sidebar();
     t.rightClick(null);

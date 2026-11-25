@@ -85,6 +85,8 @@ export class Sidebar {
   private treeFoot = document.createElement("div");
   private roots: TNode[] = [];
   private rows: TNode[] = [];
+  /** `rows` as the last render drew them: what the `data-i` of the row elements index. */
+  private renderedRows: TNode[] = [];
   private expanded = new Set<string>();
   private treeRoot: string | null = null;
   private fileCount = 0;
@@ -317,6 +319,7 @@ export class Sidebar {
       this.treeRoot = null;
       this.sizer.style.height = "0px";
       this.sizer.innerHTML = "";
+      this.renderedRows = [];
       this.treeFoot.textContent = "";
       this.renderedFrom = this.renderedTo = -1;
       return;
@@ -382,9 +385,20 @@ export class Sidebar {
     // Never the menu of the browser on the tree; ours opens on a right click only.
     e.preventDefault();
     const row = (e.target as HTMLElement).closest(".tree-row") as HTMLElement | null;
-    const node = row ? this.rows[Number(row.dataset.i)] : null;
+    const node = row ? this.nodeOfRow(row) : null;
     if (e.button !== 2 || (row && !node)) return;
     this.openMenu(e, node ?? null, this.treeEl);
+  }
+
+  /**
+   * The entry a rendered row shows. `data-i` indexes the rows of the last render: a listing that arrived since then
+   * changed `rows` before the next frame redraws them. Null when the current rows no longer hold that entry.
+   */
+  private nodeOfRow(row: HTMLElement): TNode | null {
+    const shown = this.renderedRows[Number(row.dataset.i)];
+    if (!shown) return null;
+    if (this.rows === this.renderedRows) return shown;
+    return this.rows.find((r) => r.path === shown.path && r.isDir === shown.isDir) ?? null;
   }
 
   private onVaultMenu(e: MouseEvent): void {
@@ -421,7 +435,7 @@ export class Sidebar {
 
   /** The element of a row, when it is among those rendered. */
   private rowElement(rel: string): HTMLElement | null {
-    const i = rel ? this.rows.findIndex((r) => r.path === rel) : -1;
+    const i = rel ? this.renderedRows.findIndex((r) => r.path === rel) : -1;
     return i < 0 ? null : this.sizer.querySelector<HTMLElement>(`.tree-row[data-i="${i}"]`);
   }
 
@@ -558,6 +572,7 @@ export class Sidebar {
       html = `<div class="tree-empty">${tx("tree-filter.empty")}</div>`;
     }
     this.sizer.innerHTML = html;
+    this.renderedRows = this.rows;
     this.renderedFrom = a;
     this.renderedTo = b;
     this.app.metrics.treeRowsInDom = b - a;
