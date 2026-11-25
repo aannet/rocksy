@@ -1,0 +1,47 @@
+{
+ "app": {
+  "dataDir": "{IT}\\data-lotd",
+  "fresh": false,
+  "args": []
+ },
+ "steps": [
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 20000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "T.wait(()=>!!rocksy.vaultRoot,5000).then(()=>rocksy.vaultRoot?1:rocksy.openVault(T.it('d-x20')).then(()=>2))",
+   "save": "vaultOpenedBy"
+  },
+  {
+   "wait": "rocksy.indexEvents.some(e=>e.searchReady)",
+   "timeout": 300000,
+   "save": "indexWaitMs"
+  },
+  {
+   "sleep": 8000
+  },
+  {
+   "eval": "JSON.stringify(rocksy.indexEvents.map(e=>({atMs:e.atMs,fromCache:e.fromCache,files:e.files,links:e.links,unresolvedLinks:e.unresolvedLinks,searchReady:e.searchReady,reread:e.reread,removed:e.removed,pending:e.pending,ms:e.ms})))",
+   "save": "events"
+  },
+  {
+   "eval": "(async()=>{const v=(...p)=>T.vault('ZZ_LOTD',...p);const name=(p)=>p&&p.split('\\\\').pop();const out=await T.inv('outgoing_links',{path:v('Lecture.markdown')});const src=await T.inv('outgoing_links',{path:v('Source D.md')});const back=await T.inv('backlinks',{path:v('Cible D.md')});const img=await T.inv('backlinks',{path:v('couv.png')});const lec=await T.inv('backlinks',{path:v('Lecture.markdown')});const tags=await T.inv('tags_list',{query:'lotd'});const s=await T.inv('search',{query:'lecturelotd',limit:5});return JSON.stringify({lectureOut:out.map(l=>[l.target,name(l.resolved),l.kind,l.line,l.col]),sourceOut:src.map(l=>[l.target,name(l.resolved)]),cibleBack:back.map(b=>[name(b.path),b.kind,b.line,b.col]),imageBack:img.map(b=>[name(b.path),b.kind,b.line,b.col]),lectureBack:lec.map(b=>[name(b.path),b.line,b.col]),tags,search:s.hits.map(h=>name(h.path)),index:rocksy.indexInfo&&{files:rocksy.indexInfo.files,links:rocksy.indexInfo.links,unresolved:rocksy.indexInfo.unresolvedLinks}})})()",
+   "save": "lotdLinks"
+  },
+  {
+   "py": "jsonlall",
+   "path": "{IT}\\data-lotd\\timings.jsonl",
+   "name": "vault-listing",
+   "save": "listings"
+  },
+  {
+   "py": "closetimed",
+   "waitMs": 15000,
+   "save": "closed"
+  }
+ ]
+}

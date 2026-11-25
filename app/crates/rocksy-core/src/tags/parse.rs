@@ -12,9 +12,9 @@
 //! (text, destination and title), HTML tags and autolinks. URLs need no
 //! special case: their `#` is never preceded by whitespace.
 
-use super::frontmatter::parse_frontmatter;
+use super::frontmatter::{frontmatter_links, parse_frontmatter, Frontmatter};
 use super::links::{parse_markdown_link, parse_wikilink, LinkTarget};
-use super::TagSource;
+use super::{LinkKind, LinkSpan, TagSource};
 use crate::excerpt::line_excerpt;
 use memchr::{memchr, memchr2, memchr2_iter, memmem};
 
@@ -53,7 +53,7 @@ pub(crate) struct RawLink {
 pub(crate) struct Parsed<'a> {
     pub occs: Vec<RawOcc<'a>>,
     pub excerpts: Vec<String>,
-    /// Links in document order (none inside the frontmatter).
+    /// Links in document order (those of the frontmatter first).
     pub links: Vec<RawLink>,
 }
 
@@ -277,7 +277,8 @@ impl LineMemo {
     }
 }
 
-/// A link found on a line: byte span and what it points to.
+/// A link found on a line: byte span and what it points to. `target.path`
+/// is a byte range of the line.
 pub(crate) struct LinkHit {
     pub start: usize,
     pub end: usize,
@@ -286,26 +287,57 @@ pub(crate) struct LinkHit {
     pub target: LinkTarget,
 }
 
+/// What [`scan_link`] found at an opening bracket.
+pub(crate) struct Scanned {
+    /// Index after the link.
+    pub end: usize,
+    /// The target when it is a link to a file (with `true` for Markdown
+    /// syntax); its `path` is a byte range of the line.
+    pub found: Option<(bool, LinkTarget)>,
+    /// For a Markdown link (inline or reference form): index of the `]`
+    /// that closes its text, which may hold links of its own.
+    pub text_end: Option<usize>,
+}
+
 /// If a wikilink (`[[...]]`), an inline link (`[text](dest "title")`) or a
-/// reference link (`[text][ref]`) starts at `i`, returns the index after it
-/// and, when it is a link to a file, its target (with `true` for Markdown
-/// syntax).
-fn scan_link(line: &str, i: usize, memo: &mut LineMemo) -> Option<(usize, Option<(bool, LinkTarget)>)> {
+/// reference link (`[text][ref]`) starts at `i`, returns what it is.
+fn scan_link(line: &str, i: usize, memo: &mut LineMemo) -> Option<Scanned> {
     let b = line.as_bytes();
     if b.get(i + 1) == Some(&b'[') {
         let j = memo.wiki_close(b, i + 2)?;
-        return Some((j + 2, parse_wikilink(&line[i + 2..j]).map(|t| (false, t))));
+        let found = parse_wikilink(&line[i + 2..j]).map(|t| (false, t.shifted(i + 2)));
+        return Some(Scanned { end: j + 2, found, text_end: None });
     }
     let after_text = memo.matching(b, i)?;
     match b.get(after_text) {
         Some(b'(') => {
             let end = memo.matching(b, after_text)?;
             let target = parse_markdown_link(&line[i + 1..after_text - 1], &line[after_text + 1..end - 1]);
-            Some((end, target.map(|t| (true, t))))
+            let found = target.map(|t| (true, t.shifted(after_text + 1)));
+            Some(Scanned { end, found, text_end: Some(after_text - 1) })
         }
-        Some(b'[') => Some((memo.matching(b, after_text)?, None)),
+        Some(b'[') => Some(Scanned { end: memo.matching(b, after_text)?, found: None, text_end: Some(after_text - 1) }),
         _ => None,
     }
+}
+
+/// Where the scan goes once it is past the text of an enclosing Markdown
+/// link: (index of the `]` closing that text, index after the link). The
+/// text of a link is scanned for links (an image inside a link); its
+/// destination is not, and neither holds tags.
+type Enclosing = Vec<(usize, usize)>;
+
+/// Leaves the text of the enclosing links that `i` reached: returns where
+/// the scan continues.
+fn leave_link_texts(enclosing: &mut Enclosing, mut i: usize) -> usize {
+    while let Some(&(text_end, end)) = enclosing.last() {
+        if i < text_end {
+            break;
+        }
+        enclosing.pop();
+        i = i.max(end);
+    }
+    i
 }
 
 /// Appends the tags of `line[from..]` to `out` and its links to `links`.
@@ -316,9 +348,21 @@ pub(crate) fn scan_inline(line: &str, from: usize, out: &mut Vec<Hit>, links: &m
         return;
     }
     let mut memo = LineMemo::default();
+    let mut enclosing = Enclosing::new();
     let mut i = from;
     let mut prev_ws = true;
     while i < b.len() {
+        if !enclosing.is_empty() {
+            let depth = enclosing.len();
+            i = leave_link_texts(&mut enclosing, i);
+            if enclosing.len() != depth {
+                // Right after a link, as when it is jumped over whole.
+                prev_ws = false;
+            }
+            if i >= b.len() {
+                break;
+            }
+        }
         let c = b[i];
         match c {
             b' ' | b'\t' => {
@@ -326,7 +370,7 @@ pub(crate) fn scan_inline(line: &str, from: usize, out: &mut Vec<Hit>, links: &m
                 i += 1;
             }
             b'#' => {
-                if prev_ws {
+                if prev_ws && enclosing.is_empty() {
                     if let Some((start, end)) = tag_at(line, i + 1) {
                         out.push(Hit { hash: i, start, end });
                         i = end;
@@ -356,11 +400,19 @@ pub(crate) fn scan_inline(line: &str, from: usize, out: &mut Vec<Hit>, links: &m
                 let embed = i > from && b[i - 1] == b'!';
                 let start = if embed { i - 1 } else { i };
                 i = match scan_link(line, i, &mut memo) {
-                    Some((end, found)) => {
+                    Some(Scanned { end, found, text_end }) => {
                         if let Some((markdown, target)) = found {
                             links.push(LinkHit { start, end, embed, markdown, target });
                         }
-                        end
+                        match text_end {
+                            // Scan the text of the link, then jump over its
+                            // destination.
+                            Some(text_end) if text_end > i + 1 => {
+                                enclosing.push((text_end, end));
+                                i + 1
+                            }
+                            _ => end,
+                        }
                     }
                     None => i + 1,
                 };
@@ -650,6 +702,7 @@ struct Pending {
     block: u32,
 }
 
+#[derive(Default)]
 struct Blocks {
     spans: Vec<(u32, u32)>,
     pending: Vec<Pending>,
@@ -842,60 +895,75 @@ fn block_pass(lines: &[&str], body_start: usize, blocks: &mut Blocks) {
 // Entry point
 // ---------------------------------------------------------------------------
 
-/// Analyses a text: frontmatter tags first, then inline tags in document
-/// order.
-pub(crate) fn parse(text: &str) -> Parsed<'_> {
-    let mut parsed = Parsed { occs: Vec::new(), excerpts: Vec::new(), links: Vec::new() };
+/// What one pass over a text finds; shared by [`parse`] and [`link_spans`]
+/// so that the index and the link spans can never disagree.
+struct Analysis<'a> {
+    lines: Vec<&'a str>,
+    frontmatter: Option<Frontmatter>,
+    /// Links (frontmatter first, then body) and tags of the body.
+    blocks: Blocks,
+    /// Number of links at the start of `blocks.links` that are in the
+    /// frontmatter.
+    frontmatter_links: usize,
+}
+
+fn analyse(text: &str) -> Option<Analysis<'_>> {
     // Cheapest exit: without a `#`, a `[` or a frontmatter there is neither
     // a tag nor a link.
     let has_hash = memchr2(b'#', b'[', text.as_bytes()).is_some();
     let may_have_frontmatter = text.starts_with("---") || text.starts_with("\u{feff}---");
     if !has_hash && !may_have_frontmatter {
-        return parsed;
+        return None;
     }
-
     let lines = split_lines(text);
+    let frontmatter = if may_have_frontmatter { parse_frontmatter(&lines) } else { None };
+    let mut blocks = Blocks::default();
+    let mut fm_links = 0;
+    if has_hash {
+        let mut body_start = 0;
+        if let Some(fm) = &frontmatter {
+            frontmatter_links(&lines, fm.close_line, &mut blocks.links);
+            fm_links = blocks.links.len();
+            body_start = fm.close_line + 1;
+        }
+        if body_start < lines.len() {
+            block_pass(&lines, body_start, &mut blocks);
+        }
+    }
+    Some(Analysis { lines, frontmatter, blocks, frontmatter_links: fm_links })
+}
+
+/// Analyses a text: frontmatter tags first, then inline tags in document
+/// order; links in document order.
+pub(crate) fn parse(text: &str) -> Parsed<'_> {
+    let mut parsed = Parsed { occs: Vec::new(), excerpts: Vec::new(), links: Vec::new() };
+    let Some(Analysis { lines, frontmatter, mut blocks, .. }) = analyse(text) else { return parsed };
     let n = lines.len();
     let last_line = n.saturating_sub(1);
-    let mut body_start = 0;
 
-    if may_have_frontmatter {
-        if let Some(fm) = parse_frontmatter(&lines) {
-            body_start = fm.close_line + 1;
-            if !fm.tags.is_empty() {
-                let excerpt = if body_start < n {
-                    build_excerpt(&lines, body_start, 0, last_line, false)
-                } else {
-                    String::new()
-                };
-                parsed.excerpts.push(excerpt);
-                for t in &fm.tags {
-                    let line = lines[t.line];
-                    parsed.occs.push(RawOcc {
-                        tag: &line[t.start..t.end],
-                        source: TagSource::Frontmatter,
-                        start_line: 0,
-                        end_line: last_line as u32,
-                        tag_line: t.line as u32,
-                        tag_col: col_utf16(line, t.col),
-                        excerpt: 0,
-                    });
-                }
+    if let Some(fm) = &frontmatter {
+        let body_start = fm.close_line + 1;
+        if !fm.tags.is_empty() {
+            let excerpt = if body_start < n {
+                build_excerpt(&lines, body_start, 0, last_line, false)
+            } else {
+                String::new()
+            };
+            parsed.excerpts.push(excerpt);
+            for t in &fm.tags {
+                let line = lines[t.line];
+                parsed.occs.push(RawOcc {
+                    tag: &line[t.start..t.end],
+                    source: TagSource::Frontmatter,
+                    start_line: 0,
+                    end_line: last_line as u32,
+                    tag_line: t.line as u32,
+                    tag_col: col_utf16(line, t.col),
+                    excerpt: 0,
+                });
             }
         }
     }
-    if !has_hash || body_start >= n {
-        return parsed;
-    }
-
-    let mut blocks = Blocks {
-        spans: Vec::new(),
-        pending: Vec::new(),
-        hits: Vec::new(),
-        links: Vec::new(),
-        link_hits: Vec::new(),
-    };
-    block_pass(&lines, body_start, &mut blocks);
 
     let mut cols = ColCursor::new();
     for (line_no, hit) in blocks.links.drain(..) {
@@ -948,6 +1016,35 @@ pub(crate) fn parse(text: &str) -> Parsed<'_> {
     parsed
 }
 
+/// Every link of a text with its byte spans in the whole text (see
+/// [`LinkSpan`]): the links [`parse`] gives, in the same order.
+pub(crate) fn link_spans(text: &str) -> Vec<LinkSpan> {
+    let Some(analysis) = analyse(text) else { return Vec::new() };
+    let base = text.as_ptr() as usize;
+    let mut cols = ColCursor::new();
+    let mut out = Vec::with_capacity(analysis.blocks.links.len());
+    for (k, (line_no, hit)) in analysis.blocks.links.into_iter().enumerate() {
+        let line = analysis.lines[line_no as usize];
+        // Lines are slices of `text`: their offset is where they start.
+        let off = line.as_ptr() as usize - base;
+        let LinkTarget { target, heading, alias, path, angle } = hit.target;
+        out.push(LinkSpan {
+            kind: if hit.embed { LinkKind::Embed } else { LinkKind::Link },
+            markdown: hit.markdown,
+            frontmatter: k < analysis.frontmatter_links,
+            target,
+            heading,
+            alias,
+            span: off + hit.start..off + hit.end,
+            path: off + path.0..off + path.1,
+            angle,
+            line: line_no,
+            col: cols.col(line_no, line, hit.start),
+        });
+    }
+    out
+}
+
 // ---------------------------------------------------------------------------
 // Tests: the linear scanner against the straightforward one
 // ---------------------------------------------------------------------------
@@ -981,13 +1078,14 @@ mod linear_tests {
         None
     }
 
-    fn ref_scan_link(line: &str, i: usize) -> Option<(usize, Option<(bool, LinkTarget)>)> {
+    fn ref_scan_link(line: &str, i: usize) -> Option<Scanned> {
         let b = line.as_bytes();
         if b.get(i + 1) == Some(&b'[') {
             let mut j = i + 2;
             while j + 1 < b.len() {
                 if b[j] == b']' && b[j + 1] == b']' {
-                    return Some((j + 2, parse_wikilink(&line[i + 2..j]).map(|t| (false, t))));
+                    let found = parse_wikilink(&line[i + 2..j]).map(|t| (false, t.shifted(i + 2)));
+                    return Some(Scanned { end: j + 2, found, text_end: None });
                 }
                 j += 1;
             }
@@ -998,9 +1096,9 @@ mod linear_tests {
             Some(b'(') => {
                 let end = ref_matching(b, after_text, b'(', b')')?;
                 let target = parse_markdown_link(&line[i + 1..after_text - 1], &line[after_text + 1..end - 1]);
-                Some((end, target.map(|t| (true, t))))
+                Some(Scanned { end, found: target.map(|t| (true, t.shifted(after_text + 1))), text_end: Some(after_text - 1) })
             }
-            Some(b'[') => Some((ref_matching(b, after_text, b'[', b']')?, None)),
+            Some(b'[') => Some(Scanned { end: ref_matching(b, after_text, b'[', b']')?, found: None, text_end: Some(after_text - 1) }),
             _ => None,
         }
     }
@@ -1016,9 +1114,18 @@ mod linear_tests {
 
     fn ref_scan_inline(line: &str, from: usize, out: &mut Vec<Hit>, links: &mut Vec<LinkHit>) {
         let b = line.as_bytes();
+        let mut enclosing = Enclosing::new();
         let mut i = from;
         let mut prev_ws = true;
         while i < b.len() {
+            let depth = enclosing.len();
+            i = leave_link_texts(&mut enclosing, i);
+            if enclosing.len() != depth {
+                prev_ws = false;
+            }
+            if i >= b.len() {
+                break;
+            }
             let c = b[i];
             match c {
                 b' ' | b'\t' => {
@@ -1026,7 +1133,7 @@ mod linear_tests {
                     i += 1;
                 }
                 b'#' => {
-                    if prev_ws {
+                    if prev_ws && enclosing.is_empty() {
                         if let Some((start, end)) = tag_at(line, i + 1) {
                             out.push(Hit { hash: i, start, end });
                             i = end;
@@ -1056,11 +1163,17 @@ mod linear_tests {
                     let embed = i > from && b[i - 1] == b'!';
                     let start = if embed { i - 1 } else { i };
                     i = match ref_scan_link(line, i) {
-                        Some((end, found)) => {
+                        Some(Scanned { end, found, text_end }) => {
                             if let Some((markdown, target)) = found {
                                 links.push(LinkHit { start, end, embed, markdown, target });
                             }
-                            end
+                            match text_end {
+                                Some(text_end) if text_end > i + 1 => {
+                                    enclosing.push((text_end, end));
+                                    i + 1
+                                }
+                                _ => end,
+                            }
                         }
                         None => i + 1,
                     };
@@ -1173,7 +1286,8 @@ mod linear_tests {
         assert_eq!(target("[ voir [a](b.md)"), [(7, "b.md".to_string())]);
         assert_eq!(target("[[ voir [a](b.md)"), [(8, "b.md".to_string())]);
         assert_eq!(target("[ ( [ [a](b.md) et [[c]]"), [(6, "b.md".to_string()), (19, "c".to_string())]);
-        assert_eq!(target("[x [y [a [b](c.md)](d.md)"), [(6, "d.md".to_string())]);
+        // A link inside the text of another one is found too, after it.
+        assert_eq!(target("[x [y [a [b](c.md)](d.md)"), [(6, "d.md".to_string()), (9, "c.md".to_string())]);
         assert_eq!(target("\\[ [a](b.md) \\] [c](d.md"), [(3, "b.md".to_string())]);
         assert_eq!(target("[a](b(1).md) [c](d(.md)"), [(0, "b(1).md".to_string())]);
     }

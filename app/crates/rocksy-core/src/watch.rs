@@ -50,7 +50,7 @@ pub struct ChangeBatch {
     /// operating system, watcher error, or the root itself changed): check
     /// everything.
     pub truncated: bool,
-    /// Number of `.md` files among `paths`.
+    /// Number of notes (`.md` and `.markdown` files) among `paths`.
     pub markdown: usize,
     /// Raw events that contributed to the batch (after filtering).
     pub events: usize,
@@ -189,7 +189,7 @@ impl Accumulator {
         self.folders.clear();
         let markdown = paths
             .iter()
-            .filter(|p| p.len() > 3 && p.as_bytes()[p.len() - 3..].eq_ignore_ascii_case(b".md"))
+            .filter(|p| crate::tags::is_note_path(p))
             .count();
         let batch = ChangeBatch {
             root: self.root.clone(),

@@ -8,7 +8,7 @@
 mod common;
 
 use common::TempDir;
-use rocksy_core::{file_tags, BuildOptions, CancelToken, LinkKind, VaultIndex};
+use rocksy_core::{file_tags, link_spans, BuildOptions, CancelToken, LinkKind, VaultIndex};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -110,6 +110,40 @@ fn many_tags_and_links_on_one_line_are_parsed_in_linear_time() {
     }
 }
 
+/// Links nested in the text of other links, and links in a huge
+/// frontmatter value: still one pass over the line.
+#[test]
+fn nested_links_on_one_line_are_parsed_in_linear_time() {
+    // Larger than the other cases: the quadratic versions (the text of each
+    // level copied as its alias, the highlight of each level counted whole
+    // for its excerpt) took 3 s at half this size; the linear one takes
+    // under 1 s unoptimised on an idle machine.
+    const N: usize = 40_000;
+    // 40 000 levels of nesting: `[x [x ... ](a.md)](a.md)...`.
+    let deep = format!("{}{}", "[x ".repeat(N), "](a.md)".repeat(N));
+    let spans = timed("40 000 nested links on one line of 400 KB", 4000, || link_spans(&deep));
+    assert_eq!(spans.len(), N);
+    assert!(spans.iter().enumerate().all(|(k, l)| l.span.start == 3 * k && &deep[l.path.clone()] == "a.md"));
+    assert!(spans.iter().all(|l| l.alias.as_ref().is_some_and(|a| a.chars().count() <= 241)));
+    // Side by side: 40 000 images inside links.
+    let flat = "[![i](b.png)](c.md) ".repeat(N);
+    let spans = timed("40 000 images inside links on one line of 800 KB", 4000, || link_spans(&flat));
+    assert_eq!(spans.len(), 2 * N);
+    assert_eq!((spans[1].target.as_str(), spans[2 * N - 2].target.as_str()), ("b.png", "c.md"));
+    // The same through the tag and link analyser of the index, which also
+    // builds an excerpt per link, slow when unoptimised: an eighth of the
+    // levels (linear: about 0.6 s unoptimised; release builds were checked
+    // to scale linearly up to 40 000 levels).
+    let eighth = format!("{}{} #fin", "[x ".repeat(N / 8), "](a.md)".repeat(N / 8));
+    let fragments = timed("5 000 nested links with excerpts and a tag after them", 3000, || file_tags("/v/x.md", &eighth));
+    assert_eq!(fragments.len(), 1);
+    // A frontmatter value full of wikilinks, then one never closed.
+    let fm = format!("---\nk: \"{}\"\nj: \"{}\n---\n", "[[a]] ".repeat(N), "[[b ".repeat(N));
+    let spans = timed("40 000 links in one frontmatter value", 1500, || link_spans(&fm));
+    assert_eq!(spans.len(), N);
+    assert!(spans.iter().all(|l| l.frontmatter && &fm[l.path.clone()] == "a"));
+}
+
 /// An opener that is never closed hides nothing that follows it.
 #[test]
 fn a_real_link_after_unclosed_openers_is_still_found() {
@@ -123,8 +157,9 @@ fn a_real_link_after_unclosed_openers_is_still_found() {
         ("[[ voir [a](b.md)", &[("b.md", 8)]),
         ("[ ( [ voir [a](b.md) puis [[c]]", &[("b.md", 11), ("c", 26)]),
         ("[x [y [z [a](b.md) fin", &[("b.md", 9)]),
-        // Nested brackets in the text: the outer link wins.
-        ("[x [a [b](c.md)](b.md)", &[("b.md", 3)]),
+        // Nested brackets in the text: the outer link, then the one in its
+        // text.
+        ("[x [a [b](c.md)](b.md)", &[("b.md", 3), ("c.md", 6)]),
         ("[a [b]](b.md) et [ [c](c.md)", &[("b.md", 0), ("c.md", 19)]),
         // Escaped brackets neither open nor close.
         ("\\[ [a](b.md) \\] [c](c.md", &[("b.md", 3)]),

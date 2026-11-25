@@ -43,8 +43,8 @@ pub use refresh::{refresh_pass, RefreshOutcome};
 pub use search::{SearchHit, SearchMatch, SearchResult};
 pub use session::{load_session, save_session, Session};
 pub use tags::{
-    file_tags, tags_index_path, BuildOptions, CancelToken, Fragment, Housekeeping, IndexReady, LinkKind,
-    LinkRef, OutLink, ReconcileOutcome, ReconcileReport, TagCount, TagIndex, TagSource, TagStats,
+    file_tags, link_spans, percent_decode, tags_index_path, BuildOptions, CancelToken, Fragment, Housekeeping,
+    IndexReady, LinkKind, LinkRef, LinkResolver, LinkSpan, OutLink, ReconcileOutcome, ReconcileReport, TagCount, TagIndex, TagSource, TagStats,
     TagsProgress, TagsReady, UnresolvedLink, VaultIndex, MAX_RESULTS, SEARCH_COMMIT_DELAY, TAGS_SAVE_DELAY,
 };
 pub use tree::{

@@ -1,11 +1,19 @@
-//! Minimal YAML frontmatter reader: only the top-level `tags` / `tag` keys.
+//! Minimal YAML frontmatter reader: the top-level `tags` / `tag` keys, and
+//! the wikilinks written in quoted values.
 //!
-//! Supported values: plain or quoted string (split on commas and spaces),
-//! flow list `[a, "b"]` (possibly spanning several lines) and block list
-//! (`- a`). A leading `#` is optional but, as in YAML, an unquoted `#` starts
-//! a comment: `tags: "#a"` is a tag, `tags: #a` is not.
+//! Tags: plain or quoted string (split on commas and spaces), flow list
+//! `[a, "b"]` (possibly spanning several lines) and block list (`- a`). A
+//! leading `#` is optional but, as in YAML, an unquoted `#` starts a
+//! comment: `tags: "#a"` is a tag, `tags: #a` is not.
+//!
+//! Links: `[[...]]` and `![[...]]` inside a quoted value on one line, under
+//! any key and at any depth (`key: "[[a]]"`, `- '[[a]]'`, `["[[a]]", ...]`).
+//! A value whose text holds a YAML escape (`\` between double quotes, `''`
+//! between single quotes) is skipped: its text in the file is not its value.
 
-use super::parse::whole_tag;
+use super::links::parse_wikilink;
+use super::parse::{whole_tag, LinkHit};
+use memchr::memmem;
 
 pub(crate) struct FmTag {
     pub line: usize,
@@ -120,6 +128,97 @@ fn flow_list(lines: &[&str], mut line_idx: usize, mut from: usize, close_line: u
         }
         line_idx += 1;
         from = 0;
+    }
+}
+
+/// End of the quoted value whose content starts at `from` (`q` is the
+/// quote): index of the closing quote and whether the content holds an
+/// escape. `None` if the value does not end on this line.
+fn closing_quote(b: &[u8], from: usize, q: u8) -> Option<(usize, bool)> {
+    let mut escaped = false;
+    let mut i = from;
+    while i < b.len() {
+        let c = b[i];
+        if q == b'"' && c == b'\\' {
+            escaped = true;
+            i += 2;
+        } else if c == q {
+            if q == b'\'' && b.get(i + 1) == Some(&b'\'') {
+                escaped = true;
+                i += 2;
+            } else {
+                return Some((i, escaped));
+            }
+        } else {
+            i += 1;
+        }
+    }
+    None
+}
+
+/// Wikilinks of `line[from..to]` (the content of a quoted value).
+fn wikilinks_in(line_idx: usize, line: &str, from: usize, to: usize, out: &mut Vec<(u32, LinkHit)>) {
+    let content = &line.as_bytes()[from..to];
+    let mut k = 0;
+    while let Some(pos) = memmem::find(&content[k..], b"[[") {
+        let open = k + pos;
+        let Some(close) = memmem::find(&content[open + 2..], b"]]").map(|p| open + 2 + p) else { break };
+        if let Some(target) = parse_wikilink(&line[from + open + 2..from + close]) {
+            let embed = open > 0 && content[open - 1] == b'!';
+            out.push((
+                line_idx as u32,
+                LinkHit {
+                    start: from + open - usize::from(embed),
+                    end: from + close + 2,
+                    embed,
+                    markdown: false,
+                    target: target.shifted(from + open + 2),
+                },
+            ));
+        }
+        k = close + 2;
+    }
+}
+
+/// Wikilinks inside the quoted values of one frontmatter line, in order.
+fn line_links(line_idx: usize, line: &str, out: &mut Vec<(u32, LinkHit)>) {
+    let b = line.as_bytes();
+    // Last byte seen outside a quoted value and outside blanks.
+    let mut prev: Option<u8> = None;
+    let mut i = 0;
+    while i < b.len() {
+        let c = b[i];
+        match c {
+            b' ' | b'\t' => {
+                i += 1;
+                continue;
+            }
+            // A comment runs to the end of the line.
+            b'#' if prev.is_none() || is_ws(b[i - 1]) => return,
+            // A quote opens a value only where a value can start.
+            b'"' | b'\'' if matches!(prev, None | Some(b':' | b'-' | b'[' | b',' | b'{' | b'?')) => {
+                let Some((close, escaped)) = closing_quote(b, i + 1, c) else { return };
+                if !escaped && memmem::find(&b[i + 1..close], b"[[").is_some() {
+                    wikilinks_in(line_idx, line, i + 1, close, out);
+                }
+                prev = Some(c);
+                i = close + 1;
+                continue;
+            }
+            _ => {}
+        }
+        prev = Some(c);
+        i += 1;
+    }
+}
+
+/// Wikilinks and embeds written in quoted values of the frontmatter that
+/// closes at `close_line`: (line, link), in document order.
+pub(crate) fn frontmatter_links(lines: &[&str], close_line: usize, out: &mut Vec<(u32, LinkHit)>) {
+    for (j, line) in lines.iter().enumerate().take(close_line).skip(1) {
+        if memmem::find(line.as_bytes(), b"[[").is_some() {
+            line_links(j, line, out);
+        }
     }
 }
 

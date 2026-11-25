@@ -1,6 +1,6 @@
 // Link and image resolution (pure logic, unit-tested).
 import type { TreeEntry } from "./types";
-import { basename, dirname, isAbsolute, isNetworkPath, joinAbs, normalizeRel, safeRelPath, stripExt, toRel } from "./paths";
+import { basename, dirname, isAbsolute, isNetworkPath, joinAbs, safeRelPath, stripExt, toRel } from "./paths";
 
 export interface WikiLink {
   target: string;
@@ -8,7 +8,7 @@ export interface WikiLink {
   alias: string | null;
 }
 
-/** Parses the inside of `[[...]]`: `note`, `note|alias`, `note#heading`, `note#heading|alias`. */
+/** Parses the inside of `[[...]]`: `note`, `note|alias`, `note#heading`, `note#heading|alias`; in a table the pipe is written `\|`. */
 export function parseWikilink(inner: string): WikiLink {
   let alias: string | null = null;
   let rest = inner;
@@ -16,6 +16,8 @@ export function parseWikilink(inner: string): WikiLink {
   if (bar >= 0) {
     alias = inner.slice(bar + 1).trim() || null;
     rest = inner.slice(0, bar);
+    // A pipe escaped in a table: the backslash belongs to neither side (as in the core).
+    if (rest.endsWith("\\")) rest = rest.slice(0, -1);
   }
   let heading: string | null = null;
   const hash = rest.indexOf("#");
@@ -32,82 +34,177 @@ export function wikilinkDisplay(l: WikiLink): string {
   return l.target;
 }
 
-/** Lookup structure over the files of a vault tree. */
+/**
+ * Decodes `%20`-style escapes of a Markdown destination like the core (`percent_decode`): invalid sequences are kept
+ * as written, and a result that is not UTF-8 keeps the whole string as written (`decodeURIComponent` would throw on
+ * the first invalid sequence instead).
+ */
+export function percentDecode(s: string): string {
+  if (!s.includes("%")) return s;
+  const src = new TextEncoder().encode(s);
+  const out = new Uint8Array(src.length);
+  let n = 0;
+  const hex = (c: number): number => (c >= 48 && c <= 57 ? c - 48 : c >= 65 && c <= 70 ? c - 55 : c >= 97 && c <= 102 ? c - 87 : -1);
+  for (let i = 0; i < src.length; i++) {
+    if (src[i] === 37 && i + 2 < src.length) {
+      const h = hex(src[i + 1]);
+      const l = hex(src[i + 2]);
+      if (h >= 0 && l >= 0) {
+        out[n++] = h * 16 + l;
+        i += 2;
+        continue;
+      }
+    }
+    out[n++] = src[i];
+  }
+  try {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(out.subarray(0, n));
+  } catch {
+    return s;
+  }
+}
+
+/** Length in UTF-8 bytes: the core compares path lengths in bytes. */
+function utf8Length(s: string): number {
+  let n = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 0x80) n += 1;
+    else if (c < 0x800) n += 2;
+    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
+      n += 4;
+      i++;
+    } else n += 3;
+  }
+  return n;
+}
+
+/** Code point order (the core compares UTF-8 bytes); plain `<` compares UTF-16 units, which differs above U+FFFF. */
+function compareCodePoints(a: string, b: string): number {
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) {
+    const x = a.charCodeAt(i);
+    const y = b.charCodeAt(i);
+    if (x === y) continue;
+    const xs = x >= 0xd800 && x <= 0xdfff;
+    const ys = y >= 0xd800 && y <= 0xdfff;
+    if (xs !== ys) return xs ? 1 : -1;
+    return x - y;
+  }
+  return a.length - b.length;
+}
+
+/** Resolves `.` and `..` in a `/`-separated path; null if it climbs above the root. */
+function cleanPath(p: string): string | null {
+  const parts: string[] = [];
+  for (const part of p.split("/")) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") {
+      if (!parts.length) return null;
+      parts.pop();
+    } else parts.push(part);
+  }
+  return parts.join("/");
+}
+
+interface Candidate {
+  path: string;
+  lower: string;
+}
+
+/**
+ * Lookup structure over the files of a vault: the interface twin of the core's `LinkResolver`
+ * (`app/crates/rocksy-core/src/tags/graph.rs`). Both play `app/testdata/link_resolution_cases.json`.
+ */
 export class FileIndex {
-  /** lower-cased relative path -> original relative path */
+  /** lower-cased relative path -> original relative path (the best one when paths differ only by case) */
   private byPath = new Map<string, string>();
-  /** lower-cased basename (with extension) -> relative paths */
-  private byName = new Map<string, string[]>();
+  /** lower-cased file name (with extension) -> candidates, best first: shortest lower-cased path in UTF-8 bytes, then code point order */
+  private byName = new Map<string, Candidate[]>();
   readonly files: string[] = [];
 
   constructor(entries: readonly TreeEntry[]) {
-    for (const e of entries) {
-      if (e.isDir) continue;
-      this.files.push(e.path);
-      this.byPath.set(e.path.toLowerCase(), e.path);
-      const name = basename(e.path).toLowerCase();
-      const list = this.byName.get(name);
-      if (list) list.push(e.path);
-      else this.byName.set(name, [e.path]);
+    for (const e of entries) if (!e.isDir) this.files.push(e.path);
+    const all: (Candidate & { len: number })[] = [];
+    for (const path of this.files) {
+      if (!path) continue;
+      const lower = path.toLowerCase();
+      all.push({ path, lower, len: utf8Length(lower) });
     }
+    all.sort((a, b) => a.len - b.len || compareCodePoints(a.lower, b.lower));
+    for (const c of all) {
+      if (!this.byPath.has(c.lower)) this.byPath.set(c.lower, c.path);
+      const name = c.lower.slice(c.lower.lastIndexOf("/") + 1);
+      const list = this.byName.get(name);
+      if (list) list.push(c);
+      else this.byName.set(name, [c]);
+    }
+  }
+
+  /** An index over any list of vault-relative, `/`-separated paths (to resolve links as they will be after a move). */
+  static fromPaths(paths: readonly string[]): FileIndex {
+    return new FileIndex(paths.map((path) => ({ path, isDir: false })));
   }
 
   has(rel: string): string | null {
     return this.byPath.get(rel.toLowerCase()) ?? null;
   }
 
+  /** Files of that name, best first. */
   named(name: string): string[] {
-    return this.byName.get(name.toLowerCase()) ?? [];
+    return (this.byName.get(name.toLowerCase()) ?? []).map((c) => c.path);
   }
-}
 
-function pickClosest(candidates: string[], fromDir: string): string {
-  if (candidates.length === 1) return candidates[0];
-  const same = candidates.find((c) => dirname(c).toLowerCase() === fromDir.toLowerCase());
-  if (same) return same;
-  // Shortest path wins (Obsidian's "shortest path when possible"), then alphabetical for stability.
-  return [...candidates].sort((a, b) => a.split("/").length - b.split("/").length || a.localeCompare(b))[0];
+  /**
+   * The file a link target written in the note `sourceRel` points to (the rule of `docs/specs/vault-index.md`, "Link
+   * resolution"). `target` is a wikilink target as written, or a Markdown destination already percent-decoded.
+   */
+  resolve(sourceRel: string, target: string): string | null {
+    const t = target.trim().replace(/\\/g, "/").toLowerCase();
+    if (!t) return null;
+    const relativeOnly = t === "." || t === ".." || t.startsWith("./") || t.startsWith("../");
+    const rootOnly = t.startsWith("/");
+    const slash = sourceRel.lastIndexOf("/");
+    const folder = slash >= 0 ? sourceRel.slice(0, slash).toLowerCase() : "";
+    const nonEmpty = (p: string | null): string | null => (p ? p : null);
+    const fromRoot = relativeOnly ? null : nonEmpty(cleanPath(t));
+    // At the root, the path from the note's folder is the path from the root.
+    const relative = rootOnly || (folder === "" && !relativeOnly) ? null : nonEmpty(cleanPath(`${folder}/${t}`));
+    for (const ext of [".md", ""]) {
+      for (const p of [fromRoot, relative]) {
+        if (p == null) continue;
+        const hit = this.byPath.get(p + ext);
+        if (hit !== undefined) return hit;
+      }
+    }
+    if (relativeOnly || rootOnly || fromRoot == null) return null;
+    for (const ext of [".md", ""]) {
+      const hit = this.bySuffix(fromRoot + ext);
+      if (hit != null) return hit;
+    }
+    return null;
+  }
+
+  /** Best file whose lower-cased path is `wanted` or ends with `/wanted`. */
+  private bySuffix(wanted: string): string | null {
+    const list = this.byName.get(wanted.slice(wanted.lastIndexOf("/") + 1));
+    if (!list) return null;
+    if (!wanted.includes("/")) return list[0].path;
+    const tail = "/" + wanted;
+    const hit = list.find((c) => c.lower === wanted || c.lower.endsWith(tail));
+    return hit ? hit.path : null;
+  }
 }
 
 /**
- * Resolves a wikilink / markdown link target to a vault-relative path.
- * `fromRel` is the vault-relative path of the file containing the link ("" when unknown).
- * Order: exact path from the vault root, path relative to the file, then lookup by file name.
- * A target without extension means a Markdown note.
+ * Resolves a wikilink / Markdown link target to a vault-relative path, exactly as the core does (`FileIndex.resolve`).
+ * `fromRel` is the vault-relative path of the file containing the link ("" when unknown). A Markdown destination must
+ * be percent-decoded by the caller (`percentDecode`); a wikilink target is used as written. Interface-only: an empty
+ * target (`[[#heading]]`) designates the note itself.
  */
 export function resolveLink(target: string, fromRel: string, index: FileIndex): string | null {
-  let t = target.trim().replace(/\\/g, "/");
-  if (!t) return fromRel || null;
-  try {
-    t = decodeURIComponent(t);
-  } catch {
-    /* keep raw */
-  }
-  const fromDir = dirname(fromRel);
-  const hasExt = /\.[a-zA-Z0-9]{1,10}$/.test(basename(t));
-  const variants = hasExt ? [t] : [t + ".md", t];
-  for (const v of variants) {
-    const clean = normalizeRel(v);
-    if (!clean.startsWith("..")) {
-      const exact = index.has(clean);
-      if (exact) return exact;
-    }
-    const rel = normalizeRel(fromDir ? fromDir + "/" + v : v);
-    if (!rel.startsWith("..")) {
-      const hit = index.has(rel);
-      if (hit) return hit;
-    }
-  }
-  for (const v of variants) {
-    const candidates = index.named(basename(v));
-    if (candidates.length) {
-      // When a folder part was given, keep candidates whose path ends with it.
-      const suffix = "/" + normalizeRel(v).toLowerCase();
-      const narrowed = v.includes("/") ? candidates.filter((c) => ("/" + c.toLowerCase()).endsWith(suffix)) : candidates;
-      if (narrowed.length) return pickClosest(narrowed, fromDir);
-    }
-  }
-  return null;
+  if (!target.trim()) return fromRel || null;
+  return index.resolve(fromRel, target);
 }
 
 export interface ImageContext {

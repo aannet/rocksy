@@ -150,9 +150,12 @@ pub(super) struct Inner {
     pub epoch: u64,
 }
 
-pub(super) fn has_md_extension(path: &str) -> bool {
+/// A note of the index: a `.md` or `.markdown` file, any case (the two
+/// extensions `save_file` accepts).
+pub(crate) fn has_md_extension(path: &str) -> bool {
     let b = path.as_bytes();
-    b.len() > 3 && b[b.len() - 3..].eq_ignore_ascii_case(b".md")
+    let ends_with = |ext: &[u8]| b.len() > ext.len() && b[b.len() - ext.len()..].eq_ignore_ascii_case(ext);
+    ends_with(b".md") || ends_with(b".markdown")
 }
 
 impl Inner {

@@ -22,8 +22,11 @@
 //!           other files : count, then each relative path (attachments, for link resolution)
 //! ```
 //!
-//! Version 2 added the links and the list of other files; a version 1 file
-//! is ignored like any other unusable file, and the index is rebuilt.
+//! Version 2 added the links and the list of other files. Version 3 has the
+//! same layout but more content: `.markdown` notes, links in quoted
+//! frontmatter values and links nested in the text of another link. A file
+//! of an older version is ignored like any other unusable file, and the
+//! index is rebuilt (every note is read again once).
 //!
 //! Integers are LEB128 varints unless a width is given; strings are a varint
 //! byte length followed by UTF-8. Files without any tag are listed too, so
@@ -38,7 +41,7 @@ use crate::paths::{fnv1a64, join_rel, path_key};
 use std::path::{Path, PathBuf};
 
 const MAGIC: &[u8; 8] = b"RKTAGIDX";
-pub(super) const VERSION: u32 = 2;
+pub(super) const VERSION: u32 = 3;
 const HEADER_LEN: usize = 8 + 4 + 8 + 8;
 
 /// Location of the persisted tag index of `root` inside `data_dir`.

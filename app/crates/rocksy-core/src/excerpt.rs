@@ -27,8 +27,11 @@ pub(crate) fn line_excerpt(line: &str, ranges: &[(usize, usize)]) -> (String, Ve
 
     // Cut the beginning if the first highlight would not be visible.
     let mut cut_before = false;
-    let first_len = ranges.first().map_or(0, |r| line[r.0..r.1].chars().count());
-    if line[start..first].chars().count() + first_len > EXCERPT_MAX - 40 {
+    // Counted up to `EXCERPT_MAX` only: the answer is the same, and a long
+    // highlight (a link whose text holds other links) costs no more than a
+    // short one.
+    let first_len = ranges.first().map_or(0, |r| line[r.0..r.1].chars().take(EXCERPT_MAX).count());
+    if line[start..first].chars().take(EXCERPT_MAX).count() + first_len > EXCERPT_MAX - 40 {
         let mut pos = first;
         for _ in 0..LEAD {
             if pos <= start {

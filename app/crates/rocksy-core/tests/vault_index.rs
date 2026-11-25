@@ -119,8 +119,9 @@ fn link_resolution_follows_the_contract() {
             r("plan.pdf", Some("docs/plan.pdf")),
             // Markdown link from the root (the note is at the root).
             r("docs/Guide.md", Some("docs/Guide.md")),
-            // A path that matches nothing falls back to the file name.
-            r("nulle/part/Guide", Some("docs/Guide.md")),
+            // A folder part that matches nothing: unresolved (no fallback
+            // to the file name alone).
+            r("nulle/part/Guide", None),
             r("Accueil", Some("Accueil.md")),
             // Case is ignored.
             r("GUIDE", Some("docs/Guide.md")),
@@ -133,7 +134,8 @@ fn link_resolution_follows_the_contract() {
     assert_eq!((out[2].line, out[2].col), (2, 51));
     assert!(Path::new(out[0].resolved.as_ref().unwrap()).is_file(), "usable as such by read_file");
 
-    // Markdown links: relative to the note's folder, then from the root.
+    // Markdown links: from the root, then from the note's folder; `../`
+    // is relative only.
     let out = index.outgoing_links(&at(&vault, "docs/Guide.md"));
     assert_eq!(
         resolved(&out, &vault),
@@ -159,7 +161,7 @@ fn backlinks_to_notes_and_attachments() {
     let index = VaultIndex::new();
     let report = reconcile(&index, &data, &vault);
     let ready = index.index_ready(false, report.ms, Some(&report));
-    assert_eq!((ready.files, ready.links, ready.unresolved_links), (6, 20, 3));
+    assert_eq!((ready.files, ready.links, ready.unresolved_links), (6, 20, 4));
     assert_eq!((ready.reread, ready.removed, ready.from_cache), (Some(6), Some(0), false));
 
     // To a note: from two notes, sorted by path then position; the link of
@@ -174,9 +176,9 @@ fn backlinks_to_notes_and_attachments() {
 
     // Several links from the same note.
     let back = index.backlinks(&at(&vault, "docs/Guide.md"));
-    assert_eq!(back.len(), 3);
+    assert_eq!(back.len(), 2);
     assert!(back.iter().all(|b| b.path == p(&vault.join("Accueil.md"))));
-    assert_eq!(back.iter().map(|b| b.line).collect::<Vec<_>>(), [5, 5, 6]);
+    assert_eq!(back.iter().map(|b| b.line).collect::<Vec<_>>(), [5, 6]);
     let back = index.backlinks(&at(&vault, "projets/Projet.md"));
     assert_eq!(back.len(), 2);
     assert_eq!(back[0].heading.as_deref(), Some("Plan"));
@@ -193,7 +195,7 @@ fn backlinks_to_notes_and_attachments() {
 
     // Unresolved targets: most frequent first, same text as the outgoing link.
     let missing = index.unresolved_links(None);
-    assert_eq!(missing.iter().map(|u| (u.target.as_str(), u.count)).collect::<Vec<_>>(), [("Inconnu", 3), ("../../dehors.md", 1), ("Autre inconnu", 1)]);
+    assert_eq!(missing.iter().map(|u| (u.target.as_str(), u.count)).collect::<Vec<_>>(), [("Inconnu", 3), ("../../dehors.md", 1), ("Autre inconnu", 1), ("nulle/part/Guide", 1)]);
     // Sources in vault tree order (folders first).
     assert_eq!(missing[0].sources, [p(&at(&vault, "docs/Guide.md")), p(&vault.join("Accueil.md"))]);
     for entry in &missing {
@@ -221,7 +223,7 @@ fn resolution_follows_the_files_without_reading_the_notes_again() {
     assert_eq!((report.reread, report.removed, report.persisted), (1, 0, true));
     assert_eq!(target_of(&index, 3).as_deref(), Some("Inconnu.md"));
     assert_eq!(index.backlinks(&vault.join("Inconnu.md")).len(), 3);
-    assert_eq!(index.unresolved_links(None).len(), 2);
+    assert_eq!(index.unresolved_links(None).len(), 3);
 
     // The winner of an ambiguity disappears: nothing read, the link moves on.
     assert_eq!(target_of(&index, 0).as_deref(), Some("archive/Projet.md"));
@@ -274,7 +276,7 @@ fn links_survive_persistence_and_follow_saves() {
     assert!(session.open_search(&data, &vault));
     assert_eq!(snapshot(&session), expected);
     let state = session.index_ready(true, ready.ms, None);
-    assert_eq!((state.from_cache, state.links, state.unresolved_links, state.reread), (true, 20, 3, None));
+    assert_eq!((state.from_cache, state.links, state.unresolved_links, state.reread), (true, 20, 4, None));
     assert_eq!(reconcile(&session, &data, &vault).reread, 0);
 
     // A save: links reflect the text in memory as soon as the call returns.
@@ -290,18 +292,60 @@ fn links_survive_persistence_and_follow_saves() {
     assert!(session.backlinks(&accueil).iter().all(|b| b.path != p(&guide)));
     drop(session);
 
-    // A file of the previous format (version 1) is ignored, then rebuilt.
+    // A file of the previous format (version 2, from 0.2.x) is ignored,
+    // then rebuilt.
     let file = tags_index_path(&data, vault.to_str().unwrap());
     let mut old = fs::read(&file).unwrap();
-    assert_eq!(u32::from_le_bytes(old[8..12].try_into().unwrap()), 2);
-    old[8..12].copy_from_slice(&1u32.to_le_bytes());
+    assert_eq!(u32::from_le_bytes(old[8..12].try_into().unwrap()), 3);
+    old[8..12].copy_from_slice(&2u32.to_le_bytes());
     fs::write(&file, &old).unwrap();
     let again = VaultIndex::new();
     assert!(load(&again, &data, &vault).is_none());
     let report = reconcile(&again, &data, &vault);
     assert_eq!((report.reread, report.persisted), (6, true));
     assert_eq!(again.outgoing_links(&accueil).len(), 2);
-    assert_eq!(u32::from_le_bytes(fs::read(&file).unwrap()[8..12].try_into().unwrap()), 2);
+    assert_eq!(u32::from_le_bytes(fs::read(&file).unwrap()[8..12].try_into().unwrap()), 3);
+}
+
+#[test]
+fn markdown_extension_notes_are_indexed() {
+    let dir = TempDir::new("links-markdown-ext");
+    dir.write(
+        "v/notes/Lecture.markdown",
+        "---\nsource: \"[[Accueil]]\"\ntags: [lecture]\n---\nUn livre sur les jardins. #jardin\n[![couv](img/c.png)](Accueil.md)\n",
+    );
+    dir.write("v/Accueil.md", "[[Lecture.markdown]] [[notes/Lecture.MARKDOWN]] [[Lecture]] [l](notes/Lecture.markdown)\n");
+    dir.write("v/notes/img/c.png", [1u8]);
+    dir.write("v/.cache/Cachée.markdown", "#non\n");
+    let vault = dir.path().join("v");
+    let data = dir.path().join("data");
+    let index = VaultIndex::new();
+    let report = reconcile(&index, &data, &vault);
+    assert_eq!(report.files, 2, "the .markdown note is a note, not an attachment; hidden folders still skipped");
+
+    let lecture = at(&vault, "notes/Lecture.markdown");
+    // Its tags (frontmatter and inline).
+    let tags: Vec<String> = index.tags_list("").into_iter().map(|t| t.tag).collect();
+    assert_eq!(sorted(tags), ["jardin", "lecture"]);
+    // Its links: the frontmatter one, the outer link, the image in its text.
+    let out = resolved(&index.outgoing_links(&lecture), &vault);
+    assert_eq!(out, [r("Accueil", Some("Accueil.md")), r("Accueil.md", Some("Accueil.md")), r("img/c.png", Some("notes/img/c.png"))]);
+    // Reached by its full name only: `.md` is the only extension added.
+    let out = resolved(&index.outgoing_links(&vault.join("Accueil.md")), &vault);
+    assert_eq!(
+        out,
+        [
+            r("Lecture.markdown", Some("notes/Lecture.markdown")),
+            r("notes/Lecture.MARKDOWN", Some("notes/Lecture.markdown")),
+            r("Lecture", None),
+            r("notes/Lecture.markdown", Some("notes/Lecture.markdown")),
+        ]
+    );
+    assert_eq!(index.backlinks(&lecture).len(), 3);
+    assert_eq!(index.backlinks(&vault.join("Accueil.md")).len(), 2);
+    // Searchable, its name without extension counting as the file name.
+    assert_eq!(found(&index, &vault, "jardins"), ["notes/Lecture.markdown"]);
+    assert_eq!(index.search("lecture", None).hits.first().map(|h| h.name_match), Some(true));
 }
 
 // ---------------------------------------------------------------------------
