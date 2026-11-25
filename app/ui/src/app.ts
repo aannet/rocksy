@@ -422,6 +422,10 @@ export class App implements EditorHost {
       toast: (m) => this.toast(m),
       toastCount: () => this.toastCount,
       dialogOpen: () => dialogOpen(),
+      keyboardElsewhere: () => {
+        const a = document.activeElement;
+        return !!a && a !== document.body && !a.closest(".cm-title");
+      },
       focusEditor: (d) => d.pane.focusEditor(),
     });
     this.onTreeChange(() => this.titles.schedule());
@@ -1898,6 +1902,9 @@ export class App implements EditorHost {
     }
     if (last) {
       this.queueSession();
+      // Opened from outside the window (another launch, a drop): not a focus change of the user, so a title being
+      // edited is abandoned rather than committed when the note shown changes (docs/specs/link-update.md, H).
+      this.titles.abandonAll();
       await this.activate(last);
     }
   }

@@ -31,6 +31,8 @@ export interface TitleHost<D extends TitleDoc> {
   /** Number of toasts shown so far: tells whether a rename that did nothing said why. */
   toastCount(): number;
   dialogOpen(): boolean;
+  /** The keyboard is on something other than a title field or nothing (a search field, the tree filter, the text). */
+  keyboardElsewhere(): boolean;
   focusEditor(doc: D): void;
 }
 
@@ -204,6 +206,12 @@ export class TitleField<D extends TitleDoc> {
     void this.commit(s, typed, false);
   }
 
+  /** The application is about to change what is shown without a focus change of the user: the edit is abandoned. */
+  drop(): void {
+    const s = this.session;
+    if (s) this.abandon(s);
+  }
+
   /** The editor removed the field. An edit left waiting (the window had lost the keyboard) is dropped. */
   destroy(windowFocused: boolean): void {
     this.titles.fields.delete(this);
@@ -235,7 +243,8 @@ export class TitleField<D extends TitleDoc> {
     } finally {
       this.titles.pending.delete(s.doc);
       this.titles.refresh();
-      if (fromEnter && !this.host.dialogOpen() && this.host.isShown(s.doc)) this.host.focusEditor(s.doc);
+      // Not when the user moved the keyboard elsewhere meanwhile: what they type there would land in the note.
+      if (fromEnter && !this.host.dialogOpen() && this.host.isShown(s.doc) && !this.host.keyboardElsewhere()) this.host.focusEditor(s.doc);
     }
   }
 }
@@ -261,6 +270,11 @@ export class Titles<D extends TitleDoc = TitleDoc> {
 
   refresh(): void {
     for (const f of [...this.fields]) f.refresh();
+  }
+
+  /** Files opened from outside the window are about to be shown: no edit in progress may be committed by it. */
+  abandonAll(): void {
+    for (const f of [...this.fields]) f.drop();
   }
 
   /** `refresh` once the current change is complete (path, state and tree agree again). */

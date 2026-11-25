@@ -77,7 +77,7 @@ async function setup(extra: Record<string, string> = {}) {
   const toasts: string[] = [];
   const focused: string[] = [];
   const plans: MovePlan[] = [];
-  const script = { confirm: false, dialog: false, onPreview: undefined as undefined | (() => void) };
+  const script = { confirm: false, dialog: false, elsewhere: false, onPreview: undefined as undefined | (() => void) };
   const timers: Timers = { set: () => 1, clear: () => undefined };
   const sync = new DocSync<Doc>({ backend, autosave: () => true, textOf: () => null, applyDisk: () => undefined, refresh: () => titles.schedule(), saved: () => undefined, toast: (m) => toasts.push(m) }, timers);
   const ops: FileOps<Doc> = new FileOps<Doc>({
@@ -113,6 +113,7 @@ async function setup(extra: Record<string, string> = {}) {
     toast: (m) => toasts.push(m),
     toastCount: () => toasts.length,
     dialogOpen: () => script.dialog,
+    keyboardElsewhere: () => script.elsewhere,
     focusEditor: (d) => focused.push(d.path),
   };
   const titles: Titles<Doc> = new Titles<Doc>(host, (run) => queue.push(run));
@@ -427,6 +428,28 @@ describe("title: bound to the note it was typed for (TI-8)", () => {
     expect(s.toasts).toEqual([t("file-ops.titleAbandoned")]);
   });
 
+  it("abandons when files opened from outside the window are about to be shown", async () => {
+    const s = await setup();
+    const budget = await s.open("Projets/Budget.md");
+    const f = s.mount(budget);
+    f.focus();
+    f.type("Comptes");
+    // The window lost the keyboard (the file is opened from the file explorer), then takes it back to show the file.
+    f.leave(false);
+    f.focus();
+    s.titles.abandonAll();
+    expect([f.view.mode, f.view.text]).toEqual(["edit", "Budget"]);
+    expect(s.toasts).toEqual([t("file-ops.titleAbandoned")]);
+    // The note opened takes the place of the field, which still had the keyboard.
+    await s.open("Accueil.md");
+    f.view.isAttached = false;
+    f.field.destroy(true);
+    f.leave();
+    await s.run();
+    expect(s.sent()).toEqual([]);
+    expect(budget.path).toBe(s.abs("Projets/Budget.md"));
+  });
+
   it("drops an edit left waiting when its field is removed", async () => {
     const s = await setup();
     const f = s.mount(await s.open("Projets/Budget.md"));
@@ -439,6 +462,23 @@ describe("title: bound to the note it was typed for (TI-8)", () => {
     expect(s.sent()).toEqual([]);
     expect(s.toasts).toEqual([t("file-ops.titleAbandoned")]);
     expect(s.titles.fields.size).toBe(0);
+  });
+});
+
+describe("title: the keyboard after Enter (TI-11)", () => {
+  it("leaves the keyboard where the user moved it during the rename (TI-11)", async () => {
+    const s = await setup();
+    const doc = await s.open("Projets/Budget.md");
+    const f = s.mount(doc);
+    f.focus();
+    f.type("Comptes");
+    f.field.enter(false);
+    // During the rename the user clicks in the vault search and types there.
+    s.script.elsewhere = true;
+    await s.run();
+    expect(s.sent()).toEqual(["plan_move", "apply_plan"]);
+    expect(doc.path).toBe(s.abs("Projets/Comptes.md"));
+    expect(s.focused).toEqual([]);
   });
 });
 
