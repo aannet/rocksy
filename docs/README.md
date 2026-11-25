@@ -23,7 +23,9 @@ Status values: `normative` (the rule; code and tests follow it), `living` (kept 
 | `docs/specs/tree-filter.md` | normative | not implemented (target 0.3.0) | Filter field above the file tree |
 | `docs/specs/right-panel.md` | normative | not implemented (target 0.3.0) | Right panel: outline and links of the current note |
 | `docs/specs/keyboard-shortcuts.md` | normative | not implemented (target 0.3.0) | List of keyboard shortcuts, opened from the command palette |
-| `docs/decisions/` | normative | release 0.2.1 | 26 ADRs, `0001` to `0026` (see the list below) |
+| `docs/specs/tree-operations.md` | normative | not implemented (target 0.4.0 and 0.5.0) | File operations from the tree (lots E1, E2, E, I, J): names, guards, no-clobber primitives, create, reveal, copy path, copy, system trash |
+| `docs/specs/link-update.md` | normative | not implemented (target 0.4.0) | Rename and move with link rewrite (lots F, G, H): plan, apply, journal, undo, editable title |
+| `docs/decisions/` | normative | release 0.2.1 | 28 ADRs, `0001` to `0028` (see the list below) |
 | `docs/impacts.md` | normative | release 0.2.1 | If you touch X, also update Y and run Z |
 | `docs/runbooks/build.md` | living | release 0.2.1 | Toolchain, cross-compilation |
 | `docs/runbooks/test.md` | living | release 0.2.1 | Core, UI, browser bench, real app, synthetic vaults |
@@ -72,3 +74,5 @@ Status values: `normative` (the rule; code and tests follow it), `living` (kept 
 | `docs/decisions/0024-mermaid-pele.md` | Mermaid rendered by Pele, loaded on demand |
 | `docs/decisions/0025-open-external-limited.md` | External links open only http, https and mailto |
 | `docs/decisions/0026-french-english-interface.md` | French and English interface, chosen at start (amends 0023 on the UI language) |
+| `docs/decisions/0027-file-operations-in-the-vault.md` | File operations in the vault, system trash only (amends 0003 and 0012) |
+| `docs/decisions/0028-link-fidelity-and-rewrite-on-rename.md` | Link fidelity and rewrite on rename (amends 0009) |
