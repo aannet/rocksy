@@ -1,7 +1,7 @@
 # Spec: file operations in the tree
 
 Status: normative
-Last verified at: not implemented yet (target 0.4.0 and 0.5.0; no invariant has been verified, every invariant is not covered by a test yet)
+Last verified at: branch feat/lot-e1, 2026-11-25, E1 only (core and UI tests on Linux; core tests of fsops on local NTFS). E2, E, I and J are not implemented (target 0.4.0 and 0.5.0)
 
 ## Scope
 
@@ -9,7 +9,7 @@ The vault writes started from the file tree: new note, new folder, show in the f
 
 Rationale: `docs/decisions/0027-file-operations-in-the-vault.md` (which amends `docs/decisions/0003-vault-read-only-own-registry.md` and `docs/decisions/0012-markdown-only-saves-and-line-endings.md`) and `docs/decisions/0028-link-fidelity-and-rewrite-on-rename.md`. Input: `docs/handoffs/2026-11-25_acceptance-feedback-0.2.1.md` (sections 2, 5.2, 9).
 
-Nothing here is implemented. `app/CONTRACT.md` and `AGENTS.md` are not changed by this spec: each lot adds the contract text given in its section, in the same commit as its code, and the first lot that merges a vault write (E2) replaces rule 2 of `AGENTS.md` with the text of ADR 0027.
+E1 (core primitives and the UI name rules) is implemented; no command calls it, and nothing else here is implemented. `app/CONTRACT.md` and `AGENTS.md` are not changed by this spec: each lot adds the contract text given in its section, in the same commit as its code, and the first lot that merges a vault write (E2) replaces rule 2 of `AGENTS.md` with the text of ADR 0027.
 
 ## Lots
 
@@ -46,7 +46,7 @@ Keep each lot to what its section lists. A lot that finds its section wrong fixe
 
 ### Names
 
-One rule set, implemented twice (core, UI) and kept identical by a shared case file, app/testdata/name_cases.json (to be created by E1), played by a core test and a Vitest test, the same way as `app/testdata/tags_list_cases.json`. Case format: `{ "name": string, "kind": "file" | "folder", "ok": boolean, "reason"?: string }`, where `reason` is one of the reason identifiers below.
+One rule set, implemented twice (core, UI) and kept identical by a shared case file, `app/testdata/name_cases.json`, played by a core test and a Vitest test, the same way as `app/testdata/tags_list_cases.json`. Case format: `{ "name": string, "kind": "file" | "folder", "ok": boolean, "reason"?: string }`, where `reason` is one of the reason identifiers below.
 
 The name checked is what the user types: for a file, the stem (name without its extension, see "Extensions"); for a folder, the whole name. Rules, checked in this order, first failure wins:
 
@@ -115,8 +115,8 @@ The `too_long` case counts the `.md` extension for a note: the UI and the core a
 Run by the backend on every source, destination folder and new path, after the access policy check of `app/crates/rocksy-core/src/access.rs` (`check_write`, origin page), and again right before each disk change:
 
 1. The path is absolute, well formed, under the current vault. A source is never the vault root (`protected`).
-2. No component of the path relative to the vault root starts with `.` once trailing dots and spaces are removed (the rule of `forbidden_reason` in `app/crates/rocksy-core/src/files.rs`), and on Windows no component looks like an 8.3 short name (`~` followed by a digit) unless it is spelled exactly as in the listed tree (`protected`). The short-name part applies to existing components only: the name being created or given by a rename is checked by "Names" alone (so the interface and the backend agree on `draft~2`), and a new name that happens to be the short name of another entry is refused by the no-clobber primitive (`exists`).
-3. Walk from the vault root to the item, one component at a time, with `symlink_metadata`: no component, the item included, is a symbolic link, and on Windows no component is a junction or mount point (`FileType::is_symlink` of Rust's standard library covers name-surrogate reparse points, which are symbolic links, junctions and mount points; cloud placeholders are not refused by this rule) (`protected`).
+2. No component of the path relative to the vault root is empty or starts with `.` once trailing dots and spaces are removed (the rule of `forbidden_reason` in `app/crates/rocksy-core/src/files.rs`); on Windows no component ends with a dot or a space or contains `:`; a verbatim path (`\\?\`) is refused (`protected`). On Windows also, no component looks like an 8.3 short name (`~` followed by a digit) unless it is spelled exactly as in the listed tree (`protected`). For such a component, "as listed" means: the relative path is exactly that of a tree entry, and the listing of its parent folder on disk still has that name (case aside), so a listed name that has since become the 8.3 alias of another entry is refused. The short-name part applies to existing components only: the name being created or given by a rename is checked by "Names" alone (so the interface and the backend agree on `draft~2`), and a new name that happens to be the short name of another entry is refused by the no-clobber primitive (`exists`).
+3. Walk from the vault root to the item (the root itself, chosen by the user, may be a link), one component at a time, with `symlink_metadata`: no component, the item included, is a symbolic link, and on Windows no component is a junction or mount point (`FileType::is_symlink` of Rust's standard library covers name-surrogate reparse points, which are symbolic links, junctions and mount points; cloud placeholders are not refused by this rule) (`protected`).
 4. When the vault root canonicalises, the item (or, for a path not yet created, its parent) canonicalises to the canonical root joined with the relative components, compared with the path keys of `app/crates/rocksy-core/src/paths.rs` (case folded on Windows). When canonicalisation fails (some virtual drives), rule 3 alone applies; this fallback is to be verified on the Drive volume by the owner.
 5. A folder source contains no entry named `.obsidian` (any case, trailing dots and spaces removed) at any depth: a nested vault is never moved, copied or trashed (`protected`). The check walks the disk, dot folders included, with `symlink_metadata`, and never follows a symbolic link or a junction. For a copy or a trash, a symbolic link or junction found at any depth also refuses the whole operation (`protected`): what a shell delete or a later emptying of the Recycle Bin does behind a junction is not verified. A move keeps it (a rename moves the junction, not its target: spike, section 3). Other dot entries inside a folder move or go to the trash with it; copy skips them (see I).
 6. A destination folder is never the source or inside it (`invalid_target`).
@@ -124,17 +124,17 @@ Run by the backend on every source, destination folder and new path, after the a
 
 ### No-clobber primitives (E1)
 
-The existing `rename_with_retry` of `app/crates/rocksy-core/src/atomic.rs` replaces its destination: it is for atomic saves only and must not be used by file operations. E1 adds, in a new core module (app/crates/rocksy-core/src/fsops/, to be created):
+The existing `rename_with_retry` of `app/crates/rocksy-core/src/atomic.rs` replaces its destination: it is for atomic saves only and must not be used by file operations. E1 adds, in the core module `app/crates/rocksy-core/src/fsops/`. All refuse a relative path, and on Windows a destination name that contains `:` (a data stream):
 
 - `create_file_new(path) -> Result<FileStamp>`: creates an empty file with exclusive creation (`OpenOptions::create_new`), fails with `exists` if anything is there. Never truncates.
 - `create_dir_new(path) -> Result<()>`: `fs::create_dir` (not `create_dir_all`), fails with `exists` if anything is there. Missing parents are not created.
-- `rename_no_replace(from, to) -> Result<()>`: Windows `MoveFileExW(from, to, 0)` (no `MOVEFILE_REPLACE_EXISTING`, no `MOVEFILE_COPY_ALLOWED`); Linux `renameat2(..., RENAME_NOREPLACE)` (dependency `libc` for Linux, `windows-sys` for Windows, both target-specific, both already in the dependency tree through `notify`). Any other platform, or a file system that refuses the flag (`EINVAL`), returns `io`: there is no fallback to a replacing rename, to copy then delete, or to link then unlink. An existing destination gives `exists` (Windows error 183, observed by the spike; error 5 is access denied or in use). A rename across volumes fails (`io`) and is never turned into a copy. The raw Windows call receives the guarded absolute path as is; the 259-unit path limit of "Names" keeps it within `MAX_PATH`, so no `\\?\` prefix is added (a verbatim path would also bypass the normalisation the guards rely on). `from` equal to `to` byte for byte is refused by the caller (`invalid_target`): `MoveFileExW` reports success for it. Transient Windows errors (sharing and lock violations, as `is_transient_rename_error`) are retried with the user-file budget of `atomic.rs` (about 2 s); a callback runs before every attempt, the first included, and can abort.
-- `rename_case_only(from, to) -> Result<()>`: when the two names differ only after Unicode lowercasing and share the parent: one `rename_no_replace(from, to)`, then a read of the parent folder. Success only when exactly one entry of the parent equals the new name ignoring case and it is spelled exactly as `to`. Otherwise (the volume ignored the case change, refused it with `exists`, or spelled it differently) the result is `io` ("this volume does not support a case-only rename") and the message gives the name the item has now; there is no second attempt and no intermediate name. On local NTFS a rename with flags 0 changes the case of a file or a non-empty folder in one step (spike note runs/2026-11-25_0107_spike-fs/notes.md on branch feat/0.3-base, section 2); on Linux test file systems the new name is simply absent. Why not two steps through a temporary name: a hidden intermediate name (`.x`) is invisible to the tree, the watcher, the guards (dot component) and Obsidian, so a process stopped between the two steps would make the item vanish from both apps, and the longer name can exceed the 255-unit name limit; one step has no intermediate state. The Drive volume is an owner check: there, the expected bad outcome is a refusal, never a loss.
-- `copy_file_new(from, to) -> Result<FileStamp>` (used by I): copies the bytes to an atomic-save temporary file (`.<name>.<pid>-<n>.rocksy-tmp`, the pattern of `atomic.rs`) in the destination folder, syncs it, then `rename_no_replace(tmp, to)`; on any failure the temporary file is removed. The source is opened read-only and never changed. Timestamps are not copied.
+- `rename_no_replace(from, to) -> Result<()>`: Windows `MoveFileExW(from, to, 0)` (no `MOVEFILE_REPLACE_EXISTING`, no `MOVEFILE_COPY_ALLOWED`); Linux `renameat2(..., RENAME_NOREPLACE)` (dependency `libc` for Linux, `windows-sys` for Windows, both target-specific, both already in the dependency tree through `notify`). Any other platform, or a file system that refuses the flag (`EINVAL`), returns `io`: there is no fallback to a replacing rename, to copy then delete, or to link then unlink. An existing destination gives `exists` (Windows error 183, observed by the spike; error 5 is access denied or in use). A rename across volumes fails (`io`) and is never turned into a copy. The raw Windows call receives the guarded absolute path as is; the 259-unit path limit of "Names" keeps it within `MAX_PATH`, so no `\\?\` prefix is added (a verbatim path would also bypass the normalisation the guards rely on). `from` equal to `to` byte for byte is refused (`invalid_target`), by the guard and again by the primitive: `MoveFileExW` reports success for it. Transient Windows errors (sharing and lock violations, as `is_transient_rename_error`) are retried with the user-file budget of `atomic.rs` (about 2 s); a callback runs before every attempt, the first included, and can abort.
+- `rename_case_only(from, to, before_attempt) -> Result<()>`: when the two names differ only after Unicode lowercasing and share the parent: one `rename_no_replace(from, to, before_attempt)` (the callback runs before every attempt of its retry loop, so the caller reruns the guards there, as for any rename), then a read of the parent folder. Success only when exactly one entry of the parent equals the new name ignoring case and it is spelled exactly as `to`. Otherwise (the volume ignored the case change, refused it with `exists`, or spelled it differently) the result is `io` ("this volume does not support a case-only rename") and the message gives the name the item has now; there is no second attempt and no intermediate name. Another failure of the rename (`not_found`, `io`) is returned as it is; paths that are not two spellings of one name in one folder give `invalid_target`. On local NTFS a rename with flags 0 changes the case of a file or a non-empty folder in one step (spike note runs/2026-11-25_0107_spike-fs/notes.md on branch feat/0.3-base, section 2); on Linux test file systems the new name is simply absent. Why not two steps through a temporary name: a hidden intermediate name (`.x`) is invisible to the tree, the watcher, the guards (dot component) and Obsidian, so a process stopped between the two steps would make the item vanish from both apps, and the longer name can exceed the 255-unit name limit; one step has no intermediate state. The Drive volume is an owner check: there, the expected bad outcome is a refusal, never a loss.
+- `copy_file_new(from, to, before_rename) -> Result<FileStamp>` (used by I): copies the bytes to an atomic-save temporary file (`.<name>.<pid>-<n>.rocksy-tmp`, the pattern of `atomic.rs`) in the destination folder, syncs it, then `rename_no_replace(tmp, to, before_rename)`: the caller reruns the guards in the callback, since copying a large file can take long after its own last check; on any failure the temporary file is removed (the name part of the temporary name is shortened so that the temporary path stays within 259 units when the folder leaves room for it). A source that is a symbolic link or not a regular file is refused (`protected`). The source is opened read-only and never changed. Timestamps are not copied.
 - `content_hash(bytes) -> ContentHash { len: u64, fnv: u64 }`: length plus `fnv1a64` of `app/crates/rocksy-core/src/paths.rs`. It detects changes, not attacks.
-- `Tombstones`: paths moved away or trashed by the app in the last 60 s, compared with Windows path keys, bounded to 4096 entries (oldest dropped), same structure as `OwnWrites` in `app/crates/rocksy-core/src/own_writes.rs`. `save_file` checks it: a save to a tombstoned path that does not exist on disk is refused with `conflict`, code `gone`, even without `expectedMtimeMs` (finding 8 of the handoff: a forced autosave retry must not recreate a moved or trashed file). A path that exists again (a note created there since) is saved normally. A case-only rename adds no tombstone: on Windows the old and the new spelling have the same key, and the new path exists. Wired in by G and J.
+- `Tombstones`: paths moved away or trashed by the app in the last 60 s, compared with Windows path keys, bounded to 4096 entries (oldest dropped), same structure as `OwnWrites` in `app/crates/rocksy-core/src/own_writes.rs`. `save_file` checks it: a save to a tombstoned path that does not exist on disk is refused with `conflict`, code `gone`, even without `expectedMtimeMs` (finding 8 of the handoff: a forced autosave retry must not recreate a moved or trashed file). A path that exists again (a note created there since) is saved normally. Only the exact paths added are remembered, not what lies below them: the caller adds every file it removed. A case-only rename adds no tombstone: on Windows the old and the new spelling have the same key, and the new path exists. Wired in by G and J.
 - `validate_name(name, kind) -> Result<(), NameReason>` and `check_extension_kept(old, new)`.
-- `VaultGuard`: built from the current vault root and the known tree; runs the guards above and returns checked paths. Every command of E2, F, G, I and J goes through it.
+- `VaultGuard`: built from the current vault root and the known tree; runs the guards above and returns checked paths (API below). Every command of E2, F, G, I and J goes through it.
 
 ### Error codes
 
@@ -178,49 +178,61 @@ After a successful move or rename (G, H), and after a trash (J):
 
 ## E1: core primitives (no IPC)
 
-Content: the "Names", "Extensions", "Guards" and "No-clobber primitives" sections above, in the core, with their tests. No command, no UI, no change to `app/CONTRACT.md`. The UI half of the name rules (app/ui/src/names.ts, to be created) and the shared case file are part of E1, so later UI lots import them.
+Status: implemented. Content: the "Names", "Extensions", "Guards" and "No-clobber primitives" sections above, in the core, with their tests. No command, no UI, no change to `app/CONTRACT.md`. The UI half of the name rules (`app/ui/src/names.ts`: `validateName`, `extensionOf`) and the shared case file are part of E1, so later UI lots import them.
 
-Core API (module app/crates/rocksy-core/src/fsops/, exported from `app/crates/rocksy-core/src/lib.rs`):
+Core API (module `app/crates/rocksy-core/src/fsops/`, exported from `app/crates/rocksy-core/src/lib.rs`):
 
 ```rust
 pub enum EntryKind { File, Folder }
-pub enum NameReason { Empty, TooLong, Control, ForbiddenChar, LinkChar, LeadingDot, EdgeSpace, TrailingDot, Reserved }
-pub fn validate_name(name: &str, kind: EntryKind) -> std::result::Result<(), NameReason>;
+pub enum NameReason { Empty, TooLong, Control, ForbiddenChar, LinkChar, LeadingDot, EdgeSpace, TrailingDot, Reserved }  // as_str(): the identifiers of "Names"
+pub fn validate_name(name: &str, kind: EntryKind) -> std::result::Result<(), NameReason>;  // what the user types; a file counts ".md"
 pub fn check_extension_kept(old_name: &str, new_name: &str) -> Result<()>;           // invalid_name
 pub struct ContentHash { pub len: u64, pub fnv: u64 }
 pub fn content_hash(bytes: &[u8]) -> ContentHash;
+pub enum SourceUse { Move, Copy, Trash }
+pub struct Checked { /* private; path(), rel(), kind(), is_root() */ }
+pub struct Destination { pub path: PathBuf, pub case_only: bool }
 pub struct VaultGuard { /* root, canonical root if any, known tree, path style */ }
 impl VaultGuard {
-    pub fn new(root: &str, tree: &Tree) -> Result<Self>;                              // index_not_ready if tree.from_snapshot
-    pub fn source(&self, abs: &str) -> Result<Checked>;                               // visible entry, not the root
+    pub fn new(root: &str, tree: &Tree) -> Result<Self>;                              // index_not_ready if tree.from_snapshot or tree.root is another root
+    pub fn entry(&self, abs: &str) -> Result<Checked>;                                // root or visible entry, for what changes nothing
+    pub fn source(&self, abs: &str, usage: SourceUse) -> Result<Checked>;             // visible entry, not the root; a folder is walked (rule 5)
     pub fn folder(&self, abs: &str) -> Result<Checked>;                               // root or visible folder
-    pub fn new_child(&self, parent: &Checked, name: &str, kind: EntryKind) -> Result<PathBuf>;  // name rules, length, absent
+    pub fn new_child(&self, parent: &Checked, name: &str, kind: EntryKind) -> Result<PathBuf>;  // name: stem (file, gets ".md") or folder name; rules, length, free
+    pub fn destination(&self, source: &Checked, parent: &Checked, name: &str) -> Result<Destination>;  // rename, move, copy; name: full name
     pub fn recheck(&self, checked: &Checked) -> Result<()>;                           // guards again, right before a disk change
 }
 pub fn create_file_new(path: &Path) -> Result<FileStamp>;
 pub fn create_dir_new(path: &Path) -> Result<()>;
 pub fn rename_no_replace(from: &Path, to: &Path, before_attempt: &mut dyn FnMut() -> Result<()>) -> Result<()>;
-pub fn rename_case_only(from: &Path, to: &Path) -> Result<()>;
-pub fn copy_file_new(from: &Path, to: &Path) -> Result<FileStamp>;
-pub struct Tombstones { /* like OwnWrites */ }
+pub fn rename_case_only(from: &Path, to: &Path, before_attempt: &mut dyn FnMut() -> Result<()>) -> Result<()>;
+pub fn copy_file_new(from: &Path, to: &Path, before_rename: &mut dyn FnMut() -> Result<()>) -> Result<FileStamp>;
+pub struct Tombstones { /* new(), with_limits(ttl, capacity), add(path), add_at, contains(path), contains_at, len, is_empty */ }
 ```
+
+- `Checked.path` is built from `Tree.root` and the listed relative path, never copied from the caller. A method that takes a `Checked` runs the disk guards again and refuses (`protected`) one that is not an entry of this guard's tree under this root.
+- `destination` covers what `new_child` cannot: the extension (files), rules 6, "nothing would change" for a move (`invalid_target`), the longest descendant (`SourceUse::Move`: every descendant, dot entries included; `SourceUse::Copy`: those the copy takes), the sibling collision, and `case_only` (a move in the same folder to a name equal ignoring case: the caller uses `rename_case_only`). Its `parent` must come from `folder`. A `Trash` source has no destination (`invalid_target`).
+- The name rules apply to the name a result gets, also when it does not change: moving or copying an entry whose existing name breaks a rule of "Names" (created by another program) is refused with `invalid_name`. A full file name is checked twice, stem then whole name, so that an extension cannot bring in a forbidden character, a trailing dot or a trailing space.
+- A listed entry that is gone from disk, or is no longer of the listed kind, gives kind `not_found`.
 
 The error codes these functions return (`invalid_name`, `exists`, `protected`, `invalid_target`, `index_not_ready`) are added to the core `ErrorCode` enum by E1 but only reach the contract with E2. The retry loop of `rename_no_replace` takes replaceable operations, as `RenameOps` does in `atomic.rs`, so transient errors are tested on Linux.
 
 | # | Invariant | Enforced by |
 |---|---|---|
-| E1-1 | `validate_name` and the UI rule give the expected result and reason for every case of the shared case file | not covered by a test yet |
-| E1-2 | `create_file_new` and `create_dir_new` never truncate, replace or merge into an existing file or folder (`exists`), and never create a missing parent | not covered by a test yet |
-| E1-3 | `rename_no_replace` never replaces an existing destination (file or folder, any case on a case-insensitive file system), never copies, and leaves both paths unchanged on failure | not covered by a test yet |
-| E1-4 | `rename_no_replace` retries transient errors within the user-file budget, runs its callback before every attempt, and stops at the first permanent error | not covered by a test yet |
-| E1-5 | A case-only rename ends with exactly one entry, under the new case, same content, and never goes through an intermediate name; when the volume does not apply the new case (simulated by replaceable operations) the result is `io` and the item keeps a visible name | not covered by a test yet |
-| E1-6 | `copy_file_new` leaves the source byte-identical, never replaces an existing destination, and leaves no temporary file after a failure | not covered by a test yet |
-| E1-7 | `VaultGuard` refuses the vault root as a source, every dot component, a symbolic link at any depth, a path outside the vault, a path that is not an entry of the listed tree, a tree from a snapshot, a folder that holds `.obsidian` at any depth (also inside a dot folder), a folder that holds a symbolic link at any depth when the operation is a copy or a trash, and a destination inside the source | not covered by a test yet |
-| E1-8 | `VaultGuard` refuses a new path longer than 259 UTF-16 units, including the longest descendant of a folder | not covered by a test yet |
-| E1-9 | `Tombstones` expire after 60 s, are bounded, and match Windows path keys whatever the case or separator | not covered by a test yet |
+| E1-1 | `validate_name` and the UI rule give the expected result and reason for every case of the shared case file | `shared_name_cases` in `app/crates/rocksy-core/src/fsops/names.rs`; `app/ui/tests/names.test.ts` |
+| E1-2 | `create_file_new` and `create_dir_new` never truncate, replace or merge into an existing file or folder (`exists`), and never create a missing parent | `app/crates/rocksy-core/tests/fsops.rs` (`creation_never_truncates_replaces_or_merges`, race test, dangling link on Unix) |
+| E1-3 | `rename_no_replace` never replaces an existing destination (file or folder, any case on a case-insensitive file system), never copies, and leaves both paths unchanged on failure | `app/crates/rocksy-core/tests/fsops.rs` (`rename_never_replaces_and_leaves_both_sides_on_failure`, race test, `a_rename_across_volumes_fails_and_copies_nothing` on Linux when /dev/shm is another volume); the any-case part runs only on a case-insensitive volume (Windows run); across volumes on Windows: not covered by a test |
+| E1-4 | `rename_no_replace` retries transient errors within the user-file budget, runs its callback before every attempt, and stops at the first permanent error | unit tests of `app/crates/rocksy-core/src/fsops/ops.rs` |
+| E1-5 | A case-only rename ends with exactly one entry, under the new case, same content, and never goes through an intermediate name; when the volume does not apply the new case (simulated by replaceable operations) the result is `io` and the item keeps a visible name | unit tests of `app/crates/rocksy-core/src/fsops/ops.rs`; `case_only_rename_on_disk`, `a_case_twin_is_never_the_target` (Linux) and `the_guards_run_again_inside_every_primitive_that_moves_an_entry` in `app/crates/rocksy-core/tests/fsops.rs` |
+| E1-6 | `copy_file_new` leaves the source byte-identical, never replaces an existing destination, and leaves no temporary file after a failure | `copy_adds_one_identical_file_and_nothing_else`, `a_copy_into_a_vanished_folder_leaves_nothing`, `the_guards_run_again_inside_every_primitive_that_moves_an_entry` and the race test in `app/crates/rocksy-core/tests/fsops.rs`; failure and late destination: unit tests of `app/crates/rocksy-core/src/fsops/ops.rs` |
+| E1-7 | `VaultGuard` refuses the vault root as a source, every dot component, a symbolic link at any depth, a path outside the vault, a path that is not an entry of the listed tree, a tree from a snapshot, a folder that holds `.obsidian` at any depth (also inside a dot folder), a folder that holds a symbolic link at any depth when the operation is a copy or a trash, and a destination inside the source | `app/crates/rocksy-core/tests/fsops.rs` (`guard_*`, `a_forged_tree_cannot_list_a_way_out`, `links_are_refused_wherever_they_are`, `a_folder_holding_a_vault_configuration_is_never_a_source`, `an_unreadable_subfolder_refuses_a_folder_source`, `destinations_stay_free_contained_and_outside_the_source`, `an_existing_bad_name_is_renamed_or_trashed_not_carried`); unit tests of `app/crates/rocksy-core/src/fsops/guard.rs`; junctions and 8.3 names: the `cfg(windows)` run only; a canonical path that leads elsewhere with no link on the way: only through `a_linked_vault_root_works` |
+| E1-8 | `VaultGuard` refuses a new path longer than 259 UTF-16 units, including the longest descendant of a folder | `new_paths_stay_within_259_utf16_units`, `the_longest_descendant_counts_for_a_folder` in `app/crates/rocksy-core/tests/fsops.rs` |
+| E1-9 | `Tombstones` expire after 60 s, are bounded, and match Windows path keys whatever the case or separator | unit tests of `app/crates/rocksy-core/src/fsops/tombstones.rs` |
 | E1-10 | Nothing in E1 is reachable from the page (no command added) | `tools/check-consistency.py` (command surface unchanged) |
 
-Symbolic link tests run on Linux; junction behaviour on Windows is not covered by a test (owner check, `docs/status.md`).
+The link tests of `app/crates/rocksy-core/tests/fsops.rs` use symbolic links on Unix and junctions (`mklink /J`) on Windows. The Windows tests exist but are run by hand (cross-compiled test executable, `docs/status.md`): nothing runs them automatically. File symbolic links on Windows and the Drive volume are not covered by a test (owner check).
+
+What the guard cannot close: another process may change the disk between the last check and the change itself (for instance a folder swapped for a junction); the primitives still never replace.
 
 ## E2: IPC create, reveal, copy path
 
@@ -485,4 +497,4 @@ Hard rules: no change beyond the E2 text (it already says nothing is deleted per
 
 ## Code
 
-Existing: `app/crates/rocksy-core/src/atomic.rs`, `app/crates/rocksy-core/src/files.rs`, `app/crates/rocksy-core/src/access.rs`, `app/crates/rocksy-core/src/paths.rs`, `app/crates/rocksy-core/src/own_writes.rs`, `app/crates/rocksy-core/src/tree.rs`, `app/src-tauri/src/main.rs`, `app/ui/src/app.ts`, `app/ui/src/docsync.ts`, `app/ui/src/sidebar.ts`, `app/ui/src/dialog.ts`, `app/ui/src/editor/editor.ts`, `app/ui/src/mock/mock.ts`. To be created: app/crates/rocksy-core/src/fsops/, app/testdata/name_cases.json, app/ui/src/names.ts, app/ui/src/contextmenu.ts, app/ui/src/fileops.ts.
+Existing: `app/crates/rocksy-core/src/atomic.rs`, `app/crates/rocksy-core/src/files.rs`, `app/crates/rocksy-core/src/access.rs`, `app/crates/rocksy-core/src/paths.rs`, `app/crates/rocksy-core/src/own_writes.rs`, `app/crates/rocksy-core/src/tree.rs`, `app/src-tauri/src/main.rs`, `app/ui/src/app.ts`, `app/ui/src/docsync.ts`, `app/ui/src/sidebar.ts`, `app/ui/src/dialog.ts`, `app/ui/src/editor/editor.ts`, `app/ui/src/mock/mock.ts`. E1: `app/crates/rocksy-core/src/fsops/`, `app/testdata/name_cases.json`, `app/ui/src/names.ts`. To be created: app/ui/src/contextmenu.ts, app/ui/src/fileops.ts.
