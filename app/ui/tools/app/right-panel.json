@@ -1,0 +1,234 @@
+{
+ "app": {
+  "dataDir": "{IT}\\data-right-panel",
+  "args": [
+   "{IT}\\outside-rp\\other.md"
+  ]
+ },
+ "before": [
+  {
+   "py": "rmtree",
+   "path": "{IT}\\v-rp"
+  },
+  {
+   "py": "copytree",
+   "src": "{VAULTS}\\x1",
+   "dst": "{IT}\\v-rp"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\v-rp\\Alpha.md",
+   "text": "---\ntitle: Alpha\naliases:\n  - A\n---\n\n# Alpha\n\n#demo/one text [[Beta]] and [[Missing]].\n\nSetext\n------\n\n## Twice\n\na\n\n```\n# not a heading\n```\n\n## Twice\n\nb\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\v-rp\\Beta.md",
+   "text": "# Beta\n\nBack to [[Alpha]].\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\outside-rp\\other.md",
+   "text": "# Outside\n\n#out/tag\n"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\v-rp",
+   "save": "h0"
+  }
+ ],
+ "steps": [
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 20000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "(()=>{const R=window.R={w:ms=>new Promise(r=>setTimeout(r,ms)),p:()=>rocksy.rightPanel.controller,\ntxt:s=>[...document.querySelectorAll(s)].map(e=>e.textContent),rows:()=>R.txt('.rp-h'),\nsnap(){const o={title:document.querySelector('.rp-title').textContent,none:!document.querySelector('.rp-none').hidden};for(const id of ['outline','properties','tags','linksIn','linksOut','info']){const s=document.querySelector('.rp-section[data-id=\"'+id+'\"]');const c=s.querySelector('.rp-content').children;o[id]=s.hidden?'absent':[c.length,...[...c].slice(0,4).map(e=>e.textContent.slice(0,160))]}return o},\nline(){const s=T.view().state;const l=s.doc.lineAt(s.selection.main.head);return [l.number,l.text.slice(0,60)]},\nchunk:()=>performance.getEntriesByType('resource').filter(e=>/rightpanel|linkspanel/.test(e.name)).map(e=>Math.round(e.startTime))};return 'ok'})()"
+  },
+  {
+   "eval": "(async()=>{const r=await T.addVault(T.it('v-rp'));await T.wait(()=>rocksy.indexEvents.some(e=>e.searchReady),60000);return r})()",
+   "save": "entries"
+  },
+  {
+   "eval": "(async()=>{await T.open(T.vault('Alpha.md'));await R.w(700);return JSON.stringify({panel:rocksy.rightPanel===null,hidden:document.getElementById('rightpanel').hidden,stored:localStorage.getItem('rocksy.rightPanel'),chunk:R.chunk(),linksRequests:rocksy.metrics.linksRequests||0})})()",
+   "save": "closedAtStart"
+  },
+  {
+   "eval": "(()=>{T.view().focus();return 1})()"
+  },
+  {
+   "key": "b",
+   "mods": "ctrl+shift"
+  },
+  {
+   "wait": "rocksy.rightPanel && document.querySelector('.rp-h') && document.querySelector('.lk-out') && document.querySelector('.rp-tag')",
+   "timeout": 8000,
+   "save": "shortcutToContentMs"
+  },
+  {
+   "eval": "(async()=>{await R.w(400);return JSON.stringify({focus:document.activeElement.className,snap:R.snap(),rows:R.rows(),status:rocksy.st.words.textContent,chunk:R.chunk().length})})()",
+   "save": "opened"
+  },
+  {
+   "shot": "rp-app-open.png"
+  },
+  {
+   "eval": "(async()=>{const r=[...document.querySelectorAll('.rp-h')].filter(e=>e.textContent==='Twice')[1];r.click();await R.w(200);const second=R.line();[...document.querySelectorAll('.rp-h')].find(e=>e.textContent==='Setext').click();await R.w(200);return JSON.stringify({second,setext:R.line(),focus:document.activeElement.className})})()",
+   "save": "outlineClicks"
+  },
+  {
+   "click": ".rp-h"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "JSON.stringify({line:R.line(),focus:document.activeElement.className})",
+   "save": "mouseClickRow"
+  },
+  {
+   "eval": "(()=>{const v=T.view();v.dispatch({selection:{anchor:v.state.doc.length}});v.focus();return 1})()"
+  },
+  {
+   "type": "\n# Typed heading #newtag\n"
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "JSON.stringify({rows:R.rows(),tags:R.txt('.rp-tag'),info:R.txt('.rp-info .rp-prop'),status:rocksy.st.words.textContent,dirty:rocksy.activeDoc().dirty})",
+   "save": "unsaved"
+  },
+  {
+   "key": "s",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "!rocksy.activeDoc().dirty && !rocksy.activeDoc().saving",
+   "timeout": 5000
+  },
+  {
+   "sleep": 800
+  },
+  {
+   "eval": "JSON.stringify({mtime:rocksy.activeDoc().mtimeMs,info:R.txt('.rp-info .rp-prop'),linksRequests:rocksy.metrics.linksRequests})",
+   "save": "afterSave"
+  },
+  {
+   "click": ".rp-tag[data-tag=\"demo/one\"]"
+  },
+  {
+   "wait": "rocksy.sidebar && rocksy.sidebar.tab==='tags' && document.querySelector('.frag')",
+   "timeout": 8000
+  },
+  {
+   "eval": "JSON.stringify({mode:R.txt('.tags-mode .is-on'),head:R.txt('.frag-head')})",
+   "save": "tagClickVault"
+  },
+  {
+   "eval": "(async()=>{await T.open(T.it('outside-rp','other.md'));await R.w(700);const s=R.snap();document.querySelector('.rp-tag').click();await R.w(700);return JSON.stringify({s,mode:R.txt('.tags-mode .is-on'),head:R.txt('.frag-head')})})()",
+   "save": "outsideFile"
+  },
+  {
+   "eval": "(async()=>{await rocksy.showSidebar('files');await rocksy.openPath(T.vault('01_WORK','Canvas simple.canvas'));await R.w(600);const canvas=R.snap();const img=rocksy.tree.entries.find(e=>/\\.png$/i.test(e.path));await rocksy.openPath(T.vault(...img.path.split('/')));await R.w(600);return JSON.stringify({canvas,image:R.snap()})})()",
+   "save": "canvasAndImage"
+  },
+  {
+   "eval": "(async()=>{const out=[];for(let i=0;i<3;i++){await T.open(T.vault('Beta.md'));await R.w(500);if(i){}const d=rocksy.findDoc(T.vault('01_WORK','__DAILY NOTES SYNTH.md'));if(d)await rocksy.closeDoc(d);const t=performance.now();rocksy.metrics.outlineSlices=0;await T.open(T.vault('01_WORK','__DAILY NOTES SYNTH.md'));const opened=performance.now()-t;await T.wait(()=>R.p().sections.outline.body.t==='outline'&&R.p().sections.outline.body.complete&&R.rows().length>1,20000);out.push({openMs:Math.round(opened),outlineCompleteMs:Math.round(performance.now()-t),extractMs:rocksy.metrics.outlineMs,slices:rocksy.metrics.outlineSlices,rows:R.rows().length,chars:T.view().state.doc.length})}return JSON.stringify(out)})()",
+   "save": "largeNoteOutline"
+  },
+  {
+   "eval": "(async()=>{await R.w(800);const out={};const v=T.view();const t=performance.now();const rows=[...document.querySelectorAll('.rp-h')];rows[rows.length-1].click();out.clickMs=+(performance.now()-t).toFixed(1);await R.w(300);out.line=R.line();out.text=rows[rows.length-1].textContent;const body=R.p();const ts=[];for(let i=0;i<5;i++){body.toggle('tags');const t0=performance.now();body.toggle('tags');await T.wait(()=>R.sectags!==1&&document.querySelector('.rp-tag'),5000);ts.push(+(performance.now()-t0).toFixed(1))}out.tagsRoundTripMs=ts;return JSON.stringify(out)})()",
+   "save": "largeNoteClickAndTags"
+  },
+  {
+   "shot": "rp-app-large.png"
+  },
+  {
+   "eval": "(async()=>{await T.open(T.vault('Beta.md'));for(const d of [...rocksy.docs()]){await rocksy.closeDoc(d)}await R.w(500);const empty=R.snap();await T.open(T.vault('Beta.md'));await R.w(500);rocksy.splitRight();await R.w(300);const split=R.snap();rocksy.setFocused(rocksy.panes[0]);await R.w(300);const back=R.snap().title;rocksy.setFocused(rocksy.panes[1]);await T.open(T.vault('Alpha.md'));await R.w(400);await rocksy.closeDoc(rocksy.activeDoc());await R.w(500);return JSON.stringify({empty,split,back,afterRemoval:R.snap().title,panes:rocksy.panes.length})})()",
+   "save": "panes"
+  },
+  {
+   "eval": "(async()=>{rocksy.setRightPanelWidth(360,true);R.p().toggle('properties');await T.open(T.vault('Alpha.md'));await R.w(2500);return JSON.stringify({width:document.getElementById('rightpanel').offsetWidth,csp:window.rocksyCsp})})()",
+   "save": "beforeRestart"
+  },
+  {
+   "py": "close",
+   "save": "closedBeforeRestart"
+  },
+  {
+   "restart": {
+    "args": []
+   },
+   "save": "restartMs"
+  },
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 20000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "(()=>{const R=window.R={w:ms=>new Promise(r=>setTimeout(r,ms)),p:()=>rocksy.rightPanel.controller,\ntxt:s=>[...document.querySelectorAll(s)].map(e=>e.textContent),rows:()=>R.txt('.rp-h'),\nsnap(){const o={title:document.querySelector('.rp-title').textContent,none:!document.querySelector('.rp-none').hidden};for(const id of ['outline','properties','tags','linksIn','linksOut','info']){const s=document.querySelector('.rp-section[data-id=\"'+id+'\"]');const c=s.querySelector('.rp-content').children;o[id]=s.hidden?'absent':[c.length,...[...c].slice(0,4).map(e=>e.textContent.slice(0,160))]}return o},\nline(){const s=T.view().state;const l=s.doc.lineAt(s.selection.main.head);return [l.number,l.text.slice(0,60)]},\nchunk:()=>performance.getEntriesByType('resource').filter(e=>/rightpanel|linkspanel/.test(e.name)).map(e=>Math.round(e.startTime))};return 'ok'})()"
+  },
+  {
+   "wait": "rocksy.rightPanel && document.querySelector('.rp-h')",
+   "timeout": 10000
+  },
+  {
+   "eval": "(async()=>{await R.w(500);const m=rocksy.metrics;return JSON.stringify({width:document.getElementById('rightpanel').offsetWidth,propsFolded:R.p().sections.properties.folded,title:R.snap().title,chunkStart:R.chunk(),editorReadyMs:m.editorReadyMs,editorPaintedMs:m.editorPaintedMs,rows:R.rows().length})})()",
+   "save": "afterRestart"
+  },
+  {
+   "shot": "rp-app-restart.png"
+  },
+  {
+   "eval": "(async()=>{rocksy.closeRightPanel();R.p&&0;await R.w(2500);return 1})()",
+   "save": "closeBeforeRestart"
+  },
+  {
+   "py": "close",
+   "save": "closedBeforeRestart2"
+  },
+  {
+   "restart": {
+    "args": []
+   }
+  },
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 20000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "(()=>{const R=window.R={w:ms=>new Promise(r=>setTimeout(r,ms)),p:()=>rocksy.rightPanel.controller,\ntxt:s=>[...document.querySelectorAll(s)].map(e=>e.textContent),rows:()=>R.txt('.rp-h'),\nsnap(){const o={title:document.querySelector('.rp-title').textContent,none:!document.querySelector('.rp-none').hidden};for(const id of ['outline','properties','tags','linksIn','linksOut','info']){const s=document.querySelector('.rp-section[data-id=\"'+id+'\"]');const c=s.querySelector('.rp-content').children;o[id]=s.hidden?'absent':[c.length,...[...c].slice(0,4).map(e=>e.textContent.slice(0,160))]}return o},\nline(){const s=T.view().state;const l=s.doc.lineAt(s.selection.main.head);return [l.number,l.text.slice(0,60)]},\nchunk:()=>performance.getEntriesByType('resource').filter(e=>/rightpanel|linkspanel/.test(e.name)).map(e=>Math.round(e.startTime))};return 'ok'})()"
+  },
+  {
+   "eval": "(async()=>{await R.w(1500);return JSON.stringify({panel:rocksy.rightPanel===null,hidden:document.getElementById('rightpanel').hidden,chunk:R.chunk(),requests:rocksy.metrics.linksRequests||0,csp:window.rocksyCsp})})()",
+   "save": "closedAfterRestart"
+  },
+  {
+   "py": "close",
+   "save": "closed"
+  },
+  {
+   "kill": true
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\v-rp",
+   "save": "h1"
+  },
+  {
+   "py": "diff",
+   "a": "h0",
+   "b": "h1",
+   "save": "vaultDiff"
+  }
+ ]
+}

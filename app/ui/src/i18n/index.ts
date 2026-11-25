@@ -153,6 +153,13 @@ export function tn(key: PluralKey, count: number, args?: Args): string {
   return fill(forms[category] ?? forms.other, { count, ...args }, code);
 }
 
+const dateFormats: Partial<Record<Lang, Intl.DateTimeFormat>> = {};
+
+/** The only formatter of dates shown to the user (date and time, local time zone). */
+export function formatDate(ms: number, code: Lang = lang()): string {
+  return (dateFormats[code] ??= new Intl.DateTimeFormat(LOCALES[code], { dateStyle: "medium", timeStyle: "short" })).format(ms);
+}
+
 /** `<html lang>`; called before any text is rendered. */
 export function applyDocumentLang(): void {
   document.documentElement.lang = lang();

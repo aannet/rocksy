@@ -96,7 +96,7 @@
    "shot": "a5-csp-canvas.png"
   },
   {
-   "eval": "(async()=>{await rocksy.showSidebar('tags');await new Promise(r=>setTimeout(r,500));const tags=T.count('.tag-row');await rocksy.showSidebar('links');await new Promise(r=>setTimeout(r,400));await T.open(T.vault('01_WORK','__DAILY NOTES SYNTH.md'));await new Promise(r=>setTimeout(r,600));const links=T.count('.lk-out');await rocksy.showSidebar('search');await T.wait(()=>rocksy.sidebar.search&&!rocksy.sidebar.search.input.disabled,8000);return JSON.stringify({tagRows:tags, outLinks:links, csp:window.rocksyCsp})})()",
+   "eval": "(async()=>{await rocksy.showSidebar('tags');await new Promise(r=>setTimeout(r,500));const tags=T.count('.tag-row');await rocksy.openRightPanel(true);await new Promise(r=>setTimeout(r,400));await T.open(T.vault('01_WORK','__DAILY NOTES SYNTH.md'));await new Promise(r=>setTimeout(r,600));const links=T.count('.lk-out');await rocksy.showSidebar('search');await T.wait(()=>rocksy.sidebar.search&&!rocksy.sidebar.search.input.disabled,8000);return JSON.stringify({tagRows:tags, outLinks:links, csp:window.rocksyCsp})})()",
    "save": "C6_panels"
   },
   {

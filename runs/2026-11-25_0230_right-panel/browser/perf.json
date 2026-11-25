@@ -1,0 +1,18 @@
+{
+ "scenario": "perf",
+ "saved": {
+  "startup": "{\"metrics\":{\"mark:script-start\":79,\"mark:backend-ready\":86,\"mark:startup-info\":112,\"mark:file-read\":131,\"firstFilePrefetched\":1,\"mark:state-created\":144,\"editorReadyMs\":268,\"mark:events-wired\":273,\"mark:vault-requested\":305,\"mark:first-frame\":325,\"editorPaintedMs\":335,\"mark:nav-response-end\":6,\"mark:nav-dom-content-loaded\":81,\"mark:first-file-prefetched\":1,\"openVaultMs\":69,\"mark:tree-received\":342,\"mark:tree-applied\":348,\"treeBuildMs\":0.7,\"treeEntries\":1169,\"treeReadyMs\":364,\"treeRowsInDom\":50},\"timings\":[{\"name\":\"editor-ready\",\"ms\":268},{\"name\":\"editor-ready-since-navigation\",\"ms\":268},{\"name\":\"editor-painted-since-navigation\",\"ms\":335},{\"name\":\"ui-script-start\",\"ms\":79},{\"name\":\"ui-backend-ready\",\"ms\":86},{\"name\":\"ui-startup-info\",\"ms\":112},{\"name\":\"ui-file-read\",\"ms\":131},{\"name\":\"ui-state-created\",\"ms\":144},{\"name\":\"ui-events-wired\",\"ms\":273},{\"name\":\"ui-vault-requested\",\"ms\":305},{\"name\":\"ui-first-frame\",\"ms\":325},{\"name\":\"ui-nav-response-end\",\"ms\":6},{\"name\":\"ui-nav-dom-content-loaded\",\"ms\":81},{\"name\":\"ui-first-file-prefetched\",\"ms\":1},{\"name\":\"ui-tree-received\",\"ms\":342},{\"name\":\"ui-tree-applied\",\"ms\":348},{\"name\":\"tree-ready\",\"ms\":363}],\"genMs\":{\"tree:Demo\":8.9,\"bigNote\":12.6},\"calls\":[\"startup_info\",\"open_vault\",\"build_tags\"],\"docBytes\":322759,\"lines\":3920,\"nav\":{\"responseEnd\":6,\"domInteractive\":15,\"dcl\":81}}",
+  "posStart": "- [x] comparer par version dans #todo/ur",
+  "latencyStart": "{\"n\":216,\"update\":{\"median\":1.9,\"p95\":3,\"max\":7.5},\"withLayout\":{\"median\":2,\"p95\":3.2,\"max\":7.6}}",
+  "lineMiddle": 1951,
+  "latencyMiddle": "{\"n\":216,\"update\":{\"median\":3.9,\"p95\":6.1,\"max\":6.9},\"withLayout\":{\"median\":4,\"p95\":6.3,\"max\":7}}",
+  "lineEnd": 3920,
+  "latencyEnd": "{\"n\":216,\"update\":{\"median\":2.8,\"p95\":3.7,\"max\":4.8},\"withLayout\":{\"median\":2.9,\"p95\":3.8,\"max\":4.9}}",
+  "posTask": "\t\t- [ ] relire mesure architec",
+  "latencyInTaskWithMarkup": "{\"n\":224,\"update\":{\"median\":4.3,\"p95\":6,\"max\":10},\"withLayout\":{\"median\":4.4,\"p95\":6.4,\"max\":10.1}}",
+  "saveState": "{\"dirty\":true,\"saves\":0}",
+  "afterAutosave": "{\"dirty\":true,\"saves\":[]}"
+ },
+ "errors": [],
+ "csp": []
+}
