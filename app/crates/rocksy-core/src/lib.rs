@@ -3,12 +3,14 @@
 //! The crate has no UI dependency (no tauri, no async runtime). Every function
 //! that persists Rocksy's own data takes the application data directory
 //! (`data_dir`) explicitly; nothing is ever derived from, or written next to,
-//! a vault. The only write that can land inside a vault is [`save_file`];
+//! a vault. The only write the app makes inside a vault is [`save_file`]
+//! (the primitives of [`fsops`] are not called by the app yet);
 //! the only deletion is that of its own orphaned temporary files
 //! ([`clean_vault_temp_files`]). Small data that follows the user (vault
 //! list, session) and large derived data (tree snapshots, indexes) can live
 //! in two directories: see [`appdata`].
-//! The only dependency beyond serialization is `notify`, for [`watch_vault`].
+//! Beyond serialization the dependencies are `notify`, for [`watch_vault`],
+//! the search engine, and the system bindings of the no-replace rename.
 //!
 //! All public data types serialize to the camelCase JSON described in
 //! `CONTRACT.md`.
@@ -19,6 +21,7 @@ mod atomic;
 mod excerpt;
 pub mod error;
 pub mod files;
+pub mod fsops;
 pub mod own_writes;
 pub mod paths;
 pub mod refresh;
@@ -38,6 +41,11 @@ pub use appdata::{
 };
 pub use error::{ApiError, ErrorCode, ErrorKind, Result};
 pub use files::{check_external_url, is_savable_name, read_file, save_file, FileContent, SaveResult};
+pub use fsops::{
+    check_extension_kept, content_hash, copy_file_new, create_dir_new, create_file_new, rename_case_only,
+    rename_no_replace, validate_name, Checked, ContentHash, Destination, EntryKind, NameReason, SourceUse,
+    Tombstones, VaultGuard,
+};
 pub use own_writes::{ChangedPaths, FileStamp, OwnWrites};
 pub use refresh::{refresh_pass, RefreshOutcome};
 pub use search::{SearchHit, SearchMatch, SearchResult};

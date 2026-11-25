@@ -19,9 +19,9 @@ static COUNTER: AtomicU64 = AtomicU64::new(0);
 pub(crate) const TMP_SUFFIX: &str = ".rocksy-tmp";
 
 /// Removes the temporary file unless the rename succeeded.
-struct TmpGuard {
-    path: PathBuf,
-    armed: bool,
+pub(crate) struct TmpGuard {
+    pub(crate) path: PathBuf,
+    pub(crate) armed: bool,
 }
 
 impl Drop for TmpGuard {
@@ -32,13 +32,18 @@ impl Drop for TmpGuard {
     }
 }
 
-fn tmp_path(dest: &Path) -> Result<PathBuf> {
+/// Longest part of the destination name kept in a temporary name, in bytes:
+/// well under the usual 255-byte limit.
+pub(crate) const TMP_NAME_BYTES: usize = 100;
+
+/// A temporary file name next to `dest`, keeping at most `keep` bytes of its
+/// name.
+pub(crate) fn tmp_path(dest: &Path, keep: usize) -> Result<PathBuf> {
     let name = dest
         .file_name()
         .and_then(|n| n.to_str())
         .ok_or_else(|| ApiError::invalid(format!("no file name in {}", dest.display())))?;
-    // Keep the temporary name well under the usual 255-byte limit.
-    let mut cut = name.len().min(100);
+    let mut cut = name.len().min(keep).min(TMP_NAME_BYTES);
     while !name.is_char_boundary(cut) {
         cut -= 1;
     }
@@ -76,7 +81,7 @@ const WINDOWS_TRANSIENT_CODES: [i32; 2] = [32, 33];
 
 /// Whether a failed rename is worth another attempt.
 #[cfg(windows)]
-fn is_transient_rename_error(e: &io::Error) -> bool {
+pub(crate) fn is_transient_rename_error(e: &io::Error) -> bool {
     e.kind() == io::ErrorKind::PermissionDenied
         || e.raw_os_error().is_some_and(|code| WINDOWS_TRANSIENT_CODES.contains(&code))
 }
@@ -84,15 +89,15 @@ fn is_transient_rename_error(e: &io::Error) -> bool {
 /// Whether a failed rename is worth another attempt: never outside Windows,
 /// where a refused rename is not a transient lock.
 #[cfg(not(windows))]
-fn is_transient_rename_error(_e: &io::Error) -> bool {
+pub(crate) fn is_transient_rename_error(_e: &io::Error) -> bool {
     false
 }
 
 /// The operations of the retry loop that tests replace.
-struct RenameOps<'a> {
-    rename: &'a mut dyn FnMut(&Path, &Path) -> io::Result<()>,
-    is_transient: &'a dyn Fn(&io::Error) -> bool,
-    sleep: &'a mut dyn FnMut(Duration),
+pub(crate) struct RenameOps<'a> {
+    pub(crate) rename: &'a mut dyn FnMut(&Path, &Path) -> io::Result<()>,
+    pub(crate) is_transient: &'a dyn Fn(&io::Error) -> bool,
+    pub(crate) sleep: &'a mut dyn FnMut(Duration),
 }
 
 /// Renames `from` over `to`, retrying transient failures with a growing delay
@@ -108,6 +113,22 @@ fn rename_with_retry(
     before_attempt: &mut dyn FnMut() -> Result<()>,
     ops: &mut RenameOps<'_>,
 ) -> Result<()> {
+    retry_rename(from, to, policy, before_attempt, ops, &|e| {
+        ApiError::from_io(e, format!("cannot replace {}", to.display()))
+    })
+}
+
+/// The retry loop itself, shared with the no-replace rename of the file
+/// operations. Whether `ops.rename` replaces its destination is the caller's
+/// choice; `error` turns the final failure into the error returned.
+pub(crate) fn retry_rename(
+    from: &Path,
+    to: &Path,
+    policy: RetryPolicy,
+    before_attempt: &mut dyn FnMut() -> Result<()>,
+    ops: &mut RenameOps<'_>,
+    error: &dyn Fn(&io::Error) -> ApiError,
+) -> Result<()> {
     let mut slept = Duration::ZERO;
     let mut delay = RetryPolicy::FIRST_DELAY;
     loop {
@@ -120,9 +141,7 @@ fn rename_with_retry(
                 slept += pause;
                 delay = (delay * 2).min(RetryPolicy::MAX_DELAY);
             }
-            Err(e) => {
-                return Err(ApiError::from_io(&e, format!("cannot replace {}", to.display())));
-            }
+            Err(e) => return Err(error(&e)),
         }
     }
 }
@@ -155,7 +174,7 @@ fn write_atomic_with(
     before_rename: &mut dyn FnMut() -> Result<()>,
     ops: &mut RenameOps<'_>,
 ) -> Result<()> {
-    let tmp = tmp_path(dest)?;
+    let tmp = tmp_path(dest, TMP_NAME_BYTES)?;
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)

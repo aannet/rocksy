@@ -34,6 +34,11 @@ fn error_and_payload_json_shapes() {
         (ErrorCode::NotAllowed, "not_allowed"),
         (ErrorCode::ReadOnly, "read_only"),
         (ErrorCode::Gone, "gone"),
+        (ErrorCode::InvalidName, "invalid_name"),
+        (ErrorCode::Exists, "exists"),
+        (ErrorCode::Protected, "protected"),
+        (ErrorCode::InvalidTarget, "invalid_target"),
+        (ErrorCode::IndexNotReady, "index_not_ready"),
     ] {
         let error = ApiError::invalid("msg").with_code(code);
         let value = serde_json::to_value(&error).unwrap();

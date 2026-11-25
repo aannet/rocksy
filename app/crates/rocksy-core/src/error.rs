@@ -32,6 +32,17 @@ pub enum ErrorCode {
     ReadOnly,
     /// The file to save no longer exists on disk.
     Gone,
+    /// A file operation: a name that breaks the name rules, a path too long
+    /// or a changed extension.
+    InvalidName,
+    /// A file operation: the name is already taken in the destination folder.
+    Exists,
+    /// A file operation on something it may never touch.
+    Protected,
+    /// A file operation: unusable destination, or nothing would change.
+    InvalidTarget,
+    /// A file operation: the known tree comes from a snapshot.
+    IndexNotReady,
 }
 
 impl ErrorCode {
@@ -42,6 +53,11 @@ impl ErrorCode {
             ErrorCode::NotAllowed => "not_allowed",
             ErrorCode::ReadOnly => "read_only",
             ErrorCode::Gone => "gone",
+            ErrorCode::InvalidName => "invalid_name",
+            ErrorCode::Exists => "exists",
+            ErrorCode::Protected => "protected",
+            ErrorCode::InvalidTarget => "invalid_target",
+            ErrorCode::IndexNotReady => "index_not_ready",
         }
     }
 }

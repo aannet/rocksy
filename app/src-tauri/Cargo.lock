@@ -3388,11 +3388,13 @@ dependencies = [
 name = "rocksy-core"
 version = "0.2.1"
 dependencies = [
+ "libc",
  "memchr",
  "notify",
  "serde",
  "serde_json",
  "tantivy",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

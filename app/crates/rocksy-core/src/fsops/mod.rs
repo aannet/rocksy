@@ -1,0 +1,44 @@
+//! Primitives of the file operations of the tree (create, rename, move, copy,
+//! trash): `docs/specs/tree-operations.md`. No command calls them yet.
+//!
+//! Two rules hold everywhere here. Nothing that exists is ever replaced or
+//! truncated: every primitive that creates or moves an entry refuses a taken
+//! destination, and none has a fallback that could overwrite. Nothing is ever
+//! deleted, except the temporary file [`copy_file_new`] has just created
+//! itself.
+
+mod guard;
+mod names;
+mod ops;
+mod tombstones;
+
+use crate::paths::fnv1a64;
+
+pub use guard::{Checked, Destination, SourceUse, VaultGuard, MAX_PATH_UNITS};
+pub use names::{check_extension_kept, validate_name, EntryKind, NameReason, MAX_NAME_UNITS};
+pub use ops::{copy_file_new, create_dir_new, create_file_new, rename_case_only, rename_no_replace};
+pub use tombstones::{Tombstones, TOMBSTONE_CAPACITY, TOMBSTONE_TTL};
+
+/// Length and FNV-1a of a content. It detects changes, not attacks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ContentHash {
+    pub len: u64,
+    pub fnv: u64,
+}
+
+/// [`ContentHash`] of `bytes`.
+pub fn content_hash(bytes: &[u8]) -> ContentHash {
+    ContentHash { len: bytes.len() as u64, fnv: fnv1a64(bytes) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn content_hash_is_the_length_and_fnv() {
+        assert_eq!(content_hash(b""), ContentHash { len: 0, fnv: 0xcbf2_9ce4_8422_2325 });
+        assert_eq!(content_hash(b"a"), ContentHash { len: 1, fnv: 0xaf63_dc4c_8601_ec8c });
+        assert_ne!(content_hash(b"ab"), content_hash(b"ba"));
+    }
+}

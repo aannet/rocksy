@@ -20,3 +20,10 @@ serde_json = "1"
 memchr = "2"
 notify = "9.0.0"
 tantivy = { version = "0.27.0", default-features = false, features = ["mmap", "lz4-compression"] }
+
+# No-replace rename of the file operations (src/fsops/).
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
