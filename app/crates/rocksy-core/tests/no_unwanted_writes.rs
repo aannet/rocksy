@@ -12,8 +12,8 @@ use common::{fingerprint, make_vault, TempDir};
 use rocksy_core::{
     add_vault, clean_vault_temp_files, clipboard_text, create_entry, file_tags, list_tree, list_vaults,
     load_session, open_tree, purge_vault_data, read_file, reconcile_tree, refresh_pass, remove_vault, reveal_target,
-    save_file, save_session, vault_for_path, AccessPolicy, BuildOptions, CancelToken, ChangedPaths, EntryKind,
-    ErrorKind, OpenVault, OwnWrites, Session, TagIndex,
+    save_file, save_session, trash_entry, vault_for_path, AccessPolicy, BuildOptions, CancelToken, ChangedPaths, EntryKind,
+    ErrorKind, FakeTrash, OpenVault, OwnWrites, Session, TagIndex, Tombstones,
 };
 use std::fs;
 use std::time::{Duration, SystemTime};
@@ -332,4 +332,32 @@ fn copy_path_writes_nothing() {
         clipboard_text(vault, &rocksy_core::paths::join_rel(root, "Accueil.md"), true).unwrap();
     });
     assert!(added.is_empty(), "{added:?}");
+}
+
+#[test]
+fn trash_entry_takes_the_confirmed_item_out_of_the_vault_and_nothing_else() {
+    for (label, item) in [("f7-trash-note", "Accueil.md"), ("f7-trash-folder", "01 Travail")] {
+        let dir = TempDir::new(label);
+        make_vault(&dir, "vault");
+        let tree = list_tree(&dir.path().join("vault")).unwrap();
+        let vaults = [rocksy_core::VaultRef { path: tree.root.clone(), name: "vault".into() }];
+        let policy = AccessPolicy::new(&vaults);
+        let open = OpenVault { policy: &policy, root: Some(&tree.root), tree: Some(&tree) };
+        let before = fingerprint(dir.path());
+        let bin = FakeTrash::new(&dir.path().join("bin"));
+        let path = rocksy_core::paths::join_rel(&tree.root, item);
+        trash_entry(open, &path, &bin, &Tombstones::new(), &|_| false).unwrap();
+
+        // The item is in the fake trash, byte for byte; the rest is untouched.
+        let moved = |key: &str| {
+            key.strip_prefix(&format!("vault/{item}"))
+                .filter(|rest| rest.is_empty() || rest.starts_with('/'))
+                .map(|rest| format!("bin/0/{item}{rest}"))
+        };
+        let mut expected: std::collections::BTreeMap<_, _> =
+            before.into_iter().map(|(key, state)| (moved(&key).unwrap_or(key), state)).collect();
+        expected.insert("bin/".into(), None);
+        expected.insert("bin/0/".into(), None);
+        assert_eq!(fingerprint(dir.path()), expected, "{item}");
+    }
 }

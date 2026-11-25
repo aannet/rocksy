@@ -1188,6 +1188,32 @@ impl TagIndex {
         }
     }
 
+    /// Number of links and embeds, in the notes outside the entry `rel`
+    /// (relative to `root`, a file or a folder), that resolve to it or to
+    /// something below it. `None` when the index does not hold the vault
+    /// `root`.
+    pub(crate) fn links_into(&self, root: &str, rel: &str) -> Option<u64> {
+        let live = self.read();
+        let (loaded, _) = live.root.as_ref()?;
+        if path_key(loaded) != path_key(root) {
+            return None;
+        }
+        let graph = self.graph(&live);
+        let prefix = format!("{rel}/");
+        let inside = |path: &str| path == rel || path.starts_with(&prefix);
+        let mut count = 0;
+        for (target, sources) in &graph.backlinks {
+            let target = match *target {
+                Target::Note(id) => &live.files[id as usize].rel,
+                Target::Other(id) => &live.others[id as usize],
+            };
+            if inside(target) {
+                count += sources.iter().filter(|(file, _)| !inside(&live.files[*file as usize].rel)).count() as u64;
+            }
+        }
+        Some(count)
+    }
+
     /// Links and embeds of the other notes of the vault that point to
     /// `path` (a note or an attachment), sorted by source path then
     /// position. Paths are absolute and usable as such by `read_file`.

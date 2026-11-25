@@ -7,11 +7,13 @@
 //! the file operations of [`fsops`] (creation of an empty note or folder,
 //! [`create_entry`]); the only deletion is that of its own orphaned
 //! temporary files
-//! ([`clean_vault_temp_files`]). Small data that follows the user (vault
+//! ([`clean_vault_temp_files`]); a delete asked by the user moves the item to
+//! the system trash ([`trash_entry`]). Small data that follows the user (vault
 //! list, session) and large derived data (tree snapshots, indexes) can live
 //! in two directories: see [`appdata`].
 //! Beyond serialization the dependencies are `notify`, for [`watch_vault`],
-//! the search engine, and the system bindings of the no-replace rename.
+//! the search engine, and the system bindings of the no-replace rename and of
+//! the Recycle Bin.
 //!
 //! All public data types serialize to the camelCase JSON described in
 //! `CONTRACT.md`.
@@ -37,6 +39,10 @@ pub mod watch;
 #[cfg(test)]
 pub(crate) mod testutil;
 
+// A test build leaves out the Recycle Bin adapter, the only user of these.
+#[cfg(all(windows, any(test, feature = "test-trash")))]
+use {windows as _, windows_core as _};
+
 pub use access::{load_opened, save_opened, AccessPolicy, PathOrigin, PathStyle};
 pub use appdata::{
     clean_vault_temp_files, migrate_derived_data, purge_vault_data, remove_stale_temp_files, DerivedData,
@@ -49,6 +55,11 @@ pub use fsops::{
     Tombstones, VaultGuard,
 };
 pub use fsops::{clipboard_text, create_entry, reveal_target, Created, CreatedEntry, OpenVault, OperationLock};
+pub use fsops::{delete_info, system_trash, trash_entry, DeleteInfo, NoTrash, Trash, Trashed};
+#[cfg(any(test, feature = "test-trash"))]
+pub use fsops::FakeTrash;
+#[cfg(all(windows, not(test), not(feature = "test-trash")))]
+pub use fsops::WindowsTrash;
 pub use own_writes::{ChangedPaths, FileStamp, OwnWrites};
 pub use refresh::{refresh_pass, RefreshOutcome};
 pub use search::{SearchHit, SearchMatch, SearchResult};

@@ -40,6 +40,7 @@ fn error_and_payload_json_shapes() {
         (ErrorCode::InvalidTarget, "invalid_target"),
         (ErrorCode::IndexNotReady, "index_not_ready"),
         (ErrorCode::Busy, "busy"),
+        (ErrorCode::TrashUnavailable, "trash_unavailable"),
     ] {
         let error = ApiError::invalid("msg").with_code(code);
         let value = serde_json::to_value(&error).unwrap();

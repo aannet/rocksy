@@ -1,7 +1,7 @@
 # Spec: file operations in the tree
 
 Status: normative
-Last verified at: branch feat/lot-e, 2026-11-25, E1, E2 and E (core and UI tests on Linux; E2 refusals and creations, `runs/2026-11-25_0237_lot-e2-file-commands/`, and the menu of E, `runs/2026-11-25_0324_lot-e-tree-menu/`, in the real app on a synthetic vault on local NTFS; the core tests of fsops on local NTFS at E1). I and J are not implemented (target 0.4.0 and 0.5.0)
+Last verified at: branch feat/lot-e, 2026-11-25, E1, E2 and E (core and UI tests on Linux; E2 refusals and creations, `runs/2026-11-25_0237_lot-e2-file-commands/`, and the menu of E, `runs/2026-11-25_0324_lot-e-tree-menu/`, in the real app on a synthetic vault on local NTFS; the core tests of fsops on local NTFS at E1); the core part of J on branch feat/lot-j, 2026-11-25 (core tests on Linux; the fake-trash tests also on local NTFS; the Windows adapter compiled and linted, never executed). I and the commands and interface of J are not implemented (target 0.4.0 and 0.5.0)
 
 ## Scope
 
@@ -9,7 +9,7 @@ The vault writes started from the file tree: new note, new folder, show in the f
 
 Rationale: `docs/decisions/0027-file-operations-in-the-vault.md` (which amends `docs/decisions/0003-vault-read-only-own-registry.md` and `docs/decisions/0012-markdown-only-saves-and-line-endings.md`) and `docs/decisions/0028-link-fidelity-and-rewrite-on-rename.md`. Input: `docs/handoffs/2026-11-25_acceptance-feedback-0.2.1.md` (sections 2, 5.2, 9).
 
-E1 (core primitives and the UI name rules), E2 (the four commands) and E (the tree menu, the name dialog and the actions that call them) are implemented; nothing else here is. Each lot adds the contract text given in its section to `app/CONTRACT.md`, in the same commit as its code. E2, the first lot with a vault write, replaced rule 2 of `AGENTS.md` with the text of ADR 0027.
+E1 (core primitives and the UI name rules), E2 (the four commands) and E (the tree menu, the name dialog and the actions that call them) are implemented, as is the core part of J (no command, no interface; not merged before the owner's Recycle Bin runs); nothing else here is. Each lot adds the contract text given in its section to `app/CONTRACT.md`, in the same commit as its code. E2, the first lot with a vault write, replaced rule 2 of `AGENTS.md` with the text of ADR 0027.
 
 ## Lots
 
@@ -151,6 +151,8 @@ New stable codes (ADR 0016: the interface reacts to `code`, never to `message`).
 | `plan_stale` | `conflict` | the plan expired, was replaced, or the vault changed since it was computed | G |
 | `too_many` | `invalid` | the operation exceeds a size cap of this spec or of the link-update spec | G |
 | `trash_unavailable` | `io` | no system trash for this item: unsupported platform, volume without a recycle bin, or the shell would have deleted it permanently | J |
+
+J's core adds `trash_unavailable` to the core `ErrorCode` enum; it reaches the contract with the commands.
 
 Existing codes keep their meaning; `gone` is also returned by `save_file` for a tombstoned path (E1, wired by G and J).
 
@@ -417,15 +419,21 @@ type CopyResult = {
 
 ## J: move to the system trash
 
+Status: core implemented, not merged. The commands, their contract text, the shell and the interface are not implemented.
+
 ### Commands
 
 | Command | Arguments | Return | Errors |
 |---|---|---|---|
-| `delete_info` | `path` | `DeleteInfo` | `protected`, `not_found` |
+| `delete_info` | `path` | `DeleteInfo` | `protected`, `index_not_ready`, `not_found`, `io` |
 | `trash_entry` | `path` | `void` | `protected`, `busy`, `index_not_ready`, `trash_unavailable`, `not_found`, `io` |
 
 - `delete_info`: for the confirmation dialog. Counts files and folders under the item from the known tree, and the links from notes outside the item that resolve to the item or to an entry under it (`null` when the index is not reconciled, see `docs/specs/link-update.md` "Index reconciled"). Reads no file.
 - `trash_entry`: guards, then moves the item to the system trash through the `Trash` interface; then the retargeting of "Retargeting" (tombstones, `watched`, refresh). Links to the item are not rewritten: they become unresolved.
+- Core of both (module `app/crates/rocksy-core/src/fsops/`, implemented):
+  - `delete_info(vault, path, index)` runs the guards of a trash source (a folder is walked, so what `trash_entry` would refuse as `protected` is refused here too) and counts from the listed tree. The shell passes `index` only when it is reconciled; `backlinks` is also `null` for an index that is reconciling or holds another vault.
+  - `trash_entry(vault, path, trash, tombstones, is_open) -> Trashed` (`path`, `is_dir`, `files`): access policy, guards, names under the item, length limit of step 1, guards again, `Trash::trash`, then a look at the disk. Every file no longer at its place is added to `tombstones`, whatever the answer, those `is_open` answers for last. The disk overrides the answer: success only with the item gone; "done" with the item in place is `trash_unavailable`; "done" with part of it left, and `trash_unavailable` with something gone, are the "may have been deleted permanently" error.
+  - On any error the shell must still list the vault again: something may have left. The shell holds the `OperationLock`.
 
 ### Trash interface
 
@@ -438,18 +446,26 @@ pub trait Trash: Send + Sync {
     fn trash(&self, path: &Path) -> Result<()>;
 }
 pub struct FakeTrash { /* moves into a folder outside the vault with rename_no_replace, can be told to refuse; compiled for tests only, never selected by the app */ }
-#[cfg(windows)] pub struct WindowsTrash;
+#[cfg(windows)] pub struct WindowsTrash;   // not compiled into test builds
 pub struct NoTrash;   // every other platform: always trash_unavailable
+pub fn system_trash() -> Box<dyn Trash>;   // WindowsTrash on Windows, else NoTrash
 ```
+
+"Tests only" means unit tests or the `test-trash` feature of the crate, which its own dev-dependency enables and the app never does. Such a build leaves the Windows adapter out altogether, so no test executable can ask the shell to delete anything; linting the adapter therefore needs `cargo clippy` for Windows without `--all-targets`.
 
 Windows implementation, all of these, in this order (reference: the adapter of the spike kit, tools/spike-fs/src/win/trash.rs on branch feat/0.3-base, and its note, section "Recycle Bin"):
 
-1. Guards first (section "Guards", including rule 5 for a folder). A plain absolute path, without the `\\?\` prefix, for `SHCreateItemFromParsingName`.
+1. Guards first (section "Guards", including rule 5 for a folder). A plain absolute path, without the `\\?\` prefix, for `SHCreateItemFromParsingName`. Only a path of the form `X:\...` (no network share, no drive root, no component ending in a dot or a space or holding `: * ? " < > |`), and an item whose own path and every path below it are at most 259 UTF-16 units; anything else is `trash_unavailable` with nothing asked from the shell (`trash_entry` applies the length limit on every platform).
 2. One item per operation, on a dedicated thread initialised as a single-threaded apartment (`CoInitializeEx` with `COINIT_APARTMENTTHREADED`): Microsoft documents that `IFileOperation` "can only be applied in a single-threaded apartment (STA) situation". Tauri command threads are not such a thread. COM failures are returned as errors, never a panic.
 3. `SHQueryRecycleBinW` on the root of the item's volume; a failure gives `trash_unavailable`, nothing done. This is a cheap early refusal only: Microsoft documents it as returning the size and item count of a drive's Recycle Bin, and its success proves nothing about a given deletion.
 4. `IFileOperation::SetOperationFlags(FOFX_RECYCLEONDELETE | FOFX_ADDUNDORECORD | FOFX_EARLYFAILURE | FOF_NOERRORUI | FOF_SILENT | FOF_NOCONFIRMATION)`, one `DeleteItem`, a progress sink attached with `Advise` before `DeleteItem`; if `Advise` fails, nothing is performed (`trash_unavailable`). No `FOF_WANTNUKEWARNING` (it asks a question the user could answer "yes"); `FOF_NOCONFIRMATION` answers "Yes to All" to any dialog, which is why steps 5 and 6 exist.
 5. In the sink, `PreDeleteItem` returns `E_ABORT` unless its flags contain `TSF_DELETE_RECYCLE_IF_POSSIBLE` (0x80). Microsoft documents that an error from `PreDeleteItem` cancels "the delete operation and all subsequent operations pending", that the flags are `TRANSFER_SOURCE_FLAGS`, and describes the flag only as "Recycle on file delete, if possible". It does not document that the shell clears the flag for an item it is going to destroy, and it documents for `PostDeleteItem` that "some values can be set or changed during the delete operation". So this veto stops the cases the shell announces, and is not a proof.
-6. Outcome, computed by a pure function of the sink events and of the disk check, so that it is tested on Linux: success only when `PerformOperations` succeeded, `GetAnyOperationsAborted` is false, `PreDeleteItem` was called for the item, every `PostDeleteItem` reported success with a non-null `psiNewlyCreated` (Microsoft: "the deleted item, now in the Recycle Bin. If the item was fully deleted, this value is NULL"), and the item is gone from its path. Item still in place: `trash_unavailable`. A folder partly gone: `io`, the message says that part of it went to the Recycle Bin and the rest is in place. Item gone with a null new item, or without `PreDeleteItem`: `io` with a distinct message saying the item may have been deleted permanently and must be looked for in the Recycle Bin; it is never reported as a success.
+6. Outcome, computed by a pure function of the sink events and of the disk check, so that it is tested on Linux. Success only when all of this holds: `PerformOperations` succeeded; `GetAnyOperationsAborted` answered false; `PreDeleteItem` was called for the item (compared with `IShellItem::Compare`) and no call was vetoed; there is at least one `PostDeleteItem` and every one reported success with a non-null `psiNewlyCreated` (Microsoft: "the deleted item, now in the Recycle Bin. If the item was fully deleted, this value is NULL"); and the item is gone from its path. The disk check compares with the names read under the item before the operation.
+   - Item still in place, with everything it held: `trash_unavailable`.
+   - A folder partly gone, `PreDeleteItem` called for it and no success with a null new item: `io`, the message says that part of it went to the Recycle Bin and the rest is in place.
+   - Anything else (item gone without the proof, folder partly gone with a sign of destruction or without `PreDeleteItem`, disk unable to answer): `io` with a distinct message saying the item may have been deleted permanently and must be looked for in the Recycle Bin. Never a success.
+
+   After a `PostDeleteItem` that reports success with a null new item, the sink returns `E_ABORT` and vetoes whatever follows. A failure of the adapter thread after `PerformOperations` was called is judged by the same function; before it, nothing was performed (`trash_unavailable`). The two `io` messages have no `code`: the interface cannot tell them apart from another `io` error and must show the message.
 
 The `trash` crate (5.x) is not used: its Windows code deletes with `FOF_NO_UI | FOF_ALLOWUNDO | FOF_WANTNUKEWARNING`, ignores the flags in `PreDeleteItem` and reports a null new item as success (spike note, section "Recycle Bin").
 
@@ -480,15 +496,15 @@ Hard rules: no change beyond the E2 text (it already says nothing is deleted per
 
 | # | Invariant | Enforced by |
 |---|---|---|
-| TR-1 | No code path of `trash_entry` deletes permanently: there is no call to `remove_file`, `remove_dir`, `remove_dir_all` or a shell delete without the recycle guard on a vault item | not covered by a test yet (code review gate of the night run; a source scan test is planned) |
-| TR-2 | When the trash is unavailable or refuses the item, the item is left in place, byte-identical, and `trash_unavailable` is returned | core with `FakeTrash` and `NoTrash`: not covered by a test yet; Windows: owner check |
-| TR-3 | Only the confirmed item leaves the vault; nothing else changes (fingerprint with `FakeTrash`) | not covered by a test yet |
-| TR-4 | The confirmation is always shown, names the item, and gives the link count or says it is unknown | not covered by a test yet |
+| TR-1 | No code path of `trash_entry` deletes permanently: there is no call to `remove_file`, `remove_dir`, `remove_dir_all` or a shell delete without the recycle guard on a vault item | `no_source_of_a_delete_holds_a_permanent_deletion` (`app/crates/rocksy-core/tests/trash.rs`: source scan of `delete.rs` and the `trash` module, one shell `DeleteItem`); what the shell does with that call: owner check |
+| TR-2 | When the trash is unavailable or refuses the item, the item is left in place, byte-identical, and `trash_unavailable` is returned | `an_unavailable_trash_leaves_the_item_byte_identical` (`app/crates/rocksy-core/tests/trash.rs`); unit tests of `app/crates/rocksy-core/src/fsops/trash/mod.rs`; Windows adapter: owner check |
+| TR-3 | Only the confirmed item leaves the vault; nothing else changes (fingerprint with `FakeTrash`) | `trash_entry_takes_the_confirmed_item_out_of_the_vault_and_nothing_else` (`app/crates/rocksy-core/tests/no_unwanted_writes.rs`); `a_trashed_file_or_folder_leaves_whole_and_is_tombstoned` (`app/crates/rocksy-core/tests/trash.rs`) |
+| TR-4 | The confirmation is always shown, names the item, and gives the link count or says it is unknown | the counts: `delete_info_counts_the_listed_item_and_the_links_into_it` (`app/crates/rocksy-core/tests/trash.rs`); the dialog: not covered by a test yet |
 | TR-5 | Open documents under the item are flushed before, and closed after a success; an unsaved one aborts the operation before any disk change | not covered by a test yet |
-| TR-6 | A save to a trashed path within 60 s is refused (`gone`), even forced | not covered by a test yet |
-| TR-7 | The vault root, dot entries, folders holding `.obsidian`, folders holding a symbolic link or junction at any depth, and links are refused (`protected`) | not covered by a test yet |
-| TR-8 | The outcome function of the Windows adapter returns success only for the complete proof of step 6, `trash_unavailable` for an item in place, and the distinct "may have been deleted permanently" error for an item gone without proof (Linux test of the pure function) | not covered by a test yet |
-| TR-9 | The Windows adapter runs `IFileOperation` on a dedicated STA thread, sets exactly the flags of step 4, and performs nothing when `Advise` fails | not covered by a test yet (code review; real behaviour: owner check) |
+| TR-6 | A save to a trashed path within 60 s is refused (`gone`), even forced | the tombstones recorded: `a_trashed_file_or_folder_leaves_whole_and_is_tombstoned`, `open_documents_keep_their_tombstone_longest`, `the_disk_has_the_last_word_over_the_answer_of_the_trash` (`app/crates/rocksy-core/tests/trash.rs`); the refusal by `save_file`: not wired on this branch, not covered by a test yet |
+| TR-7 | The vault root, dot entries, folders holding `.obsidian`, folders holding a symbolic link or junction at any depth, and links are refused (`protected`) | `protected_items_never_reach_the_trash`, `links_and_folders_holding_links_never_reach_the_trash` (`app/crates/rocksy-core/tests/trash.rs`; junctions on the Windows run) |
+| TR-8 | The outcome function of the Windows adapter returns success only for the complete proof of step 6, `trash_unavailable` for an item in place, and the distinct "may have been deleted permanently" error for an item gone without proof (Linux test of the pure function) | unit tests of `app/crates/rocksy-core/src/fsops/trash/outcome.rs` (`no_other_report_is_ever_a_success` plays every combination of the report); `the_disk_has_the_last_word_over_the_answer_of_the_trash` (`app/crates/rocksy-core/tests/trash.rs`) |
+| TR-9 | The Windows adapter runs `IFileOperation` on a dedicated STA thread, sets exactly the flags of step 4, and performs nothing when `Advise` fails | `the_windows_adapter_is_built_as_specified` (`app/crates/rocksy-core/tests/trash.rs`: source check only); behaviour: not covered by a test (code review, owner check) |
 
 ## Tests and gates
 
@@ -500,4 +516,4 @@ Hard rules: no change beyond the E2 text (it already says nothing is deleted per
 
 ## Code
 
-E2: `app/crates/rocksy-core/src/fsops/commands.rs`, `app/crates/rocksy-core/src/fsops/oplock.rs`, `app/testdata/file_command_cases.json`. Existing: `app/crates/rocksy-core/src/atomic.rs`, `app/crates/rocksy-core/src/files.rs`, `app/crates/rocksy-core/src/access.rs`, `app/crates/rocksy-core/src/paths.rs`, `app/crates/rocksy-core/src/own_writes.rs`, `app/crates/rocksy-core/src/tree.rs`, `app/src-tauri/src/main.rs`, `app/ui/src/app.ts`, `app/ui/src/docsync.ts`, `app/ui/src/sidebar.ts`, `app/ui/src/dialog.ts`, `app/ui/src/editor/editor.ts`, `app/ui/src/mock/mock.ts`. E1: `app/crates/rocksy-core/src/fsops/`, `app/testdata/name_cases.json`, `app/ui/src/names.ts`. E: `app/ui/src/contextmenu.ts`, `app/ui/src/treeactions.ts`, `app/ui/src/newname.ts`. To be created: app/ui/src/fileops.ts.
+E2: `app/crates/rocksy-core/src/fsops/commands.rs`, `app/crates/rocksy-core/src/fsops/oplock.rs`, `app/testdata/file_command_cases.json`. Existing: `app/crates/rocksy-core/src/atomic.rs`, `app/crates/rocksy-core/src/files.rs`, `app/crates/rocksy-core/src/access.rs`, `app/crates/rocksy-core/src/paths.rs`, `app/crates/rocksy-core/src/own_writes.rs`, `app/crates/rocksy-core/src/tree.rs`, `app/src-tauri/src/main.rs`, `app/ui/src/app.ts`, `app/ui/src/docsync.ts`, `app/ui/src/sidebar.ts`, `app/ui/src/dialog.ts`, `app/ui/src/editor/editor.ts`, `app/ui/src/mock/mock.ts`. E1: `app/crates/rocksy-core/src/fsops/`, `app/testdata/name_cases.json`, `app/ui/src/names.ts`. E: `app/ui/src/contextmenu.ts`, `app/ui/src/treeactions.ts`, `app/ui/src/newname.ts`. J (core): `app/crates/rocksy-core/src/fsops/delete.rs`, `app/crates/rocksy-core/src/fsops/trash/`. To be created: app/ui/src/fileops.ts.

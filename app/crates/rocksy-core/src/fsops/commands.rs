@@ -47,7 +47,7 @@ impl OpenVault<'_> {
     /// A path the page sent: the access policy first, then the guard of the
     /// open vault. A refusal of the policy is `protected` like every other
     /// path outside the open vault.
-    fn guard(&self, path: &str, writes: bool) -> Result<VaultGuard> {
+    pub(super) fn guard(&self, path: &str, writes: bool) -> Result<VaultGuard> {
         let root = self.root.ok_or_else(|| protected(format!("no vault is open: {path}")))?;
         allowed(self.policy, path, writes)?;
         let tree = self.tree.ok_or_else(|| {
