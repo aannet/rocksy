@@ -1,0 +1,628 @@
+{
+ "steps": [
+  {
+   "nav": "{DIST}?lang=en&open=00__DEMO/Live%20Preview.md"
+  },
+  {
+   "wait": "window.rocksyReady && window.rocksy.tree && rocksyMock.tagsReady",
+   "timeout": 30000
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "(()=>{window.__ui=()=>{const c=document.body.cloneNode(true);\nc.querySelectorAll('.cm-content>.cm-line:not(.cm-lp-fm),.picker-item[data-user],.tree-sizer,.tab-name,.st-path,.st-vault,.sb-vault span,.links-head span,.sr-name,.sr-dir,.sr-text,.lk-label,.lk-alias,.tag-row .tn,.frag-text,.frag-path span:first-child,.frag-head b,.cm-lp-table-wrap,.cm-lp-mermaid-body svg,.cm-lp-co-icon span,.cm-tooltip-autocomplete li,.cv-text .cv-body,.cv-file .cv-title span,.cv-file:not(.cv-x) .cv-excerpt,.cv-group-label,.cv-link span,svg,script').forEach(e=>e.remove());\nconst out=[];const walk=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);for(let n;(n=walk.nextNode());){const s=n.textContent.trim();if(s)out.push(s)}\nc.querySelectorAll('[title],[placeholder],[aria-label]').forEach(e=>{for(const a of ['title','placeholder','aria-label']){const v=e.getAttribute(a);if(v&&!e.matches('.tab,.tree-row,.sr-file,.lk-out,.st-path'))out.push(v)}});\nreturn [...new Set(out)]};\nwindow.__fr=()=>window.__ui().filter(s=>/[àâçéèêëîïôùûœ«»]|\\b(Aucune?|Ouvrir|Fermer|Fichiers?|Rechercher|Liens?|Annuler|Vaults? ouvert|le|les|une|dans|sur|pas)\\b/i.test(s));return 1})()"
+  },
+  {
+   "eval": "JSON.stringify({htmlLang:document.documentElement.lang, stored:localStorage.getItem('rocksy.lang'), ribbon:[...document.querySelectorAll('#ribbon button')].map(b=>b.title), aria:document.getElementById('ribbon').getAttribute('aria-label'), status:document.getElementById('statusbar').textContent})",
+   "save": "en_shell"
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_startup"
+  },
+  {
+   "shot": "en-live-preview.png"
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.picker input')"
+  },
+  {
+   "eval": "JSON.stringify([...document.querySelectorAll('.picker-item')].map(e=>e.querySelector('.pi-main').textContent+' | '+e.querySelector('.pi-detail').textContent))",
+   "save": "en_palette"
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_palette_texts"
+  },
+  {
+   "shot": "en-palette.png"
+  },
+  {
+   "type": "langue"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "document.querySelector('.picker-item .pi-main').textContent",
+   "save": "en_typeLangue"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.picker input')"
+  },
+  {
+   "type": "language"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "document.querySelector('.picker-item .pi-main').textContent",
+   "save": "en_typeLanguage"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "key": "o",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.picker input')"
+  },
+  {
+   "eval": "(()=>{document.querySelectorAll('.picker-item').forEach(e=>e.dataset.user=1);return 1})()"
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_quickopen"
+  },
+  {
+   "shot": "en-quickopen.png"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "click": "#rb-files"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_files"
+  },
+  {
+   "shot": "en-files.png"
+  },
+  {
+   "click": "#rb-search"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_search_help"
+  },
+  {
+   "shot": "en-search-help.png"
+  },
+  {
+   "type": "plan"
+  },
+  {
+   "sleep": 900
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_search_results"
+  },
+  {
+   "shot": "en-search.png"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "type": "zzzzqq"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_search_none"
+  },
+  {
+   "click": "#rb-tags"
+  },
+  {
+   "wait": "document.querySelector('.tag-row')"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_tags"
+  },
+  {
+   "click": ".tag-row .tn"
+  },
+  {
+   "wait": "document.querySelector('.frag')"
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_fragments"
+  },
+  {
+   "shot": "en-tags.png"
+  },
+  {
+   "click": "#rb-links"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_links"
+  },
+  {
+   "shot": "en-links.png"
+  },
+  {
+   "eval": "(()=>{rocksy.runCommand('links.unresolved');return 1})()"
+  },
+  {
+   "wait": "document.querySelector('.picker input')"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "JSON.stringify([...document.querySelectorAll('.picker-item')].slice(0,3).map(e=>e.textContent))",
+   "save": "en_unresolvedItems"
+  },
+  {
+   "eval": "(()=>{document.querySelectorAll('.picker-item').forEach(e=>e.dataset.user=1);return 1})()"
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_unresolved"
+  },
+  {
+   "shot": "en-unresolved.png"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "click": "#rb-vault"
+  },
+  {
+   "wait": "document.querySelector('.picker input')"
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_vaults"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "eval": "(()=>{const v=rocksy.focused.view;v.dispatch({selection:{anchor:v.state.doc.length}});v.focus();return 1})()"
+  },
+  {
+   "key": "f",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.cm-search')"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_findpanel"
+  },
+  {
+   "shot": "en-find.png"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "(()=>{const v=rocksy.focused.view;v.dispatch({selection:{anchor:v.state.doc.length}});v.focus();return 1})()"
+  },
+  {
+   "type": "\n[["
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "document.querySelector('.cm-tooltip-autocomplete ul')?.getAttribute('aria-label')",
+   "save": "en_completionLabel"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "eval": "(()=>{rocksyMock.touch(rocksy.activeDoc().path,'# External\\n');return rocksy.activeDoc().conflict})()",
+   "save": "en_conflictKind"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_conflict"
+  },
+  {
+   "shot": "en-conflict.png"
+  },
+  {
+   "eval": "(()=>{rocksy.runCommand('tab.close');return 1})()"
+  },
+  {
+   "wait": "document.querySelector('.dialog')"
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_closeTabDialog"
+  },
+  {
+   "shot": "en-dialog-tab.png"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "(()=>{rocksyMock.emit('close-requested',null);return 1})()"
+  },
+  {
+   "wait": "document.querySelector('.dialog')"
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_quitDialog"
+  },
+  {
+   "shot": "en-dialog-quit.png"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "(()=>{window.__alive=1;window.__before=JSON.stringify([rocksy.activeDoc().dirty,rocksy.focused.view.state.doc.toString()]);return rocksy.activeDoc().dirty})()",
+   "save": "dirtyBeforeChoice"
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.picker input')"
+  },
+  {
+   "type": "language"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "JSON.stringify([...document.querySelectorAll('.picker-item')].map(e=>e.querySelector('.pi-main').textContent+' | '+e.querySelector('.pi-detail').textContent))",
+   "save": "en_selector"
+  },
+  {
+   "shot": "en-selector.png"
+  },
+  {
+   "type": "fran"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "JSON.stringify({toast:document.querySelector('.st-toast').textContent, stored:localStorage.getItem('rocksy.lang'), htmlLang:document.documentElement.lang, alive:window.__alive===1, untouched:window.__before===JSON.stringify([rocksy.activeDoc().dirty,rocksy.focused.view.state.doc.toString()]), saveState:document.querySelector('.st-save').textContent, dialogs:document.querySelectorAll('.dialog').length})",
+   "save": "afterChoiceFrench"
+  },
+  {
+   "shot": "en-after-choice.png"
+  },
+  {
+   "eval": "(()=>{setTimeout(()=>location.href=location.pathname,50);return 1})()"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "wait": "window.rocksyReady && window.rocksy.tree",
+   "timeout": 30000
+  },
+  {
+   "eval": "JSON.stringify({url:location.search, htmlLang:document.documentElement.lang, ribbon:document.querySelector('#rb-sidebar').title, words:document.querySelector('.st-words')?.textContent, status:document.getElementById('statusbar').textContent})",
+   "save": "nextStart"
+  },
+  {
+   "nav": "{DIST}?lang=en&open=00__DEMO/Carte.canvas"
+  },
+  {
+   "wait": "window.rocksyReady && document.querySelector('.cv-node')",
+   "timeout": 30000
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "(()=>{window.__ui=()=>{const c=document.body.cloneNode(true);\nc.querySelectorAll('.cm-content>.cm-line:not(.cm-lp-fm),.picker-item[data-user],.tree-sizer,.tab-name,.st-path,.st-vault,.sb-vault span,.links-head span,.sr-name,.sr-dir,.sr-text,.lk-label,.lk-alias,.tag-row .tn,.frag-text,.frag-path span:first-child,.frag-head b,.cm-lp-table-wrap,.cm-lp-mermaid-body svg,.cm-lp-co-icon span,.cm-tooltip-autocomplete li,.cv-text .cv-body,.cv-file .cv-title span,.cv-file:not(.cv-x) .cv-excerpt,.cv-group-label,.cv-link span,svg,script').forEach(e=>e.remove());\nconst out=[];const walk=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);for(let n;(n=walk.nextNode());){const s=n.textContent.trim();if(s)out.push(s)}\nc.querySelectorAll('[title],[placeholder],[aria-label]').forEach(e=>{for(const a of ['title','placeholder','aria-label']){const v=e.getAttribute(a);if(v&&!e.matches('.tab,.tree-row,.sr-file,.lk-out,.st-path'))out.push(v)}});\nreturn [...new Set(out)]};\nwindow.__fr=()=>window.__ui().filter(s=>/[àâçéèêëîïôùûœ«»]|\\b(Aucune?|Ouvrir|Fermer|Fichiers?|Rechercher|Liens?|Annuler|Vaults? ouvert|le|les|une|dans|sur|pas)\\b/i.test(s));return 1})()"
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_canvas"
+  },
+  {
+   "shot": "en-canvas.png"
+  },
+  {
+   "nav": "{DIST}?lang=en&start=fresh"
+  },
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 30000
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "(()=>{window.__ui=()=>{const c=document.body.cloneNode(true);\nc.querySelectorAll('.cm-content>.cm-line:not(.cm-lp-fm),.picker-item[data-user],.tree-sizer,.tab-name,.st-path,.st-vault,.sb-vault span,.links-head span,.sr-name,.sr-dir,.sr-text,.lk-label,.lk-alias,.tag-row .tn,.frag-text,.frag-path span:first-child,.frag-head b,.cm-lp-table-wrap,.cm-lp-mermaid-body svg,.cm-lp-co-icon span,.cm-tooltip-autocomplete li,.cv-text .cv-body,.cv-file .cv-title span,.cv-file:not(.cv-x) .cv-excerpt,.cv-group-label,.cv-link span,svg,script').forEach(e=>e.remove());\nconst out=[];const walk=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);for(let n;(n=walk.nextNode());){const s=n.textContent.trim();if(s)out.push(s)}\nc.querySelectorAll('[title],[placeholder],[aria-label]').forEach(e=>{for(const a of ['title','placeholder','aria-label']){const v=e.getAttribute(a);if(v&&!e.matches('.tab,.tree-row,.sr-file,.lk-out,.st-path'))out.push(v)}});\nreturn [...new Set(out)]};\nwindow.__fr=()=>window.__ui().filter(s=>/[àâçéèêëîïôùûœ«»]|\\b(Aucune?|Ouvrir|Fermer|Fichiers?|Rechercher|Liens?|Annuler|Vaults? ouvert|le|les|une|dans|sur|pas)\\b/i.test(s));return 1})()"
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_welcome"
+  },
+  {
+   "shot": "en-welcome.png"
+  },
+  {
+   "nav": "{DIST}?lang=en&start=novault"
+  },
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 30000
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "(()=>{window.__ui=()=>{const c=document.body.cloneNode(true);\nc.querySelectorAll('.cm-content>.cm-line:not(.cm-lp-fm),.picker-item[data-user],.tree-sizer,.tab-name,.st-path,.st-vault,.sb-vault span,.links-head span,.sr-name,.sr-dir,.sr-text,.lk-label,.lk-alias,.tag-row .tn,.frag-text,.frag-path span:first-child,.frag-head b,.cm-lp-table-wrap,.cm-lp-mermaid-body svg,.cm-lp-co-icon span,.cm-tooltip-autocomplete li,.cv-text .cv-body,.cv-file .cv-title span,.cv-file:not(.cv-x) .cv-excerpt,.cv-group-label,.cv-link span,svg,script').forEach(e=>e.remove());\nconst out=[];const walk=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);for(let n;(n=walk.nextNode());){const s=n.textContent.trim();if(s)out.push(s)}\nc.querySelectorAll('[title],[placeholder],[aria-label]').forEach(e=>{for(const a of ['title','placeholder','aria-label']){const v=e.getAttribute(a);if(v&&!e.matches('.tab,.tree-row,.sr-file,.lk-out,.st-path'))out.push(v)}});\nreturn [...new Set(out)]};\nwindow.__fr=()=>window.__ui().filter(s=>/[àâçéèêëîïôùûœ«»]|\\b(Aucune?|Ouvrir|Fermer|Fichiers?|Rechercher|Liens?|Annuler|Vaults? ouvert|le|les|une|dans|sur|pas)\\b/i.test(s));return 1})()"
+  },
+  {
+   "click": "#rb-search"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_novault_search"
+  },
+  {
+   "click": "#rb-links"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_novault_links"
+  },
+  {
+   "click": "#rb-tags"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_novault_tags"
+  },
+  {
+   "nav": "{DIST}?lang=en&open=00__DEMO/Journal.md"
+  },
+  {
+   "wait": "window.rocksyReady && window.rocksy.tree && rocksyMock.tagsReady",
+   "timeout": 30000
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "(()=>{window.__ui=()=>{const c=document.body.cloneNode(true);\nc.querySelectorAll('.cm-content>.cm-line:not(.cm-lp-fm),.picker-item[data-user],.tree-sizer,.tab-name,.st-path,.st-vault,.sb-vault span,.links-head span,.sr-name,.sr-dir,.sr-text,.lk-label,.lk-alias,.tag-row .tn,.frag-text,.frag-path span:first-child,.frag-head b,.cm-lp-table-wrap,.cm-lp-mermaid-body svg,.cm-lp-co-icon span,.cm-tooltip-autocomplete li,.cv-text .cv-body,.cv-file .cv-title span,.cv-file:not(.cv-x) .cv-excerpt,.cv-group-label,.cv-link span,svg,script').forEach(e=>e.remove());\nconst out=[];const walk=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);for(let n;(n=walk.nextNode());){const s=n.textContent.trim();if(s)out.push(s)}\nc.querySelectorAll('[title],[placeholder],[aria-label]').forEach(e=>{for(const a of ['title','placeholder','aria-label']){const v=e.getAttribute(a);if(v&&!e.matches('.tab,.tree-row,.sr-file,.lk-out,.st-path'))out.push(v)}});\nreturn [...new Set(out)]};\nwindow.__fr=()=>window.__ui().filter(s=>/[àâçéèêëîïôùûœ«»]|\\b(Aucune?|Ouvrir|Fermer|Fichiers?|Rechercher|Liens?|Annuler|Vaults? ouvert|le|les|une|dans|sur|pas)\\b/i.test(s));return 1})()"
+  },
+  {
+   "eval": "(()=>{const v=rocksy.focused.view;v.dispatch({selection:{anchor:v.state.doc.length}});v.focus();return 1})()"
+  },
+  {
+   "type": "\n\n```mermaid\ngraph LR\n A-->\n```\n\n![[introuvable.png]] ![x](https://example.org/x.png) ![y](//server/share/y.png)\n\nfin\n"
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_widgets"
+  },
+  {
+   "shot": "en-widgets.png"
+  },
+  {
+   "nav": "{DIST}?lang=en&open=00__DEMO/Live%20Preview.md"
+  },
+  {
+   "wait": "window.rocksyReady && window.rocksy.tree && rocksyMock.tagsReady",
+   "timeout": 30000
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "(()=>{window.__ui=()=>{const c=document.body.cloneNode(true);\nc.querySelectorAll('.cm-content>.cm-line:not(.cm-lp-fm),.picker-item[data-user],.tree-sizer,.tab-name,.st-path,.st-vault,.sb-vault span,.links-head span,.sr-name,.sr-dir,.sr-text,.lk-label,.lk-alias,.tag-row .tn,.frag-text,.frag-path span:first-child,.frag-head b,.cm-lp-table-wrap,.cm-lp-mermaid-body svg,.cm-lp-co-icon span,.cm-tooltip-autocomplete li,.cv-text .cv-body,.cv-file .cv-title span,.cv-file:not(.cv-x) .cv-excerpt,.cv-group-label,.cv-link span,svg,script').forEach(e=>e.remove());\nconst out=[];const walk=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);for(let n;(n=walk.nextNode());){const s=n.textContent.trim();if(s)out.push(s)}\nc.querySelectorAll('[title],[placeholder],[aria-label]').forEach(e=>{for(const a of ['title','placeholder','aria-label']){const v=e.getAttribute(a);if(v&&!e.matches('.tab,.tree-row,.sr-file,.lk-out,.st-path'))out.push(v)}});\nreturn [...new Set(out)]};\nwindow.__fr=()=>window.__ui().filter(s=>/[àâçéèêëîïôùûœ«»]|\\b(Aucune?|Ouvrir|Fermer|Fichiers?|Rechercher|Liens?|Annuler|Vaults? ouvert|le|les|une|dans|sur|pas)\\b/i.test(s));return 1})()"
+  },
+  {
+   "eval": "(()=>{const v=rocksy.focused.view;v.dispatch({selection:{anchor:v.state.doc.length}});v.focus();return 1})()"
+  },
+  {
+   "eval": "(()=>{rocksy.focused.view.scrollDOM.scrollTop=0;return 1})()"
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "eval": "(()=>{const f=document.querySelector('.cm-lp-fm-head');return f?(f.textContent+' | '+f.title):null})()",
+   "save": "en_fmHead"
+  },
+  {
+   "eval": "(()=>{const f=document.querySelector('.cm-lp-fm-head');if(f)f.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true}));return 1})()"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "JSON.stringify({french:window.__fr(), ui:window.__ui()})",
+   "save": "en_fmFolded"
+  },
+  {
+   "shot": "en-frontmatter-folded.png"
+  },
+  {
+   "eval": "localStorage.removeItem('rocksy.fmFolded')"
+  },
+  {
+   "nav": "{DIST}?open=00__DEMO/Live%20Preview.md"
+  },
+  {
+   "wait": "window.rocksyReady && window.rocksy.tree && rocksyMock.tagsReady",
+   "timeout": 30000
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "(()=>{window.__ui=()=>{const c=document.body.cloneNode(true);\nc.querySelectorAll('.cm-content>.cm-line:not(.cm-lp-fm),.picker-item[data-user],.tree-sizer,.tab-name,.st-path,.st-vault,.sb-vault span,.links-head span,.sr-name,.sr-dir,.sr-text,.lk-label,.lk-alias,.tag-row .tn,.frag-text,.frag-path span:first-child,.frag-head b,.cm-lp-table-wrap,.cm-lp-mermaid-body svg,.cm-lp-co-icon span,.cm-tooltip-autocomplete li,.cv-text .cv-body,.cv-file .cv-title span,.cv-file:not(.cv-x) .cv-excerpt,.cv-group-label,.cv-link span,svg,script').forEach(e=>e.remove());\nconst out=[];const walk=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);for(let n;(n=walk.nextNode());){const s=n.textContent.trim();if(s)out.push(s)}\nc.querySelectorAll('[title],[placeholder],[aria-label]').forEach(e=>{for(const a of ['title','placeholder','aria-label']){const v=e.getAttribute(a);if(v&&!e.matches('.tab,.tree-row,.sr-file,.lk-out,.st-path'))out.push(v)}});\nreturn [...new Set(out)]};\nwindow.__fr=()=>window.__ui().filter(s=>/[àâçéèêëîïôùûœ«»]|\\b(Aucune?|Ouvrir|Fermer|Fichiers?|Rechercher|Liens?|Annuler|Vaults? ouvert|le|les|une|dans|sur|pas)\\b/i.test(s));return 1})()"
+  },
+  {
+   "eval": "JSON.stringify({url:location.search, htmlLang:document.documentElement.lang, ribbon:[...document.querySelectorAll('#ribbon button')].map(b=>b.title), status:document.getElementById('statusbar').textContent})",
+   "save": "fr_shell"
+  },
+  {
+   "shot": "fr-live-preview.png"
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.picker input')"
+  },
+  {
+   "type": "language"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "shot": "fr-palette.png"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "JSON.stringify({items:[...document.querySelectorAll('.picker-item')].map(e=>e.querySelector('.pi-main').textContent+' | '+e.querySelector('.pi-detail').textContent), ph:document.querySelector('.picker input').placeholder})",
+   "save": "fr_selector"
+  },
+  {
+   "shot": "fr-selector.png"
+  },
+  {
+   "type": "english"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "JSON.stringify({toast:document.querySelector('.st-toast').textContent, stored:localStorage.getItem('rocksy.lang'), htmlLang:document.documentElement.lang})",
+   "save": "afterChoiceEnglish"
+  },
+  {
+   "click": "#rb-links"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "shot": "fr-links.png"
+  },
+  {
+   "eval": "(()=>{const v=rocksy.focused.view;v.dispatch({selection:{anchor:v.state.doc.length}});v.focus();return 1})()"
+  },
+  {
+   "key": "f",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.cm-search')"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "shot": "fr-find.png"
+  },
+  {
+   "eval": "JSON.stringify([...document.querySelectorAll('.cm-search input,.cm-search button,.cm-search label')].map(e=>e.placeholder||e.textContent||e.getAttribute('aria-label')))",
+   "save": "fr_findpanel"
+  },
+  {
+   "eval": "localStorage.removeItem('rocksy.lang')"
+  }
+ ]
+}

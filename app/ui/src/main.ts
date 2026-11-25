@@ -8,6 +8,8 @@ import "./styles.css";
 import { getBackend } from "./backend";
 import { App } from "./app";
 import { samePath } from "./paths";
+import { applyDocumentLang, t } from "./i18n";
+import { escapeHtml } from "./excerpt";
 
 declare global {
   interface Window {
@@ -27,6 +29,8 @@ document.addEventListener("securitypolicyviolation", (e) => {
 async function boot(): Promise<void> {
   const backend = await getBackend();
   const backendReady = performance.now();
+  // Before any text is rendered, and after the backend exists (the mock may store a language from its URL).
+  applyDocumentLang();
   const info = await backend.startupInfo();
   const app = new App(backend, info);
   window.rocksy = app;
@@ -101,5 +105,6 @@ async function boot(): Promise<void> {
 boot().catch((e) => {
   console.error(e);
   const ws = document.getElementById("workspace");
-  if (ws) ws.innerHTML = `<div class="empty is-error"><h2>Erreur au démarrage</h2><div>${String(e?.message ?? e).replace(/</g, "&lt;")}</div></div>`;
+  applyDocumentLang();
+  if (ws) ws.innerHTML = `<div class="empty is-error"><h2>${escapeHtml(t("app.startupError"))}</h2><div>${escapeHtml(String(e?.message ?? e))}</div></div>`;
 });

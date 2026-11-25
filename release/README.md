@@ -41,22 +41,37 @@ With `-AddToPath`, the folder is added to the user PATH (only once, even if the 
 
 The script has still never been run on a machine (0.2.1 included): only its syntax and its PATH handling were checked. At first use, check the result ("Open with" on a `.md`, `rocksy` in a new terminal).
 
+## Interface language
+
+Not in the 0.2.1 binaries: from 0.3.0.
+
+The interface exists in French and English. At first start it follows the system language: French if it starts with `fr`, English otherwise. To change it: Ctrl+P > "Change language (langue)…" ("Changer de langue (language)…"), then "Français" or "English". The new language applies at the next start: close Rocksy and open it again.
+
+Not translated: your notes, names, paths and tags; the Windows dialogs (they follow the Windows language); the technical detail that may follow an error message (in English); the messages of `install.ps1` (in French).
+
 ## Use
+
+Commands and labels are given in English, followed by the French label in parentheses.
 
 | Action | How |
 |---|---|
-| Open a file | Command-line argument, "Open with", drag and drop, or Ctrl+P > open a file |
+| Open a file | Command-line argument, "Open with", drag and drop, or Ctrl+P > "Open a Markdown file…" ("Ouvrir un fichier Markdown…") |
 | Second file | A second launch opens a tab in the existing window (single instance) |
-| Add a vault | Ctrl+P > "Add a vault", choose the folder in the Windows dialog |
-| Remove a vault | Vault picker > "Remove this vault from the list": the vault disappears from the list and its indexes are deleted; no file of the vault is touched |
+| Add a vault | Ctrl+P > "Add a vault…" ("Ajouter un vault…"), choose the folder in the Windows dialog |
+| Remove a vault | Vault picker ("Switch vault…", "Changer de vault…") > "Remove this vault from the list" ("Retirer ce vault de la liste"): the vault disappears from the list and its indexes are deleted; no file of the vault is touched |
 | Go to a note | Ctrl+O |
 | Commands | Ctrl+P |
 | Save | Ctrl+S, and autosave 2 s after the last keystroke (can be turned off in the status bar) |
 | Search the vault | Ctrl+Shift+F or the magnifier: search as you type, case and accents ignored, words combined with AND. `"exact phrase"`, `-word` to exclude, `path:text`, `tag:a/b` |
-| Links of a note | "Links" tab of the side panel: incoming links (backlinks) and outgoing links of the active note; Ctrl+P > "Unresolved links" |
+| Links of a note | "Links of the note" ("Liens de la note") tab of the side panel: incoming links (backlinks) and outgoing links of the active note; Ctrl+P > "Unresolved links" ("Liens non résolus") |
 | Tags | Tag panel: filter, click a tag to see its fragments, click a fragment to open the note at the exact spot |
 | Canvas, `.txt` and other non-Markdown files | Read-only (padlock on the tab) |
 | Close | The close button first saves everything that is modified. If a save is impossible, or if autosave is turned off, Rocksy asks: save, quit without saving, or cancel |
+
+## What's new in 0.3.0 (not released)
+
+- **English interface**, next to the French one, chosen from the command palette (see "Interface language").
+- **After an upgrade from 0.2.1 the system language decides**, even with an existing session: on a system that is not in French, the interface switches to English until you choose French.
 
 ## What's new in 0.2.1
 

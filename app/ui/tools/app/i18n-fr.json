@@ -1,0 +1,251 @@
+{
+ "app": {
+  "dataDir": "{IT}\\data-i18n-fr",
+  "args": []
+ },
+ "before": [
+  {
+   "py": "rmtree",
+   "path": "{IT}\\v-i18n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\v-i18n\\Alpha.md",
+   "text": "---\ntags: [demo]\n---\n\n# Alpha\n\nA [[Beta]] link, a [[Missing]] one and #demo/one.\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\v-i18n\\Beta.md",
+   "text": "# Beta\n\nBack to [[Alpha]]. plan\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\v-i18n\\Latin1.md",
+   "text": "",
+   "hex": "636166e90a"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\outside-i18n\\other.txt",
+   "text": "outside\n"
+  }
+ ],
+ "steps": [
+  {
+   "py": "hash",
+   "dir": "{IT}\\v-i18n",
+   "save": "h0"
+  },
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 30000
+  },
+  {
+   "eval": "JSON.stringify({navigatorLanguage:navigator.language, languages:navigator.languages, htmlLang:document.documentElement.lang, stored:localStorage.getItem('rocksy.lang'), ribbon:[...document.querySelectorAll('#ribbon button')].map(b=>b.title), status:document.getElementById('statusbar').textContent})",
+   "save": "firstLaunch"
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "(async()=>{await T.addVault(T.it('v-i18n'));await T.open(T.it('v-i18n','Alpha.md'));return rocksy.tree.entries.length})()",
+   "save": "entries"
+  },
+  {
+   "wait": "rocksy.indexInfo && rocksy.indexInfo.searchReady",
+   "timeout": 30000
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "document.getElementById('statusbar').textContent+' || '+document.querySelector('.st-tags, #statusbar span[title]')?.title",
+   "save": "fr_status"
+  },
+  {
+   "click": "#rb-search"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "type": "plan"
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "document.querySelector('.search-panel').innerText",
+   "save": "fr_search"
+  },
+  {
+   "shot": "fr-search.png"
+  },
+  {
+   "click": "#rb-links"
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "document.querySelector('.links-panel').innerText",
+   "save": "fr_links"
+  },
+  {
+   "shot": "fr-links.png"
+  },
+  {
+   "click": "#rb-tags"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "click": ".tag-row .tn"
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "eval": "document.querySelector('#sidebar').innerText",
+   "save": "fr_tags"
+  },
+  {
+   "click": "#rb-files"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "document.querySelector('.tree-foot').innerText",
+   "save": "fr_treeFoot"
+  },
+  {
+   "eval": "(()=>{rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "f",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.cm-search')"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "JSON.stringify([...document.querySelectorAll('.cm-search input,.cm-search button,.cm-search label')].map(e=>e.placeholder||e.textContent||e.getAttribute('aria-label')))",
+   "save": "fr_findPanel"
+  },
+  {
+   "shot": "fr-find.png"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.picker input')"
+  },
+  {
+   "eval": "[...document.querySelectorAll('.picker-item .pi-main')].map(e=>e.textContent).join(' / ')+' || '+document.querySelector('.picker-foot').innerText",
+   "save": "fr_palette"
+  },
+  {
+   "shot": "fr-palette.png"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "eval": "(async()=>{const a=await T.open(T.it('v-i18n','Latin1.md'));const b=await T.open(T.it('outside-i18n','nope','x.md'));return JSON.stringify({notUtf8:a.error, refusedOrMissing:b.error, shown:document.querySelector('.empty.is-error')?.innerText})})()",
+   "save": "fr_errors"
+  },
+  {
+   "shot": "fr-error.png"
+  },
+  {
+   "eval": "(async()=>{for(const d of rocksy.docs().filter(d=>!d.loaded))await rocksy.closeDoc(d);await T.open(T.it('v-i18n','Alpha.md'));return rocksy.docs().map(d=>d.name)})()",
+   "save": "fr_tabs"
+  },
+  {
+   "eval": "(()=>{window.__alive=1;return 1})()"
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.picker input')"
+  },
+  {
+   "type": "language"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "JSON.stringify([...document.querySelectorAll('.picker-item')].map(e=>e.querySelector('.pi-main').textContent+' | '+e.querySelector('.pi-detail').textContent))",
+   "save": "toEnglish_selector"
+  },
+  {
+   "shot": "toEnglish-selector.png"
+  },
+  {
+   "type": "english"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "eval": "JSON.stringify({toast:document.querySelector('.st-toast').textContent, stored:localStorage.getItem('rocksy.lang'), htmlLang:document.documentElement.lang, samePage:window.__alive===1})",
+   "save": "toEnglish_after"
+  },
+  {
+   "shot": "toEnglish-after.png"
+  },
+  {
+   "py": "close",
+   "save": "closed(ok exited)"
+  },
+  {
+   "restart": {
+    "args": []
+   }
+  },
+  {
+   "wait": "window.rocksyReady && window.rocksy.tree",
+   "timeout": 30000
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "JSON.stringify({navigatorLanguage:navigator.language, languages:navigator.languages, htmlLang:document.documentElement.lang, stored:localStorage.getItem('rocksy.lang'), ribbon:[...document.querySelectorAll('#ribbon button')].map(b=>b.title), status:document.getElementById('statusbar').textContent})",
+   "save": "secondLaunch"
+  },
+  {
+   "shot": "second-launch.png"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\v-i18n",
+   "save": "h1"
+  },
+  {
+   "py": "diff",
+   "a": "h0",
+   "b": "h1",
+   "save": "vaultDiff"
+  }
+ ]
+}

@@ -5,6 +5,7 @@ import { keymap } from "@codemirror/view";
 import { search, searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { autocompletion, completionKeymap, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
 import { syntaxTree } from "@codemirror/language";
+import { formatNumber, t, type TextKey } from "../i18n";
 
 export interface CompletionHost {
   /** Files matching the text typed after `[[` (best first). `insert` is the link text. */
@@ -12,25 +13,32 @@ export interface CompletionHost {
   completeTags(query: string): Promise<{ tag: string; count: number }[]>;
 }
 
-const phrases = {
-  Find: "Rechercher",
-  Replace: "Remplacer",
-  next: "suivant",
-  previous: "précédent",
-  all: "tout",
-  "match case": "casse",
-  regexp: "regex",
-  "by word": "mot entier",
-  replace: "remplacer",
-  "replace all": "tout remplacer",
-  close: "fermer",
-  "current match": "occurrence courante",
-  "replaced $ matches": "$ occurrences remplacées",
-  "replaced match on line $": "occurrence remplacée ligne $",
-  "on line": "ligne",
-  "Go to line": "Aller à la ligne",
-  go: "aller",
+/** CodeMirror phrase (its default English text) → catalogue key. The `$` markers are kept in both catalogues. */
+export const PHRASE_KEYS: Record<string, TextKey> = {
+  Find: "editor.cmFind",
+  Replace: "editor.cmReplace",
+  next: "editor.cmNext",
+  previous: "editor.cmPrevious",
+  all: "editor.cmAll",
+  "match case": "editor.cmMatchCase",
+  regexp: "editor.cmRegexp",
+  "by word": "editor.cmByWord",
+  replace: "editor.cmReplaceAction",
+  "replace all": "editor.cmReplaceAll",
+  close: "editor.cmClose",
+  "current match": "editor.cmCurrentMatch",
+  "replaced $ matches": "editor.cmReplacedMatches",
+  "replaced match on line $": "editor.cmReplacedOnLine",
+  "on line": "editor.cmOnLine",
+  "Go to line": "editor.cmGoToLine",
+  go: "editor.cmGo",
+  Completions: "editor.cmCompletions",
+  "Selection deleted": "editor.cmSelectionDeleted",
 };
+
+export function editorPhrases(): Record<string, string> {
+  return Object.fromEntries(Object.entries(PHRASE_KEYS).map(([phrase, key]) => [phrase, t(key)]));
+}
 
 function inCodeNode(state: EditorState, pos: number): boolean {
   for (let n = syntaxTree(state).resolveInner(pos, -1) as { name: string; parent: unknown } | null; n; n = n.parent as typeof n) {
@@ -80,14 +88,14 @@ function tagSource(host: CompletionHost) {
     return {
       from: m.from + 1,
       filter: false,
-      options: tags.slice(0, 60).map((t, i) => ({ label: t.tag, detail: String(t.count), type: "tag", boost: -i })),
+      options: tags.slice(0, 60).map((hit, i) => ({ label: hit.tag, detail: formatNumber(hit.count), type: "tag", boost: -i })),
     };
   };
 }
 
 export function extras(host: CompletionHost): Extension {
   return [
-    EditorState.phrases.of(phrases),
+    EditorState.phrases.of(editorPhrases()),
     search({ top: true }),
     highlightSelectionMatches({ minSelectionLength: 2 }),
     autocompletion({ override: [wikilinkSource(host), tagSource(host)], icons: false, activateOnTyping: true, maxRenderedOptions: 40 }),

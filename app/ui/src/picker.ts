@@ -1,6 +1,7 @@
 // Modal fuzzy picker shared by the quick switcher (Ctrl+O), the command palette (Ctrl+P) and the vault selector.
 import type { FuzzyHit, FuzzyItem } from "./fuzzy";
 import { iconSvg } from "./icons";
+import { t, type TextKey } from "./i18n";
 
 export interface PickerItem extends FuzzyItem {
   icon?: string;
@@ -46,9 +47,10 @@ function highlight(text: string, positions: number[], offset: number): string {
 }
 
 export function openPicker(opts: PickerOptions): void {
+  const tx = (key: TextKey) => esc(t(key));
   const backdrop = document.createElement("div");
   backdrop.className = "picker-backdrop";
-  backdrop.innerHTML = `<div class="picker" role="dialog"><div class="picker-input">${iconSvg("search", 16)}<input type="text" spellcheck="false" autocomplete="off" /></div><div class="picker-list"></div><div class="picker-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> naviguer</span><span><kbd>Entrée</kbd> ouvrir</span><span><kbd>Échap</kbd> fermer</span><span></span></div></div>`;
+  backdrop.innerHTML = `<div class="picker" role="dialog"><div class="picker-input">${iconSvg("search", 16)}<input type="text" spellcheck="false" autocomplete="off" /></div><div class="picker-list"></div><div class="picker-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> ${tx("picker.navigate")}</span><span><kbd>${tx("picker.keyEnter")}</kbd> ${tx("picker.open")}</span><span><kbd>${tx("picker.keyEscape")}</kbd> ${tx("picker.close")}</span><span></span></div></div>`;
   const input = backdrop.querySelector("input")!;
   const list = backdrop.querySelector(".picker-list") as HTMLElement;
   const foot = backdrop.querySelector(".picker-foot span:last-child") as HTMLElement;

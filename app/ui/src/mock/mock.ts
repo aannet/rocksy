@@ -6,6 +6,7 @@
 // firstfile=0 (no `StartupInfo.firstFile`)
 import type { Backend } from "../backend";
 import type { ApiError, BackendEvents, FileContent, Fragment, Session, TagCount, Tree, TreeEntry, VaultRef } from "../types";
+import { storeLang } from "../i18n";
 import { basename, dirname, extname, isImagePath, isMarkdownPath, isNetworkPath, joinAbs, samePath, toRel } from "../paths";
 import { DEMO_BLOCKS, DEMO_CALLOUTS, DEMO_CANVAS, DEMO_LIVE_PREVIEW, DEMO_OUTSIDE, bigNote, hash, smallNote, svgImage, treeFiles } from "./gen";
 import { scanTags } from "./tagscan";
@@ -77,6 +78,9 @@ export function createMockBackend(params: URLSearchParams): Backend {
 
 /** The mock backend with its control handle (tests under Node have no `window.rocksyMock`). */
 export function createMock(params: URLSearchParams): { backend: Backend; control: MockControl } {
+  // `lang=fr|en` stores the interface language before the first translated string is used (browser scenarios).
+  const uiLang = params.get("lang");
+  if (uiLang === "fr" || uiLang === "en") storeLang(uiLang);
   const treeCount = Number(params.get("tree") ?? 1200);
   const start = params.get("start") ?? "session";
   const delayFactor = Number(params.get("delay") ?? 1);

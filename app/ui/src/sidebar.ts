@@ -4,6 +4,7 @@ import type { Fragment, TagCount, Tree } from "./types";
 import { basename, extname, joinAbs, toRel } from "./paths";
 import { buildTagTree, countTags, filterTagLibrary, filterTags, tagMatches, type TagNode } from "./tagtree";
 import { iconSvg } from "./icons";
+import { formatNumber, t, tn, type TextKey } from "./i18n";
 import { SearchPanel } from "./searchpanel";
 import { LinksPanel } from "./linkspanel";
 
@@ -11,6 +12,8 @@ export type SidebarTab = "files" | "tags" | "search" | "links";
 
 const ROW_H = 26;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => (c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&quot;"));
+
+const tx = (key: TextKey) => esc(t(key));
 
 interface TNode {
   path: string;
@@ -111,7 +114,7 @@ export class Sidebar {
   ) {
     this.head.className = "sb-head";
     this.vaultBtn.className = "sb-vault";
-    this.vaultBtn.title = "Changer de vault";
+    this.vaultBtn.title = t("sidebar.changeVault");
     this.vaultBtn.addEventListener("click", () => void app.chooseVault());
     const spacer = document.createElement("span");
     spacer.className = "sb-spacer";
@@ -127,10 +130,10 @@ export class Sidebar {
       return b;
     };
     this.tabBtns = {
-      files: mk("files", "files", "Fichiers"),
-      search: mk("search", "search", "Recherche (Ctrl+Maj+F)"),
-      tags: mk("tags", "tag", "Tags"),
-      links: mk("links", "link", "Liens de la note"),
+      files: mk("files", "files", t("sidebar.files")),
+      search: mk("search", "search", t("sidebar.searchTab", { keys: t("search.shortcut") })),
+      tags: mk("tags", "tag", t("sidebar.tags")),
+      links: mk("links", "link", t("links.title")),
     };
     this.search = new SearchPanel(app);
     this.links = new LinksPanel(app);
@@ -156,11 +159,11 @@ export class Sidebar {
     search.className = "tags-search";
     search.innerHTML = iconSvg("search", 14);
     this.tagInput.type = "text";
-    this.tagInput.placeholder = "Filtrer les tags…";
+    this.tagInput.placeholder = t("sidebar.tagFilter");
     this.tagInput.spellcheck = false;
     search.appendChild(this.tagInput);
     this.modeEl.className = "tags-mode";
-    this.modeEl.innerHTML = `<button data-mode="vault">Vault</button><button data-mode="file">Ce fichier</button>`;
+    this.modeEl.innerHTML = `<button data-mode="vault">${tx("sidebar.modeVault")}</button><button data-mode="file">${tx("sidebar.modeFile")}</button>`;
     this.progressEl.className = "tags-progress";
     this.progressEl.innerHTML = "<i></i>";
     this.progressEl.hidden = true;
@@ -264,7 +267,7 @@ export class Sidebar {
       this.search.reset();
       if (this.tab === "links") void this.links.refresh();
     }
-    this.vaultBtn.innerHTML = `${iconSvg("vault", 15)}<span>${esc(root ? (this.app.vaults.find((v) => v.path === root)?.name ?? basename(root)) : "Aucun vault")}</span>`;
+    this.vaultBtn.innerHTML = `${iconSvg("vault", 15)}<span>${esc(root ? (this.app.vaults.find((v) => v.path === root)?.name ?? basename(root)) : t("sidebar.noVault"))}</span>`;
     if (!tree) {
       this.roots = [];
       this.rows = [];
@@ -300,7 +303,7 @@ export class Sidebar {
   }
 
   private renderFoot(tree: Tree): void {
-    this.treeFoot.innerHTML = `<span>${this.fileCount.toLocaleString("fr-FR")} fichiers</span><span>${tree.fromSnapshot ? "instantané, vérification…" : "à jour"}</span>`;
+    this.treeFoot.innerHTML = `<span>${esc(tn("sidebar.fileCount", this.fileCount))}</span><span>${tx(tree.fromSnapshot ? "sidebar.snapshot" : "sidebar.upToDate")}</span>`;
   }
 
   private flatten(): void {
@@ -422,7 +425,7 @@ export class Sidebar {
     this.progressEl.hidden = false;
     this.progressLabel.hidden = false;
     (this.progressEl.firstChild as HTMLElement).style.width = (p.total ? (100 * p.done) / p.total : 0) + "%";
-    this.progressLabel.textContent = `Lecture des notes modifiées : ${p.done.toLocaleString("fr-FR")} / ${p.total.toLocaleString("fr-FR")}`;
+    this.progressLabel.textContent = t("sidebar.reading", { done: p.done, total: p.total });
     if (this.tab === "tags" && this.tagMode === "vault" && !this.progressRefresh) {
       this.progressRefresh = window.setTimeout(() => {
         this.progressRefresh = 0;
@@ -438,15 +441,15 @@ export class Sidebar {
     const info = this.app.tagsInfo;
     this.progressLabel.hidden = !info;
     if (info) {
-      const counts = `${info.tags.toLocaleString("fr-FR")} tags · ${info.occurrences.toLocaleString("fr-FR")} occurrences · ${info.files.toLocaleString("fr-FR")} notes`;
+      const counts = [tn("sidebar.tagCount", info.tags), tn("sidebar.occurrenceCount", info.occurrences), tn("sidebar.noteCount", info.files)].join(" · ");
       // The persisted index is usable at once; a background pass then rereads only changed notes.
       const state = info.fromCache
-        ? "index enregistré, vérification en cours…"
+        ? t("sidebar.stateCached")
         : info.reread === undefined
-          ? `${info.ms} ms`
+          ? t("sidebar.stateMs", { ms: info.ms })
           : info.reread || info.removed
-            ? `à jour : ${info.reread.toLocaleString("fr-FR")} relues, ${(info.removed ?? 0).toLocaleString("fr-FR")} retirées (${info.ms} ms)`
-            : `à jour, aucune note modifiée (${info.ms} ms)`;
+            ? t("sidebar.stateUpdated", { reread: tn("sidebar.rereadCount", info.reread), removed: tn("sidebar.removedCount", info.removed ?? 0), ms: info.ms })
+            : t("sidebar.stateUnchanged", { ms: info.ms });
       this.progressLabel.textContent = `${counts} — ${state}`;
     }
     if (this.tab === "tags") void this.refreshTags(true);
@@ -507,7 +510,7 @@ export class Sidebar {
         }
         const key = n.full.toLowerCase();
         const open = n.children.length > 0 && (filtering || this.tagExpanded.has(key));
-        html += `<div class="tag-row${open ? " is-open" : ""}${key === sel ? " is-active" : ""}" data-tag="${esc(n.full)}" style="padding-left:${6 + depth * 15}px"><span class="chev">${n.children.length ? iconSvg("chevron", 14) : ""}</span><span class="tn"><span class="hash">#</span>${esc(n.name)}</span><span class="tc">${n.count.toLocaleString("fr-FR")}</span></div>`;
+        html += `<div class="tag-row${open ? " is-open" : ""}${key === sel ? " is-active" : ""}" data-tag="${esc(n.full)}" style="padding-left:${6 + depth * 15}px"><span class="chev">${n.children.length ? iconSvg("chevron", 14) : ""}</span><span class="tn"><span class="hash">#</span>${esc(n.name)}</span><span class="tc">${formatNumber(n.count)}</span></div>`;
         shown++;
         if (open) walk(n.children, depth + 1);
       }
@@ -515,8 +518,8 @@ export class Sidebar {
     walk(this.tagNodes, 0);
     if (!shown) {
       const indexing = mode === "vault" && this.app.tagsProgress;
-      html = `<div class="tags-empty">${indexing ? "Indexation en cours…" : filtering ? "Aucun tag ne correspond" : mode === "file" ? "Aucun tag dans ce fichier" : "Aucun tag dans ce vault"}</div>`;
-    } else if (hidden) html += `<div class="tags-empty">… ${hidden} autres : affinez le filtre</div>`;
+      html = `<div class="tags-empty">${tx(indexing ? "sidebar.indexing" : filtering ? "sidebar.noTagMatch" : mode === "file" ? "sidebar.noTagFile" : "sidebar.noTagVault")}</div>`;
+    } else if (hidden) html += `<div class="tags-empty">${esc(tn("sidebar.moreTags", hidden))}</div>`;
     this.tagList.innerHTML = html;
   }
 
@@ -556,7 +559,7 @@ export class Sidebar {
     const req = ++this.fragReq;
     if (!tag) {
       this.fragments = [];
-      this.fragHead.innerHTML = `<span>Cliquez sur un tag pour voir ses fragments</span>`;
+      this.fragHead.innerHTML = `<span>${tx("sidebar.clickTag")}</span>`;
       this.fragList.innerHTML = "";
       return;
     }
@@ -570,8 +573,8 @@ export class Sidebar {
     if (req !== this.fragReq) return;
     this.fragments = frags;
     const total = Math.max(this.findCount(tag), frags.length);
-    const label = frags.length < total ? `${frags.length.toLocaleString("fr-FR")} premiers sur ${total.toLocaleString("fr-FR")}` : `${frags.length.toLocaleString("fr-FR")} fragment${frags.length > 1 ? "s" : ""}`;
-    this.fragHead.innerHTML = `${iconSvg("tag", 13)}<b>#${esc(tag)}</b><span>${label}</span>`;
+    const label = frags.length < total ? t("sidebar.firstOf", { shown: frags.length, total }) : tn("sidebar.fragmentCount", frags.length);
+    this.fragHead.innerHTML = `${iconSvg("tag", 13)}<b>#${esc(tag)}</b><span>${esc(label)}</span>`;
     const root = this.app.vaultRoot;
     const tagRe = /(^|\s)(#[\p{L}\p{N}_\-/]+)/gu;
     let html = "";
@@ -579,9 +582,9 @@ export class Sidebar {
       const f = frags[i];
       const rel = root ? (toRel(root, f.path) ?? f.path) : basename(f.path);
       const text = esc(f.excerpt).replace(tagRe, (_m, pre: string, t: string) => (tagMatches(t.slice(1), tag) ? `${pre}<mark>${t}</mark>` : pre + t));
-      html += `<div class="frag" data-i="${i}"><div class="frag-text">${text || "<i>(bloc vide)</i>"}</div><div class="frag-path"><span>${esc(rel.replace(/\.md$/i, ""))}</span><span>${f.source === "frontmatter" ? '<span class="fm">frontmatter</span>' : "l. " + (f.startLine + 1) + (f.endLine > f.startLine ? "–" + (f.endLine + 1) : "")}</span></div></div>`;
+      html += `<div class="frag" data-i="${i}"><div class="frag-text">${text || `<i>${tx("sidebar.emptyBlock")}</i>`}</div><div class="frag-path"><span>${esc(rel.replace(/\.md$/i, ""))}</span><span>${f.source === "frontmatter" ? `<span class="fm">${tx("sidebar.frontmatter")}</span>` : esc(f.endLine > f.startLine ? t("sidebar.lineRange", { start: f.startLine + 1, end: f.endLine + 1 }) : t("sidebar.line", { line: f.startLine + 1 }))}</span></div></div>`;
     }
-    this.fragList.innerHTML = html || `<div class="tags-empty">Aucun fragment</div>`;
+    this.fragList.innerHTML = html || `<div class="tags-empty">${tx("sidebar.noFragment")}</div>`;
     this.fragList.scrollTop = 0;
     this.app.metrics.tagFragmentsMs = Math.round((performance.now() - t0) * 100) / 100;
     this.app.metrics.tagFragmentsCount = frags.length;

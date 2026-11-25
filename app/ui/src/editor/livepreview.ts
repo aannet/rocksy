@@ -7,10 +7,12 @@ import { type EditorState, Facet, type Range, StateEffect, StateField, type Exte
 import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import type { Tree } from "@lezer/common";
 import { iconSvg } from "../icons";
+import { formatNumber, t } from "../i18n";
 import { codeLabel } from "./langs";
 import {
   calloutDefaultTitle,
   calloutStyle,
+  escapeHtml,
   parseCalloutHead,
   parseEmbed,
   parseTable,
@@ -122,7 +124,8 @@ class ImageWidget extends WidgetType {
       const chip = document.createElement("span");
       chip.className = "cm-lp-img-missing";
       chip.innerHTML = iconSvg("image", 14);
-      chip.append(ref.kind === "remote" ? ` Image distante non chargée : ${this.src}` : ref.kind === "network" ? ` Image : chemin réseau non chargé : ${this.src}` : ` Image introuvable : ${this.src}`);
+      const why = ref.kind === "remote" ? "editor.imageRemote" : ref.kind === "network" ? "editor.imageNetwork" : "editor.imageMissing";
+      chip.append(" " + t(why, { src: this.src }));
       return chip;
     }
     const img = document.createElement("img");
@@ -134,7 +137,7 @@ class ImageWidget extends WidgetType {
     img.addEventListener("load", () => view.requestMeasure());
     img.addEventListener("error", () => {
       img.classList.add("cm-lp-img-error");
-      img.alt = `Image illisible : ${this.src}`;
+      img.alt = t("editor.imageUnreadable", { src: this.src });
       view.requestMeasure();
     });
     img.src = ref.url;
@@ -196,7 +199,7 @@ class FoldToggleWidget extends WidgetType {
   toDOM(view: EditorView) {
     const s = document.createElement("span");
     s.className = "cm-lp-fold" + (this.folded ? " is-folded" : "") + (this.kind === "frontmatter" ? " cm-lp-fm-head" : "");
-    s.title = this.folded ? "Déplier" : "Replier";
+    s.title = this.folded ? t("editor.unfold") : t("editor.fold");
     if (this.label) {
       const t = document.createElement("span");
       t.textContent = this.label;
@@ -327,14 +330,17 @@ class MermaidWidget extends WidgetType {
     const cached = mermaidCache.get(this.src);
     if (cached) show(cached);
     else {
-      body.textContent = "Rendu du diagramme…";
+      body.textContent = t("editor.mermaidRendering");
       const src = this.src;
       import("pele/lazy")
         .then((m) => m.renderAsync(src, { images: false, links: false, maxWidth: Math.max(320, view.contentDOM.clientWidth - 40) }))
         .then(
           (r) => ({ svg: r.svg }),
           (e: { message?: string; line?: number; column?: number }) => ({
-            error: `Diagramme Mermaid invalide${e && e.line ? ` (ligne ${e.line}, colonne ${e.column})` : ""} : ${e?.message ?? e}`,
+            error:
+              e && e.line
+                ? t("editor.mermaidInvalidAt", { line: e.line, column: e.column ?? 0, message: String(e.message ?? e) })
+                : t("editor.mermaidInvalid", { message: String(e?.message ?? e) }),
           }),
         )
         .then((r) => {
@@ -371,8 +377,8 @@ class FrontmatterFoldedWidget extends WidgetType {
   toDOM(view: EditorView) {
     const d = document.createElement("div");
     d.className = "cm-lp-fm-folded";
-    d.innerHTML = `<span>Propriétés</span><span class="cm-lp-fm-count">${this.count}</span>${iconSvg("chevron", 14)}`;
-    d.title = "Déplier les propriétés";
+    d.innerHTML = `<span>${escapeHtml(t("editor.properties"))}</span><span class="cm-lp-fm-count">${escapeHtml(formatNumber(this.count))}</span>${iconSvg("chevron", 14)}`;
+    d.title = t("editor.unfoldProperties");
     d.addEventListener("mousedown", (e) => {
       e.preventDefault();
       view.dispatch({ effects: setFrontmatterFoldEffect.of(false) });
@@ -659,7 +665,7 @@ export function buildInlineDecorations(
               out.push(lineDeco("cm-lp-fm" + (ln === first.number ? " cm-lp-fm-first" : "") + (ln === last.number ? " cm-lp-fm-last" : "")).range(doc.line(ln).from));
             }
             if (first.from >= rFrom && !touches(first.from, first.to) && first.to > first.from) {
-              out.push(Decoration.replace({ widget: new FoldToggleWidget(false, "frontmatter", "Propriétés") }).range(first.from, first.to));
+              out.push(Decoration.replace({ widget: new FoldToggleWidget(false, "frontmatter", t("editor.properties")) }).range(first.from, first.to));
             }
             return false;
           }

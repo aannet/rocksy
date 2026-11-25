@@ -18,6 +18,7 @@ Conditions of every measurement so far: synthetic vaults on a local disk (`C:`),
 - Opening an external link in the system browser (the call is verified, the launch is not).
 - IME (input method editors): no source records a check; treat as unverified.
 - File operations for 0.3.0 and later (spike `tools/spike-fs/`, `runs/2026-11-25_0107_spike-fs/notes.md`): no-replace rename, case-only rename and junction detection were tried on local NTFS only; symbolic links, Google Drive and the whole Recycle Bin path (never executed) are unverified and are for the owner to run.
+- Interface languages (0.3.0, `docs/specs/i18n.md`): what WebView2 reports in `navigator.language` compared with the Windows display language, in a launch without the pinning `--lang` argument (the scenarios always pin it; `--lang` itself is applied, `runs/2026-11-25_0120_i18n/`); a system language actually set to something else than French or English on a real machine; the cost of shipping both catalogues at startup (the main bundle grew from 437.13 kB to 466.34 kB, 144.02 to 151.40 kB gzipped, as reported by the build; no startup timing was compared); the English wording, not proofread by a native reader or by the owner; the French plural changes ("0 fichier", "1 lien"); the existing real-app scenarios, not replayed after the change.
 - The watcher on Google Drive: the app relies on the focus safety net if Drive sends no notification, but notification delivery on Drive was not verified.
 - The first real-vault timings with the manual timers (F8/F9), and the Obsidian baseline on a comparable scope (the old Obsidian baseline folder was an empty placeholder, now `docs/archive/obsidian-baseline-runs/`).
 
@@ -26,13 +27,15 @@ Conditions of every measurement so far: synthetic vaults on a local disk (`C:`),
 From the "remaining defects" section of `runs/2026-11-23_2240_integration-audits/notes.md` and from `release/README.md` ("Limits"):
 
 - `asset:` and network paths: a request to `http://asset.localhost/` followed by a network path is refused, but only after about 1.3 s (2 ms for other refusals), which indicates Tauri touches the path before testing its scope. The UI never makes this request; injected content could (the CSP allows `asset:` for images). Not fixed.
-- CodeMirror logs "Viewport failed to stabilize" during tab switches chained by scripts (seen twice). No observed effect.
+- CodeMirror logs "Viewport failed to stabilize" during tab switches chained by scripts (seen twice; also 2 of 12 runs of the browser scenario `links` on the interface-language branch, 0 of 12 on its base, cause not established). No observed effect.
 - Typing at the end of a single 216,000-character line: median 76 ms. Known extreme case, out of scope of the audit batch.
 - A damaged search index is announced ready for about 0.25 s before its checksum verification, then rebuilt.
 - Working set doubles at startup on the x20 vault (about 60 MB to 122 MB; private memory unchanged at 39 MB) because the search index checksums are verified at each open. Accepted regression, to revisit if it weighs on Drive.
 - Tag index: a note changed by another tool without a change of size or mtime is not seen before its next modification (change detection is size + mtime only).
 - Index writes can be refused on freshly copied files (suspected antivirus scan, an unproven hypothesis): the app retries and shows "Index: N notes to re-read..." (see `docs/specs/vault-index.md`).
 - Not implemented: graph, tag rename, link update on rename, note creation from an unresolved link, file creation/rename/deletion from the tree, search OR operator and stemming, mods and store, automatic import of Obsidian vaults.
+- A language choice is lost if the process is killed shortly after it (`localStorage` is written to disk with a delay; seen once with a forced kill, `runs/2026-11-25_0120_i18n/`). A normal close keeps it.
+- The interface language does not reach Windows dialogs, the backend error details (English) or `release/install.ps1` (French).
 - UTF-8 only; files over 50 MiB refused. A rename is seen as a deletion and an addition.
 - Going back to a 0.2.0 exe after running 0.2.1 forces a full reindex (0.2.0 looks for its indexes in `%APPDATA%`).
 - Images of a note outside a vault load only from its folder or below; images of a vault on a network share are not shown.

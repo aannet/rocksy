@@ -2,6 +2,7 @@
 import { renderInlineHtml } from "./editor/syntax";
 import { iconSvg } from "./icons";
 import { isImagePath, safeRelPath } from "./paths";
+import { t, tn } from "./i18n";
 
 export interface CNode {
   /** "" when the file gave no usable id (such a node cannot carry edges). */
@@ -190,7 +191,7 @@ export function mountCanvas(host: HTMLElement, json: string, api: CanvasHost): (
     model = normalizeCanvas(json);
   } catch (e) {
     const box = htmlEl("div", "empty is-error");
-    box.append(htmlEl("h2", "", "Canvas illisible"), htmlEl("div", "", String((e as Error).message)));
+    box.append(htmlEl("h2", "", t("canvas.unreadable")), htmlEl("div", "", String((e as Error).message)));
     host.replaceChildren(box);
     return () => undefined;
   }
@@ -248,7 +249,7 @@ export function mountCanvas(host: HTMLElement, json: string, api: CanvasHost): (
           img.alt = file;
           img.draggable = false;
           el.appendChild(img);
-        } else el.appendChild(htmlEl("div", "cv-excerpt", `Image non chargée (introuvable dans le vault) : ${file.slice(0, 200)}`));
+        } else el.appendChild(htmlEl("div", "cv-excerpt", t("canvas.imageMissing", { file: file.slice(0, 200) })));
       } else {
         el.className = "cv-node cv-file";
         const name = file.slice(file.lastIndexOf("/") + 1).replace(/\.md$/i, "");
@@ -271,7 +272,7 @@ export function mountCanvas(host: HTMLElement, json: string, api: CanvasHost): (
       title.innerHTML = iconSvg("file", 14);
       title.style.cursor = "default";
       title.appendChild(htmlEl("span", "", n.blockedFile.slice(0, 200)));
-      el.append(title, htmlEl("div", "cv-excerpt", "Chemin refusé (hors du vault) : fichier non chargé."));
+      el.append(title, htmlEl("div", "cv-excerpt", t("canvas.refused")));
     } else if (n.type === "link") {
       el.className = "cv-node cv-link";
       const body = htmlEl("div", "cv-body");
@@ -294,10 +295,12 @@ export function mountCanvas(host: HTMLElement, json: string, api: CanvasHost): (
     b.title = title;
     return b;
   };
-  const zoomLabel = htmlEl("span", "cv-zoom", "100 %");
-  hud.append(hudButton("out", "Zoom arrière", "−"), zoomLabel, hudButton("in", "Zoom avant", "+"), hudButton("fit", "Ajuster", "⤢"));
+  const zoomLabel = htmlEl("span", "cv-zoom", t("canvas.zoom", { value: 100 }));
+  hud.append(hudButton("out", t("canvas.zoomOut"), "−"), zoomLabel, hudButton("in", t("canvas.zoomIn"), "+"), hudButton("fit", t("canvas.fit"), "⤢"));
   const badge = htmlEl("div", "cv-badge");
-  badge.textContent = `Canvas en lecture seule · ${nodes.length} nœuds · ${edges.length} liens` + (model.dropped ? ` · ${model.dropped} éléments invalides ignorés` : "");
+  const counts = [t("canvas.readOnly"), tn("canvas.nodeCount", nodes.length), tn("canvas.edgeCount", edges.length)];
+  if (model.dropped) counts.push(tn("canvas.droppedCount", model.dropped));
+  badge.textContent = counts.join(" · ");
   host.append(world, hud, badge);
 
   let scale = 1;
@@ -312,7 +315,7 @@ export function mountCanvas(host: HTMLElement, json: string, api: CanvasHost): (
     world.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
     host.style.backgroundSize = `${24 * scale}px ${24 * scale}px`;
     host.style.backgroundPosition = `${tx}px ${ty}px`;
-    zoomLabel.textContent = Math.round(scale * 100) + " %";
+    zoomLabel.textContent = t("canvas.zoom", { value: Math.round(scale * 100) });
     host.dataset.scale = scale.toFixed(3);
     host.dataset.tx = String(Math.round(tx));
   };
