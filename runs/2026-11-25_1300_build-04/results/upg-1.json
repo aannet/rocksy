@@ -1,0 +1,49 @@
+{
+ "scenario": "upg-1",
+ "saved": {
+  "attachMs": 576,
+  "added": 1049,
+  "clickedFolder": true,
+  "events": "[{\"atMs\":531,\"fromCache\":false,\"files\":488,\"links\":1410,\"unresolvedLinks\":27,\"searchReady\":true,\"reread\":488,\"removed\":0,\"pending\":0,\"ms\":225}]",
+  "state": "{\"root\":\"upg\",\"vaults\":1,\"active\":\"Décision plan 00434\",\"tabs\":[\"Décision plan 00434\",\"Modèle hypothèse 00026\"],\"autosave\":false,\"lang\":\"fr\",\"storage\":{\"rocksy.autosave\":\"0\",\"rocksy.lang\":\"en\",\"rocksy.linksIn\":\"1\",\"rocksy.linksOut\":\"1\",\"rocksy.rightPanel\":\"1\",\"rocksy.sidebar\":\"1\",\"rocksy.tree.<test-area>\\\\it\\\\upg\":\"[\\\"00_INBOX\\\",\\\"LLM\\\",\\\"01_WORK\\\",\\\"MEETINGS\\\"]\"},\"ribbon\":[\"Panneau latéral\",\"Fichiers\",\"Rechercher dans le vault (Ctrl+Maj+F)\",\"Tags\",\"Liens de la note\",\"Ouvrir une note (Ctrl+O)\",\"Palette de commandes (Ctrl+P)\",\"Vaults\"],\"status\":\"00_INBOX/Décision plan 00434.mdIndex ✓1 188 mots · 10 367 car.EnregistréAuto ✗Live Previewupg\",\"rpHidden\":\"Décision plan 00434\",\"treeRows\":47}",
+  "probe": "{\"treeEntries\":1049,\"backlinks\":10,\"tags\":614,\"searchHits\":50,\"index\":{\"files\":488,\"links\":1410,\"unresolved\":27,\"searchReady\":true}}",
+  "csp": "[]",
+  "closed": {
+   "closeRequested": true,
+   "exited": true,
+   "exitMs": 26
+  },
+  "dataDir": [
+   "search",
+   "session.json",
+   "tags",
+   "timings.jsonl",
+   "trees",
+   "vaults.json",
+   "webview"
+  ],
+  "tagsDir": [
+   "42c26fa8e9fd77fb.tags"
+  ],
+  "tagsHeader": {
+   "42c26fa8e9fd77fb.tags": [
+    "RKTAGIDX",
+    3
+   ]
+  },
+  "sessionJson": "{\n  \"activeVault\": \"<test-area>\\\\it\\\\upg\",\n  \"tabs\": [\n    \"<test-area>\\\\it\\\\upg\\\\00_INBOX\\\\Décision plan 00434.md\",\n    \"<test-area>\\\\it\\\\upg\\\\LLM\\\\Modèle hypothèse 00026.md\"\n  ],\n  \"activeTab\": \"<test-area>\\\\it\\\\upg\\\\00_INBOX\\\\Décision plan 00434.md\"\n}",
+  "vaultDiff": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 5030
+  }
+ },
+ "errors": [],
+ "exe": "<night>/0.3\\rocksy.exe",
+ "pids": [
+  7936
+ ],
+ "csp": null,
+ "ourPidsStillAlive": []
+}

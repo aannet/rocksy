@@ -1,0 +1,49 @@
+{
+ "scenario": "upg-3",
+ "saved": {
+  "attachMs": 711,
+  "restoreMs": 1,
+  "events": "[{\"atMs\":280,\"fromCache\":true,\"files\":488,\"links\":1410,\"unresolvedLinks\":27,\"searchReady\":false,\"ms\":5},{\"atMs\":280,\"fromCache\":true,\"files\":488,\"links\":1410,\"unresolvedLinks\":27,\"searchReady\":true,\"ms\":9},{\"atMs\":281,\"fromCache\":false,\"files\":488,\"links\":1410,\"unresolvedLinks\":27,\"searchReady\":true,\"reread\":0,\"removed\":0,\"pending\":0,\"ms\":6}]",
+  "state": "{\"root\":\"upg\",\"vaults\":1,\"active\":\"Décision plan 00434\",\"tabs\":[\"Décision plan 00434\",\"Modèle hypothèse 00026\"],\"autosave\":false,\"lang\":\"en\",\"storage\":{\"rocksy.autosave\":\"0\",\"rocksy.lang\":\"en\",\"rocksy.linksIn\":\"1\",\"rocksy.linksOut\":\"1\",\"rocksy.rightPanel\":\"1\",\"rocksy.sidebar\":\"1\",\"rocksy.tree.<test-area>\\\\it\\\\upg\":\"[\\\"00_INBOX\\\",\\\"LLM\\\",\\\"01_WORK\\\",\\\"MEETINGS\\\"]\"},\"ribbon\":[\"Sidebar\",\"Files\",\"Search the vault (Ctrl+Shift+F)\",\"Tags\",\"Links of the note\",\"Open a note (Ctrl+O)\",\"Command palette (Ctrl+P)\",\"Vaults\"],\"status\":\"00_INBOX/Décision plan 00434.mdIndex ✓1,188 words · 10,367 charsSavedAuto ✗Live Previewupg\",\"rpHidden\":\"Décision plan 00434\",\"treeRows\":47}",
+  "probe": "{\"treeEntries\":1049,\"backlinks\":10,\"tags\":614,\"searchHits\":50,\"index\":{\"files\":488,\"links\":1410,\"unresolved\":27,\"searchReady\":true}}",
+  "journal": "null",
+  "csp": "[]",
+  "closed": {
+   "closeRequested": true,
+   "exited": true,
+   "exitMs": 33
+  },
+  "dataDir": [
+   "search",
+   "session.json",
+   "tags",
+   "timings.jsonl",
+   "trees",
+   "vaults.json",
+   "webview"
+  ],
+  "tagsDir": [
+   "42c26fa8e9fd77fb.tags"
+  ],
+  "tagsHeader": {
+   "42c26fa8e9fd77fb.tags": [
+    "RKTAGIDX",
+    3
+   ]
+  },
+  "sessionJson": "{\n  \"activeVault\": \"<test-area>\\\\it\\\\upg\",\n  \"tabs\": [\n    \"<test-area>\\\\it\\\\upg\\\\00_INBOX\\\\Décision plan 00434.md\",\n    \"<test-area>\\\\it\\\\upg\\\\LLM\\\\Modèle hypothèse 00026.md\"\n  ],\n  \"activeTab\": \"<test-area>\\\\it\\\\upg\\\\00_INBOX\\\\Décision plan 00434.md\"\n}",
+  "vaultDiff": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 5030
+  }
+ },
+ "errors": [],
+ "exe": "<night>/0.4\\rocksy.exe",
+ "pids": [
+  28688
+ ],
+ "csp": null,
+ "ourPidsStillAlive": []
+}

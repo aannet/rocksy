@@ -1,0 +1,130 @@
+{
+ "scenario": "h-review",
+ "saved": {
+  "attachMs": 570,
+  "treeEntries": 4,
+  "O1_openTab_typing": "{\"active\":\"Alpha\",\"tabs\":[\"Autre\",\"Alpha\"],\"title\":\"Titre saisi O1\",\"focus\":\"title\",\"focusValue\":\"Titre saisi O1\",\"hasFocus\":true,\"text\":\"# Alpha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[0,0],\"toast\":\"\",\"calls\":[],\"running\":false}",
+  "O1_openTab_opened": 1,
+  "O1_openTab_after": "{\"active\":\"Autre\",\"tabs\":[\"Autre\",\"Alpha\"],\"title\":\"Autre\",\"focus\":\"editor\",\"hasFocus\":true,\"text\":\"# Autre\\n\\n[[Alpha]]\\n\",\"sel\":[0,0],\"toast\":\"La modification du titre a été abandonnée : la note n'a pas été renommée.\",\"calls\":[],\"running\":false}",
+  "O1_openTab_backOnAlpha": "{\"active\":\"Alpha\",\"tabs\":[\"Autre\",\"Alpha\"],\"title\":\"Alpha\",\"focus\":\"editor\",\"hasFocus\":true,\"text\":\"# Alpha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[0,0],\"toast\":\"La modification du titre a été abandonnée : la note n'a pas été renommée.\",\"calls\":[],\"running\":false}",
+  "O2_newTab_typing": "{\"active\":\"Alpha\",\"tabs\":[\"Autre\",\"Alpha\"],\"title\":\"Titre saisi O2\",\"focus\":\"title\",\"focusValue\":\"Titre saisi O2\",\"hasFocus\":true,\"text\":\"# Alpha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[0,0],\"toast\":\"La modification du titre a été abandonnée : la note n'a pas été renommée.\",\"calls\":[],\"running\":false}",
+  "O2_newTab_opened": 1,
+  "O2_newTab_after": "{\"active\":\"Neuve\",\"tabs\":[\"Autre\",\"Alpha\",\"Neuve\"],\"title\":\"Neuve\",\"focus\":\"editor\",\"hasFocus\":true,\"text\":\"# Neuve\\n\",\"sel\":[0,0],\"toast\":\"La modification du titre a été abandonnée : la note n'a pas été renommée.\",\"calls\":[],\"running\":false}",
+  "O2_newTab_backOnAlpha": "{\"active\":\"Alpha\",\"tabs\":[\"Autre\",\"Alpha\",\"Neuve\"],\"title\":\"Alpha\",\"focus\":\"editor\",\"hasFocus\":true,\"text\":\"# Alpha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[0,0],\"toast\":\"La modification du titre a été abandonnée : la note n'a pas été renommée.\",\"calls\":[],\"running\":false}",
+  "O3_sameNote_typing": "{\"active\":\"Alpha\",\"tabs\":[\"Autre\",\"Alpha\",\"Neuve\"],\"title\":\"Titre saisi O3\",\"focus\":\"title\",\"focusValue\":\"Titre saisi O3\",\"hasFocus\":true,\"text\":\"# Alpha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[0,0],\"toast\":\"La modification du titre a été abandonnée : la note n'a pas été renommée.\",\"calls\":[],\"running\":false}",
+  "O3_sameNote_opened": 1,
+  "O3_sameNote_after": "{\"active\":\"Alpha\",\"tabs\":[\"Autre\",\"Alpha\",\"Neuve\"],\"title\":\"Alpha\",\"focus\":\"editor\",\"hasFocus\":true,\"text\":\"# Alpha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[0,0],\"toast\":\"La modification du titre a été abandonnée : la note n'a pas été renommée.\",\"calls\":[],\"running\":false}",
+  "O3_sameNote_backOnAlpha": "{\"active\":\"Alpha\",\"tabs\":[\"Autre\",\"Alpha\",\"Neuve\"],\"title\":\"Alpha\",\"focus\":\"editor\",\"hasFocus\":true,\"text\":\"# Alpha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[0,0],\"toast\":\"La modification du titre a été abandonnée : la note n'a pas été renommée.\",\"calls\":[],\"running\":false}",
+  "O4_several_typing": "{\"active\":\"Alpha\",\"tabs\":[\"Autre\",\"Alpha\",\"Neuve\"],\"title\":\"Titre saisi O4\",\"focus\":\"title\",\"focusValue\":\"Titre saisi O4\",\"hasFocus\":true,\"text\":\"# Alpha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[0,0],\"toast\":\"La modification du titre a été abandonnée : la note n'a pas été renommée.\",\"calls\":[],\"running\":false}",
+  "O4_several_opened": 1,
+  "O4_several_after": "{\"active\":\"Tierce\",\"tabs\":[\"Autre\",\"Alpha\",\"Neuve\",\"Tierce\"],\"title\":\"Tierce\",\"focus\":\"editor\",\"hasFocus\":true,\"text\":\"# Tierce\\n\",\"sel\":[0,0],\"toast\":\"La modification du titre a été abandonnée : la note n'a pas été renommée.\",\"calls\":[],\"running\":false}",
+  "O4_several_backOnAlpha": "{\"active\":\"Alpha\",\"tabs\":[\"Autre\",\"Alpha\",\"Neuve\",\"Tierce\"],\"title\":\"Alpha\",\"focus\":\"editor\",\"hasFocus\":true,\"text\":\"# Alpha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[0,0],\"toast\":\"La modification du titre a été abandonnée : la note n'a pas été renommée.\",\"calls\":[],\"running\":false}",
+  "outsideOpen_diff": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 4
+  },
+  "O0_control_after": "{\"active\":\"Autre\",\"tabs\":[\"Autre\",\"Titre temoin\",\"Neuve\",\"Tierce\"],\"title\":\"Autre\",\"focus\":\"editor\",\"hasFocus\":true,\"text\":\"# Autre\\n\\n[[Titre temoin]]\\n\",\"sel\":[0,0],\"toast\":\"Fait : 1 lien mis à jour.\",\"calls\":[\"planMove\",\"applyPlan\"],\"running\":false}",
+  "O0_control_diff": {
+   "added": [
+    "Titre temoin.md"
+   ],
+   "removed": [
+    "Alpha.md"
+   ],
+   "changed": [
+    "Autre.md"
+   ],
+   "files": 4
+  },
+  "O0_undo": "{\"moved\":true,\"edited\":1,\"skipped\":0}",
+  "S0_control_during": "{\"active\":\"Alpha\",\"tabs\":[\"Autre\",\"Alpha\",\"Neuve\",\"Tierce\"],\"title\":\"Lent zero\",\"focus\":\"BODY.\",\"hasFocus\":true,\"text\":\"# Alpha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[2,5],\"toast\":\"Renommage ou déplacement annulé.\",\"calls\":[\"planMove\",\"applyPlan\"],\"running\":true}",
+  "S0_control_after": "{\"active\":\"Lent zero\",\"tabs\":[\"Autre\",\"Lent zero\",\"Neuve\",\"Tierce\"],\"title\":\"Lent zero\",\"focus\":\"editor\",\"hasFocus\":true,\"text\":\"# Alpha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[2,5],\"toast\":\"Fait : 1 lien mis à jour.\",\"calls\":[\"planMove\",\"applyPlan\"],\"running\":false}",
+  "S0_control_afterMoreTyping": "{\"active\":\"Lent zero\",\"tabs\":[\"Autre\",\"Lent zero\",\"Neuve\",\"Tierce\"],\"title\":\"Lent zero\",\"focus\":\"editor\",\"hasFocus\":true,\"text\":\"#  suiteha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[8,8],\"toast\":\"\",\"calls\":[\"planMove\",\"applyPlan\"],\"running\":false}",
+  "S0_control_diff": {
+   "added": [
+    "Lent zero.md"
+   ],
+   "removed": [
+    "Alpha.md"
+   ],
+   "changed": [
+    "Autre.md"
+   ],
+   "files": 4
+  },
+  "S0_undo": "{\"moved\":true,\"edited\":1,\"skipped\":0}",
+  "S1_vaultSearch_during": "{\"active\":\"Alpha\",\"tabs\":[\"Autre\",\"Alpha\",\"Neuve\",\"Tierce\"],\"title\":\"Lent un\",\"focus\":\"INPUT.\",\"focusValue\":\"cherche\",\"hasFocus\":true,\"text\":\"#  suiteha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[2,5],\"toast\":\"\",\"calls\":[\"planMove\",\"applyPlan\"],\"running\":true}",
+  "S1_vaultSearch_after": "{\"active\":\"Lent un\",\"tabs\":[\"Autre\",\"Lent un\",\"Neuve\",\"Tierce\"],\"title\":\"Lent un\",\"focus\":\"INPUT.\",\"focusValue\":\"cherche\",\"hasFocus\":true,\"text\":\"#  suiteha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[2,5],\"toast\":\"Fait : 1 lien mis à jour.\",\"calls\":[\"planMove\",\"applyPlan\"],\"running\":false}",
+  "S1_vaultSearch_afterMoreTyping": "{\"active\":\"Lent un\",\"tabs\":[\"Autre\",\"Lent un\",\"Neuve\",\"Tierce\"],\"title\":\"Lent un\",\"focus\":\"INPUT.\",\"focusValue\":\"cherche suite\",\"hasFocus\":true,\"text\":\"#  suiteha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[2,5],\"toast\":\"\",\"calls\":[\"planMove\",\"applyPlan\"],\"running\":false}",
+  "S1_vaultSearch_diff": {
+   "added": [
+    "Lent un.md"
+   ],
+   "removed": [
+    "Alpha.md"
+   ],
+   "changed": [
+    "Autre.md"
+   ],
+   "files": 4
+  },
+  "S1_undo": "{\"moved\":true,\"edited\":1,\"skipped\":0}",
+  "S2_treeFilter_during": "{\"active\":\"Alpha\",\"tabs\":[\"Autre\",\"Alpha\",\"Neuve\",\"Tierce\"],\"title\":\"Lent deux\",\"focus\":\"INPUT.\",\"focusValue\":\"autr\",\"hasFocus\":true,\"text\":\"#  suiteha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[2,5],\"toast\":\"\",\"calls\":[\"planMove\",\"applyPlan\"],\"running\":true}",
+  "S2_treeFilter_after": "{\"active\":\"Lent deux\",\"tabs\":[\"Autre\",\"Lent deux\",\"Neuve\",\"Tierce\"],\"title\":\"Lent deux\",\"focus\":\"INPUT.\",\"focusValue\":\"autr\",\"hasFocus\":true,\"text\":\"#  suiteha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[2,5],\"toast\":\"Fait : 1 lien mis à jour.\",\"calls\":[\"planMove\",\"applyPlan\"],\"running\":false}",
+  "S2_treeFilter_afterMoreTyping": "{\"active\":\"Lent deux\",\"tabs\":[\"Autre\",\"Lent deux\",\"Neuve\",\"Tierce\"],\"title\":\"Lent deux\",\"focus\":\"INPUT.\",\"focusValue\":\"autr suite\",\"hasFocus\":true,\"text\":\"#  suiteha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[2,5],\"toast\":\"\",\"calls\":[\"planMove\",\"applyPlan\"],\"running\":false}",
+  "S2_treeFilter_diff": {
+   "added": [
+    "Lent deux.md"
+   ],
+   "removed": [
+    "Alpha.md"
+   ],
+   "changed": [
+    "Autre.md"
+   ],
+   "files": 4
+  },
+  "S2_undo": "{\"moved\":true,\"edited\":1,\"skipped\":0}",
+  "S3_noteText_during": "{\"active\":\"Alpha\",\"tabs\":[\"Autre\",\"Alpha\",\"Neuve\",\"Tierce\"],\"title\":\"Lent trois\",\"focus\":\"editor\",\"hasFocus\":true,\"text\":\"#  suiteha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[26,26],\"toast\":\"\",\"calls\":[\"planMove\",\"applyPlan\"],\"running\":true}",
+  "S3_noteText_after": "{\"active\":\"Lent trois\",\"tabs\":[\"Autre\",\"Lent trois\",\"Neuve\",\"Tierce\"],\"title\":\"Lent trois\",\"focus\":\"editor\",\"hasFocus\":true,\"text\":\"#  suiteha\\n\\nligne un\\n\\nfin\\n\",\"sel\":[26,26],\"toast\":\"Fait : 1 lien mis à jour.\",\"calls\":[\"planMove\",\"applyPlan\"],\"running\":false}",
+  "S3_noteText_afterMoreTyping": "{\"active\":\"Lent trois\",\"tabs\":[\"Autre\",\"Lent trois\",\"Neuve\",\"Tierce\"],\"title\":\"Lent trois\",\"focus\":\"editor\",\"hasFocus\":true,\"text\":\"#  suiteha\\n\\nligne un\\n\\nfin\\n suite\",\"sel\":[32,32],\"toast\":\"\",\"calls\":[\"planMove\",\"applyPlan\"],\"running\":false}",
+  "S3_noteText_diff": {
+   "added": [
+    "Lent trois.md"
+   ],
+   "removed": [
+    "Alpha.md"
+   ],
+   "changed": [
+    "Autre.md"
+   ],
+   "files": 4
+  },
+  "S3_fileText": "#  suiteha\n\nligne un\n\nfin\n suite",
+  "S3_undo": "{\"moved\":true,\"edited\":1,\"skipped\":0}",
+  "end_diff": {
+   "added": [],
+   "removed": [],
+   "changed": [
+    "Alpha.md"
+   ],
+   "files": 4
+  },
+  "end_alpha": "#  suiteha\n\nligne un\n\nfin\n suite",
+  "csp": "[]",
+  "closed": {
+   "closeRequested": true,
+   "exited": true,
+   "exitMs": 28
+  }
+ },
+ "errors": [],
+ "exe": "<night>/0.4\\rocksy.exe",
+ "pids": [
+  12204
+ ],
+ "csp": null,
+ "ourPidsStillAlive": []
+}

@@ -1,0 +1,53 @@
+{
+ "scenario": "a5-integrity",
+ "saved": {
+  "attachMs": 667,
+  "treeEntries": 1049,
+  "I1_readOnlyTour": "{\"images\":0,\"canvasNodes\":150,\"imageTab\":\"_ASSETS/Pasted image 0000000.png\",\"tagRows\":131,\"tags\":614,\"fragments\":50,\"outLinks\":446,\"unresolved\":27,\"search\":93,\"docsDirty\":0,\"csp\":[]}",
+  "I1_close": {
+   "closeRequested": true,
+   "exited": true,
+   "exitMs": 27
+  },
+  "I1_vaultDiff_afterReadOnlySession": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 4658
+  },
+  "I1_dataDir": [
+   "search",
+   "session.json",
+   "tags",
+   "timings.jsonl",
+   "trees",
+   "vaults.json",
+   "webview"
+  ],
+  "I2_close": {
+   "closeRequested": true,
+   "exited": true,
+   "exitMs": 31
+  },
+  "I2_vaultDiff_afterOneSave": {
+   "added": [],
+   "removed": [],
+   "changed": [
+    "00_INBOX\\Décision plan 00434.md"
+   ],
+   "files": 4658
+  }
+ },
+ "errors": [
+  {
+   "console": "[{\"type\": \"string\", \"value\": \"Viewport failed to stabilize\"}]"
+  }
+ ],
+ "exe": "<night>/0.4\\rocksy.exe",
+ "pids": [
+  30544,
+  27908
+ ],
+ "csp": null,
+ "ourPidsStillAlive": []
+}

@@ -1,0 +1,32 @@
+{
+ "scenario": "d-lotd-1-first",
+ "saved": {
+  "copy": {
+   "robocopy": 1
+  },
+  "attachMs": 582,
+  "firstIndexWaitMs": 10521,
+  "events": "[{\"n\":\"tags-ready\",\"t\":10432,\"fromCache\":false,\"files\":9763,\"reread\":9763,\"removed\":0,\"ms\":10358},{\"n\":\"index-ready\",\"t\":10523,\"fromCache\":false,\"files\":9763,\"links\":19266,\"unresolvedLinks\":400,\"searchReady\":true,\"searchDocs\":9763,\"reread\":9763,\"removed\":0,\"pending\":0,\"ms\":10358}]",
+  "lotdLinks": "{\"lectureOut\":[[\"Cible D\",\"Cible D.md\",\"link\",1,9],[\"ZZ_LOTD/Source D\",\"Source D.md\",\"link\",3,5],[\"Cible D.md\",\"Cible D.md\",\"link\",8,0],[\"couv.png\",\"couv.png\",\"embed\",8,1]],\"sourceOut\":[[\"Lecture.markdown\",\"Lecture.markdown\"],[\"Lecture.markdown\",\"Lecture.markdown\"],[\"Lecture\",null],[\"nulle/part/Cible D\",null],[\"./Cible D\",\"Cible D.md\"]],\"cibleBack\":[[\"Lecture.markdown\",\"link\",1,9],[\"Lecture.markdown\",\"link\",8,0],[\"Source D.md\",\"link\",6,0]],\"imageBack\":[[\"Lecture.markdown\",\"embed\",8,1]],\"lectureBack\":[[\"Source D.md\",2,0],[\"Source D.md\",3,0]],\"tags\":[{\"tag\":\"lotd\",\"count\":1}],\"search\":[\"Lecture.markdown\"],\"index\":{\"files\":9763,\"links\":19266,\"unresolved\":400}}",
+  "listings": [
+   {
+    "by": "open",
+    "ms": 53,
+    "name": "vault-listing",
+    "sinceProcessStartMs": 800
+   }
+  ],
+  "closed": {
+   "closeRequested": true,
+   "exited": true,
+   "exitMs": 49
+  }
+ },
+ "errors": [],
+ "exe": "<night>/0.4\\rocksy.exe",
+ "pids": [
+  29792
+ ],
+ "csp": null,
+ "ourPidsStillAlive": []
+}

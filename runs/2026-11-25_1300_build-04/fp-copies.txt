@@ -1,0 +1,5 @@
+d-x20 vs x20 added 0 removed 0 changed 0 [] []
+upg vs x1 added 0 removed 0 changed 0 [] []
+gs vs x1 added 0 removed 0 changed 0 [] []
+gl vs x1 added 0 removed 0 changed 2 ['01_WORK\\__DAILY NOTES SYNTH.md', 'PERMANENT\\scénario 000-17\\synthèse 000-34\\séance 000-65\\revue 000-68\\Outil note 00366.md'] []
+v vs vault-src added 0 removed 0 changed 1 ['Self.md'] []
