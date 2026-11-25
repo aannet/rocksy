@@ -25,3 +25,6 @@ runs/*_integration-audits/captures/
 
 # Terms that must never appear in a tracked file (read by tools/check-consistency.py); the owner creates this file
 .private-terms
+
+# Local, untracked work files (live progress report in out/suivi/)
+/out/

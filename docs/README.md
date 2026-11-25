@@ -19,6 +19,10 @@ Status values: `normative` (the rule; code and tests follow it), `living` (kept 
 | `docs/specs/startup.md` | normative | release 0.2.1 | Startup order and targets |
 | `docs/specs/shutdown.md` | normative | release 0.2.1 | Close handshake |
 | `docs/specs/ui-safety.md` | normative | release 0.2.1 | Canvas, inline rendering limits, CSP |
+| `docs/specs/i18n.md` | normative | not implemented (target 0.3.0) | French and English interface, language choice |
+| `docs/specs/tree-filter.md` | normative | not implemented (target 0.3.0) | Filter field above the file tree |
+| `docs/specs/right-panel.md` | normative | not implemented (target 0.3.0) | Right panel: outline and links of the current note |
+| `docs/specs/keyboard-shortcuts.md` | normative | not implemented (target 0.3.0) | List of keyboard shortcuts, opened from the command palette |
 | `docs/decisions/` | normative | release 0.2.1 | 25 ADRs, `0001` to `0025` (see the list below) |
 | `docs/impacts.md` | normative | release 0.2.1 | If you touch X, also update Y and run Z |
 | `docs/runbooks/build.md` | living | release 0.2.1 | Toolchain, cross-compilation |
@@ -27,6 +31,7 @@ Status values: `normative` (the rule; code and tests follow it), `living` (kept 
 | `docs/runbooks/release.md` | living | release 0.2.1 | Version bump, package, GitHub release |
 | `docs/status.md` | living | release 0.2.1 | Unverified items, known defects, open findings, owner-only measurements |
 | `docs/handoffs/code-signing.md` | living | not applicable | Open handoff: signing `rocksy.exe` |
+| `docs/handoffs/2026-11-25_acceptance-feedback-0.2.1.md` | living | release 0.2.1 | Open handoff: requested changes, impact, lots and order |
 | `release/README.md` | living | release 0.2.1 | Install and usage, shipped with the release |
 | `app/crates/rocksy-core/README.md`, `app/ui/README.md` | living | 0.2.1 | French component readmes (no header), moved with the code, not translated |
 | `docs/archive/` | historical | not applicable | First sessions: plan, audits, spikes, dashboard (French, untouched) |
