@@ -1,0 +1,64 @@
+{
+ "scenario": "treemenu",
+ "saved": {
+  "entries": 1169,
+  "M1_folderMenu": "{\"menu\":{\"items\":[\"Nouvelle note\",\"Nouveau dossier\",\"Copier le chemin\",\"Copier le chemin relatif\",\"Afficher dans l'Explorateur\"],\"inWindow\":true,\"on\":\"folder 00__DEMO\"},\"highlight\":[\"row 00__DEMO\"],\"focus\":\"file.newNote\",\"dialog\":null,\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "M1_downTwice": "{\"menu\":{\"items\":[\"Nouvelle note\",\"Nouveau dossier\",\"Copier le chemin\",\"Copier le chemin relatif\",\"Afficher dans l'Explorateur\"],\"inWindow\":true,\"on\":\"folder 00__DEMO\"},\"highlight\":[\"row 00__DEMO\"],\"focus\":\"file.copyPath\",\"dialog\":null,\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "M1_upWraps": "{\"menu\":{\"items\":[\"Nouvelle note\",\"Nouveau dossier\",\"Copier le chemin\",\"Copier le chemin relatif\",\"Afficher dans l'Explorateur\"],\"inWindow\":true,\"on\":\"folder 00__DEMO\"},\"highlight\":[\"row 00__DEMO\"],\"focus\":\"file.reveal\",\"dialog\":null,\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "M1_afterEscape": "{\"menu\":null,\"highlight\":[],\"focus\":\"row 00__DEMO\",\"dialog\":null,\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "M2_fileMenu": "{\"menu\":{\"items\":[\"Copier le chemin\",\"Copier le chemin relatif\",\"Afficher dans l'Explorateur\"],\"inWindow\":true,\"on\":\"file 00__DEMO/Journal.md\"},\"highlight\":[\"row 00__DEMO/Journal.md\"],\"focus\":\"file.copyPath\",\"dialog\":null,\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "M2_pressOutside": "{\"menu\":null,\"highlight\":[],\"focus\":\"editor\",\"dialog\":null,\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "M3_vaultMenu": "{\"menu\":{\"items\":[\"Nouvelle note\",\"Nouveau dossier\",\"Copier le chemin\",\"Afficher dans l'Explorateur\"],\"inWindow\":true,\"on\":\"root \"},\"highlight\":[],\"focus\":\"file.newNote\",\"dialog\":null,\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "M3_windowBlur": "{\"menu\":null,\"highlight\":[],\"focus\":\"vault button\",\"dialog\":null,\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "M4_emptyArea": "{\"menu\":{\"items\":[\"Nouvelle note\",\"Nouveau dossier\",\"Copier le chemin\",\"Afficher dans l'Explorateur\"],\"inWindow\":true,\"on\":\"root \"},\"highlight\":[],\"focus\":\"file.newNote\",\"dialog\":null,\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "M4_otherTab": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":null,\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "M5_rows": 1169,
+  "M5_scroll": "{\"menu\":null,\"highlight\":[],\"focus\":\"row 00__DEMO\",\"dialog\":null,\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "M6_point": [
+   100,
+   844
+  ],
+  "M6_rect": {
+   "pointer": [
+    100,
+    844
+   ],
+   "menu": [
+    184,
+    805,
+    384,
+    896
+   ],
+   "window": [
+    1400,
+    900
+   ]
+  },
+  "M6_bottom": "{\"menu\":{\"items\":[\"Copier le chemin\",\"Copier le chemin relatif\",\"Afficher dans l'Explorateur\"],\"inWindow\":true,\"on\":\"file 01__WORK/décision-050/Lot outil 00622.md\"},\"highlight\":[\"row 01__WORK/décision-050/Lot outil 00622.md\"],\"focus\":\"file.copyPath\",\"dialog\":null,\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "M7_entryGone": "{\"menu\":null,\"highlight\":[],\"focus\":\"tree\",\"dialog\":null,\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "M8_vaultClosed": "{\"menu\":false}",
+  "N1_dialog": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouvelle note\",\"value\":\"Sans titre\",\"selected\":\"Sans titre\",\"suffix\":\".md\",\"reason\":\"\",\"okDisabled\":false},\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "N2_forbidden": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouvelle note\",\"value\":\"a/b\",\"selected\":\"\",\"suffix\":\".md\",\"reason\":\"Caractères interdits : < > : \\\" / \\\\ | ? *\",\"okDisabled\":true},\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "N2_enterRefused": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouvelle note\",\"value\":\"a/b\",\"selected\":\"\",\"suffix\":\".md\",\"reason\":\"Caractères interdits : < > : \\\" / \\\\ | ? *\",\"okDisabled\":true},\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "N3_taken": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouvelle note\",\"value\":\"journal\",\"selected\":\"\",\"suffix\":\".md\",\"reason\":\"Ce nom est déjà pris dans ce dossier.\",\"okDisabled\":true},\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "N3_createCallsBefore": 0,
+  "N4_accepted": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouvelle note\",\"value\":\"Réunion d'essai\",\"selected\":\"\",\"suffix\":\".md\",\"reason\":\"\",\"okDisabled\":false},\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"}",
+  "N5_opened": "{\"menu\":null,\"highlight\":[],\"focus\":\"editor\",\"dialog\":null,\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Réunion d'essai.md\"}",
+  "N5_tree": "{\"row\":6,\"rendered\":true,\"active\":true,\"expanded\":true,\"editorFocused\":true,\"calls\":1}",
+  "N6_saved": "texte",
+  "F1_dialog": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouveau dossier\",\"value\":\"Nouveau dossier\",\"selected\":\"Nouveau dossier\",\"suffix\":null,\"reason\":\"\",\"okDisabled\":false},\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Réunion d'essai.md\"}",
+  "F2_created": "{\"menu\":null,\"highlight\":[],\"focus\":\"vault button\",\"dialog\":null,\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Réunion d'essai.md\"}",
+  "F2_revealed": "{\"visible\":true,\"calls\":1}",
+  "F3_numbered": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouveau dossier\",\"value\":\"Nouveau dossier 1\",\"selected\":\"Nouveau dossier 1\",\"suffix\":null,\"reason\":\"\",\"okDisabled\":false},\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Réunion d'essai.md\"}",
+  "E1_existsKeepsOpen": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouvelle note\",\"value\":\"Sans titre\",\"selected\":\"Sans titre\",\"suffix\":\".md\",\"reason\":\"Ce nom est déjà pris dans ce dossier.\",\"okDisabled\":true},\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Réunion d'essai.md\"}",
+  "E2_notListed": "{\"menu\":null,\"highlight\":[],\"focus\":\"vault button\",\"dialog\":null,\"toast\":\"La liste des fichiers n'est pas encore à jour : réessayez dans un instant.\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Réunion d'essai.md\"}",
+  "C1_copy": "{\"menu\":null,\"highlight\":[],\"focus\":\"row 00__DEMO/Journal.md\",\"dialog\":null,\"toast\":\"Chemin copié dans le presse-papiers.\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Réunion d'essai.md\"}",
+  "C2_copyRelative": "{\"menu\":null,\"highlight\":[],\"focus\":\"row 00__DEMO/Journal.md\",\"dialog\":null,\"toast\":\"Chemin relatif copié dans le presse-papiers.\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Réunion d'essai.md\"}",
+  "C3_reveal": "{\"menu\":null,\"highlight\":[],\"focus\":\"row 00__DEMO/Journal.md\",\"dialog\":null,\"toast\":\"Chemin relatif copié dans le presse-papiers.\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Réunion d'essai.md\"}",
+  "C4_mock": "{\"copied\":[\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\",\"00__DEMO/Journal.md\"],\"revealed\":[\"C:\\\\Vaults\\\\Demo\\\\00__DEMO\\\\Journal.md\"],\"csp\":[]}",
+  "EN1_menu": "{\"menu\":{\"items\":[\"New note\",\"New folder\",\"Copy path\",\"Copy relative path\",\"Show in file explorer\"],\"inWindow\":true,\"on\":\"folder 00__DEMO\"},\"highlight\":[\"row 00__DEMO\"],\"focus\":\"file.newNote\",\"dialog\":null,\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\01__WORK\\\\__DAILY NOTES DEMO.md\"}",
+  "EN2_dialog": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"New note\",\"value\":\"con\",\"selected\":\"\",\"suffix\":\".md\",\"reason\":\"This name is reserved by Windows.\",\"okDisabled\":true},\"toast\":\"\",\"active\":\"C:\\\\Vaults\\\\Demo\\\\01__WORK\\\\__DAILY NOTES DEMO.md\"}"
+ },
+ "errors": [],
+ "csp": []
+}

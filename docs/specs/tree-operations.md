@@ -1,7 +1,7 @@
 # Spec: file operations in the tree
 
 Status: normative
-Last verified at: branch feat/lot-e2, 2026-11-25, E1 and E2 (core and UI tests on Linux; E2 refusals and creations in the real app on a synthetic vault on local NTFS, `runs/2026-11-25_0237_lot-e2-file-commands/`; the core tests of fsops on local NTFS at E1). E, I and J are not implemented (target 0.4.0 and 0.5.0)
+Last verified at: branch feat/lot-e, 2026-11-25, E1, E2 and E (core and UI tests on Linux; E2 refusals and creations, `runs/2026-11-25_0237_lot-e2-file-commands/`, and the menu of E, `runs/2026-11-25_0324_lot-e-tree-menu/`, in the real app on a synthetic vault on local NTFS; the core tests of fsops on local NTFS at E1). I and J are not implemented (target 0.4.0 and 0.5.0)
 
 ## Scope
 
@@ -9,7 +9,7 @@ The vault writes started from the file tree: new note, new folder, show in the f
 
 Rationale: `docs/decisions/0027-file-operations-in-the-vault.md` (which amends `docs/decisions/0003-vault-read-only-own-registry.md` and `docs/decisions/0012-markdown-only-saves-and-line-endings.md`) and `docs/decisions/0028-link-fidelity-and-rewrite-on-rename.md`. Input: `docs/handoffs/2026-11-25_acceptance-feedback-0.2.1.md` (sections 2, 5.2, 9).
 
-E1 (core primitives and the UI name rules) and E2 (the four commands, no interface calls them yet) are implemented; nothing else here is. Each lot adds the contract text given in its section to `app/CONTRACT.md`, in the same commit as its code. E2, the first lot with a vault write, replaced rule 2 of `AGENTS.md` with the text of ADR 0027.
+E1 (core primitives and the UI name rules), E2 (the four commands) and E (the tree menu, the name dialog and the actions that call them) are implemented; nothing else here is. Each lot adds the contract text given in its section to `app/CONTRACT.md`, in the same commit as its code. E2, the first lot with a vault write, replaced rule 2 of `AGENTS.md` with the text of ADR 0027.
 
 ## Lots
 
@@ -318,11 +318,13 @@ Errors table: rows for `invalid_name`, `exists`, `protected`, `invalid_target`, 
 
 ## E: interface, context menu
 
+Status: implemented.
+
 ### Menu
 
-- Opened by a right click on a tree row, or on the empty area below the rows or the vault name above them (the vault root). Single selection: it acts on the row clicked, which is highlighted while the menu is open. The browser's own menu is not shown on the tree.
-- An application element (not a native menu), escaped text only, positioned at the pointer and kept inside the window. Closes on Escape, a click outside, a scroll of the tree, the window losing focus, a vault change, and a `tree-updated` that no longer lists its entry. Up and Down move between items, Enter runs one; focus returns to the tree row afterwards. No new keyboard shortcut is added (`docs/specs/keyboard-shortcuts.md` is unchanged).
-- Items are registered by each lot (a small registry in a new module, app/ui/src/contextmenu.ts), so G, I and J add items without editing E's code paths. An item of a lot not merged is absent, not disabled.
+- Opened by a right click on a tree row, or on the empty area below the rows or the vault name above them (the vault root). Single selection: it acts on the row clicked, which is highlighted while the menu is open. The row clicked is the entry shown under the pointer, also when a listing arrived since the last render (the rows not yet redrawn): the menu then acts on that entry if the new tree still lists it, and opens nothing if not. The browser's own menu is not shown on the tree, nor on the vault name; the filter field keeps it. A context menu event that is not a right click (menu key, `Shift+F10`) opens nothing. No menu while the tree shown is not the one of the current vault.
+- An application element (not a native menu), escaped text only, positioned at the pointer and kept inside the window. Closes on Escape, a click outside, a scroll of the tree, the window losing focus, a vault change, and a `tree-updated` that no longer lists its entry; also when the focus moves elsewhere (a picker, a search field) and when another tab of the side panel is shown. Up and Down move between items (wrapping), Enter runs one; focus returns to the tree row afterwards (to the vault name when opened from it, to the tree when the row is gone), except after a click outside or a move of the focus, which keeps it. No new application shortcut is added; the keys of the menu and of the name dialog appear in the shortcut list (KS-3 of `docs/specs/keyboard-shortcuts.md`).
+- Items are registered by each lot in the registry of `app/ui/src/contextmenu.ts`, so G, I and J add items without editing E's code paths: a module of the lot returns its entries (`id`, `order`, `label`, the kinds of target `on`, an optional `visible`, `run`), as `app/ui/src/treeactions.ts` does, and the sidebar adds them to the registry. The `order` values follow the table below, with gaps (New note 10, New folder 20, Copy path 80, Copy relative path 90, Show in the file explorer 100; Cut to Duplicate go between 30 and 70, Move to trash after 100). An item of a lot not merged is absent, not disabled.
 
 | Item (French label) | Root | Folder | File | Lot |
 |---|---|---|---|---|
@@ -342,26 +344,28 @@ Labels and every message come from the file-operations catalogues (app/ui/src/i1
 
 ### Name dialog
 
-One application dialog with a text field (in `app/ui/src/dialog.ts`), used by new note, new folder, and rename until the title of H exists. It validates while typing with the shared rules, the path length and the sibling names of the tree, shows the reason under the field and disables OK while the name is refused. Enter confirms, Escape cancels. For a file it edits the stem and shows the extension beside the field.
+One application dialog with a text field (`askName` in `app/ui/src/dialog.ts`), used by new note, new folder, and rename until the title of H exists. It opens with the field selected. It validates while typing with the shared rules, the path length and the sibling names of the tree (`app/ui/src/newname.ts`), shows the reason under the field and disables OK ("Créer", "Create") while the name is refused. It checks again before sending, since the tree may have changed since the last keystroke. A name the backend refused with `exists` is not sent again until the field changes. Enter confirms (not the Enter that ends an input method composition), Escape cancels, Tab goes through the field and the buttons; while the command runs, nothing can be cancelled or sent twice. For a file it edits the stem and shows the extension beside the field.
 
 ### Actions of E
 
-- New note: dialog prefilled with "Sans titre" (English "Untitled"), or the first free "Sans titre 1", "Sans titre 2"… of that folder; on OK `create_note`, then the note opens in the focused pane and the tree reveals it.
-- New folder: dialog prefilled with "Nouveau dossier" ("New folder") or the first free numbered variant; on OK `create_folder`, then the parent is expanded and the folder revealed.
+- New note: dialog prefilled with "Sans titre" (English "Untitled"), or the first free "Sans titre 1", "Sans titre 2"… of that folder; on OK `create_note`, then, once a listing holds the note (`tree-updated`), the tree reveals it and it opens in the focused pane.
+- New folder: dialog prefilled with "Nouveau dossier" ("New folder") or the first free numbered variant; on OK `create_folder`, then, once a listing holds it, the parent is expanded and the folder revealed.
+- Reveal after a creation: the "files" tab is shown, the tree filter is cleared (so that the new entry can be shown without changing the folder state during a filter, TF-5), the folders above the entry are expanded and the list scrolls to it.
+- If no listing holds the entry after 15 s, a note is opened anyway (reading it needs no listing) and nothing is revealed. If the vault changes meanwhile, nothing more happens. A dialog whose vault is no longer open sends nothing.
 - Copy path, copy relative path: `copy_path`, then a short toast.
-- Show in the file explorer: `reveal_path`.
-- An error is shown as a toast chosen on its `code`; `exists` keeps the dialog open with its reason.
+- Show in the file explorer: `reveal_path`, without a toast.
+- An error is shown as a toast chosen on its `code`, then its `kind` and the operation (`io` and unknown errors keep the backend `message` as detail); `exists` keeps the dialog open with its reason; any other error closes it.
 
 | # | Invariant | Enforced by |
 |---|---|---|
-| EU-1 | The menu acts on the row clicked only, offers exactly the items of the table for its kind of row, and only those of merged lots | not covered by a test yet |
-| EU-2 | The name dialog accepts and refuses exactly what the shared rules, the path length and the tree siblings say, and never sends a refused name | not covered by a test yet |
-| EU-3 | Names are escaped in the menu, the dialog and every message | not covered by a test yet |
-| EU-4 | The menu closes on Escape, click outside, scroll, focus loss, vault change, and when its entry leaves the tree; nothing runs after it is closed | not covered by a test yet |
-| EU-5 | A created note opens and is revealed in the tree; a created folder is revealed | not covered by a test yet |
+| EU-1 | The menu acts on the row clicked only, offers exactly the items of the table for its kind of row, and only those of merged lots | `offers exactly the items of the table for each kind of row, in its order, and none of a lot not merged`; the tests of `menu on the tree (EU-1, EU-4)` (`app/ui/tests/treemenu.test.ts`); scenarios `treemenu` and `e-treemenu` |
+| EU-2 | The name dialog accepts and refuses exactly what the shared rules, the path length and the tree siblings say, and never sends a refused name | `new names against the tree (EU-2)`, `name dialog (EU-2, EU-3)`, `never sends a refused name` (`app/ui/tests/treemenu.test.ts`). The shared names are those of E1-1; the equality with the core on path length and Unicode lowercasing is not covered by a shared test |
+| EU-3 | Names are escaped in the menu, the dialog and every message | `writes every text as text, never as markup (EU-3)` (text properties and a source check, `app/ui/tests/treemenu.test.ts`). Names are not shown by the menu; messages go to the status bar as text |
+| EU-4 | The menu closes on Escape, click outside, scroll, focus loss, vault change, and when its entry leaves the tree; nothing runs after it is closed | the `closes on …` tests and `menu on the tree (EU-1, EU-4)` (`app/ui/tests/treemenu.test.ts`; the calls of the application on a vault change by a source check); scenarios `treemenu` and `e-treemenu`. A real loss of focus of the window: not covered by a test (the browser scenario sends the event) |
+| EU-5 | A created note opens and is revealed in the tree; a created folder is revealed | `actions of the menu (EU-2, EU-5)`, `reveals a created entry` (`app/ui/tests/treemenu.test.ts`); scenarios `treemenu` and `e-treemenu` |
 | EU-6 | Every string comes from the file-operations catalogues (I18N-10) | see I18N-10 in `docs/specs/i18n.md` |
 
-Tests: Vitest with the mock for the menu model (items per row kind), the dialog validation and the create flow; a browser scenario and a real-app scenario on a synthetic vault (fingerprint before and after: only the created entries differ).
+Tests: Vitest with the mock (`app/ui/tests/treemenu.test.ts`: menu model, menu element, dialog validation, create flows); browser scenario `app/ui/tools/scenarios/treemenu.json`; real-app scenario `app/ui/tools/app/e-treemenu.json` on a synthetic vault (fingerprint before and after: only the created entries differ), where the clipboard and file explorer calls are replaced in the page.
 
 ## I: copy and paste, duplicate
 
@@ -496,4 +500,4 @@ Hard rules: no change beyond the E2 text (it already says nothing is deleted per
 
 ## Code
 
-E2: `app/crates/rocksy-core/src/fsops/commands.rs`, `app/crates/rocksy-core/src/fsops/oplock.rs`, `app/testdata/file_command_cases.json`. Existing: `app/crates/rocksy-core/src/atomic.rs`, `app/crates/rocksy-core/src/files.rs`, `app/crates/rocksy-core/src/access.rs`, `app/crates/rocksy-core/src/paths.rs`, `app/crates/rocksy-core/src/own_writes.rs`, `app/crates/rocksy-core/src/tree.rs`, `app/src-tauri/src/main.rs`, `app/ui/src/app.ts`, `app/ui/src/docsync.ts`, `app/ui/src/sidebar.ts`, `app/ui/src/dialog.ts`, `app/ui/src/editor/editor.ts`, `app/ui/src/mock/mock.ts`. E1: `app/crates/rocksy-core/src/fsops/`, `app/testdata/name_cases.json`, `app/ui/src/names.ts`. To be created: app/ui/src/contextmenu.ts, app/ui/src/fileops.ts.
+E2: `app/crates/rocksy-core/src/fsops/commands.rs`, `app/crates/rocksy-core/src/fsops/oplock.rs`, `app/testdata/file_command_cases.json`. Existing: `app/crates/rocksy-core/src/atomic.rs`, `app/crates/rocksy-core/src/files.rs`, `app/crates/rocksy-core/src/access.rs`, `app/crates/rocksy-core/src/paths.rs`, `app/crates/rocksy-core/src/own_writes.rs`, `app/crates/rocksy-core/src/tree.rs`, `app/src-tauri/src/main.rs`, `app/ui/src/app.ts`, `app/ui/src/docsync.ts`, `app/ui/src/sidebar.ts`, `app/ui/src/dialog.ts`, `app/ui/src/editor/editor.ts`, `app/ui/src/mock/mock.ts`. E1: `app/crates/rocksy-core/src/fsops/`, `app/testdata/name_cases.json`, `app/ui/src/names.ts`. E: `app/ui/src/contextmenu.ts`, `app/ui/src/treeactions.ts`, `app/ui/src/newname.ts`. To be created: app/ui/src/fileops.ts.

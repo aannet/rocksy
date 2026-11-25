@@ -7,6 +7,9 @@ import { iconSvg } from "./icons";
 import { formatNumber, t, tn, type TextKey } from "./i18n";
 import { shortcutText } from "./shortcuts";
 import { SearchPanel } from "./searchpanel";
+import { type ContextMenu, MenuRegistry, type MenuTarget, openContextMenu } from "./contextmenu";
+import { askName } from "./dialog";
+import { treeActions } from "./treeactions";
 import { displayName, type FilterResult, noResult, TreeFilter } from "./treefilter";
 
 export type SidebarTab = "files" | "tags" | "search";
@@ -82,6 +85,8 @@ export class Sidebar {
   private treeFoot = document.createElement("div");
   private roots: TNode[] = [];
   private rows: TNode[] = [];
+  /** `rows` as the last render drew them: what the `data-i` of the row elements index. */
+  private renderedRows: TNode[] = [];
   private expanded = new Set<string>();
   private treeRoot: string | null = null;
   private fileCount = 0;
@@ -96,6 +101,10 @@ export class Sidebar {
   /** Result behind the rows while a filter is active, else null. */
   private found: FilterResult<TNode> | null = null;
   private unfilteredScroll = 0;
+  // context menu (docs/specs/tree-operations.md)
+  private readonly menuEntries = new MenuRegistry();
+  private menu: ContextMenu | null = null;
+  private menuScroll = 0;
   // tags
   private tagInput = document.createElement("input");
   private modeEl = document.createElement("div");
@@ -163,7 +172,18 @@ export class Sidebar {
     this.filterInput.addEventListener("input", () => this.onFilterInput());
     this.filterInput.addEventListener("keydown", (e) => this.onFilterKey(e));
     this.filesBody.append(filterBox, this.treeEl, this.treeFoot);
-    this.treeEl.addEventListener("scroll", () => this.queueRender(), { passive: true });
+    this.treeEl.addEventListener(
+      "scroll",
+      () => {
+        if (this.menu && this.treeEl.scrollTop !== this.menuScroll) this.closeMenu();
+        this.queueRender();
+      },
+      { passive: true },
+    );
+    this.treeEl.addEventListener("contextmenu", (e) => this.onTreeMenu(e));
+    this.vaultBtn.addEventListener("contextmenu", (e) => this.onVaultMenu(e));
+    // Each lot adds the entries of its file operations here.
+    this.menuEntries.add(...treeActions({ host: app, askName, reveal: (rel) => this.reveal(rel) }));
     this.treeEl.addEventListener("mousedown", (e) => {
       if (e.button === 1) e.preventDefault();
     });
@@ -244,6 +264,7 @@ export class Sidebar {
   }
 
   setTab(tab: SidebarTab, focus = true): void {
+    if (tab !== "files") this.closeMenu();
     this.tab = tab;
     this.app.sidebarTab = tab;
     this.filesBody.hidden = tab !== "files";
@@ -271,6 +292,14 @@ export class Sidebar {
 
   /** `samePaths`: the tree lists the same files as the one shown (only its freshness changed): nothing is rebuilt. */
   setTree(tree: Tree | null, samePaths = false): void {
+    // The menu goes when the tree no longer lists what it was opened on.
+    const on = this.menu?.target;
+    if (on && (!tree || tree.root !== on.root || (on.rel && !tree.entries.some((e) => e.path === on.rel && e.isDir === (on.kind === "folder"))))) {
+      const row = this.rowElement(on.rel);
+      this.closeMenu();
+      // The row the focus went back to goes with the next render: the tree keeps it.
+      if (row && document.activeElement === row) this.treeEl.focus({ preventScroll: true });
+    }
     if (tree && samePaths && this.treeRoot === tree.root) {
       this.shown = tree;
       this.renderFoot();
@@ -290,6 +319,7 @@ export class Sidebar {
       this.treeRoot = null;
       this.sizer.style.height = "0px";
       this.sizer.innerHTML = "";
+      this.renderedRows = [];
       this.treeFoot.textContent = "";
       this.renderedFrom = this.renderedTo = -1;
       return;
@@ -343,6 +373,103 @@ export class Sidebar {
     }
     this.rows = rows;
     this.sizer.style.height = rows.length * ROW_H + 6 + "px";
+  }
+
+  // ------------------------------------------------------------ context menu
+
+  closeMenu(): void {
+    this.menu?.close();
+  }
+
+  private onTreeMenu(e: MouseEvent): void {
+    // Never the menu of the browser on the tree; ours opens on a right click only.
+    e.preventDefault();
+    const row = (e.target as HTMLElement).closest(".tree-row") as HTMLElement | null;
+    const node = row ? this.nodeOfRow(row) : null;
+    if (e.button !== 2 || (row && !node)) return;
+    this.openMenu(e, node ?? null, this.treeEl);
+  }
+
+  /**
+   * The entry a rendered row shows. `data-i` indexes the rows of the last render: a listing that arrived since then
+   * changed `rows` before the next frame redraws them. Null when the current rows no longer hold that entry.
+   */
+  private nodeOfRow(row: HTMLElement): TNode | null {
+    const shown = this.renderedRows[Number(row.dataset.i)];
+    if (!shown) return null;
+    if (this.rows === this.renderedRows) return shown;
+    return this.rows.find((r) => r.path === shown.path && r.isDir === shown.isDir) ?? null;
+  }
+
+  private onVaultMenu(e: MouseEvent): void {
+    e.preventDefault();
+    if (e.button === 2) this.openMenu(e, null, this.vaultBtn);
+  }
+
+  /** `node`: the row clicked, null for the vault root (`from`: the element clicked then). */
+  private openMenu(e: MouseEvent, node: TNode | null, from: HTMLElement): void {
+    this.closeMenu();
+    // The rows of a vault that is being left are not acted on.
+    if (!this.shown || this.staleTree()) return;
+    const root = this.shown.root;
+    const rel = node?.path ?? "";
+    const target: MenuTarget = { kind: node ? (node.isDir ? "folder" : "file") : "root", root, rel, path: node ? joinAbs(root, rel) : root };
+    const entries = this.menuEntries.itemsFor(target);
+    if (!entries.length) return;
+    this.menuScroll = this.treeEl.scrollTop;
+    const menu = openContextMenu({
+      target,
+      entries,
+      x: e.clientX,
+      y: e.clientY,
+      restoreFocus: () => (rel ? this.focusRow(rel) : from.focus({ preventScroll: true })),
+      onClose: () => {
+        if (this.menu !== menu) return;
+        this.menu = null;
+        this.rowElement(rel)?.classList.remove("is-menu");
+      },
+    });
+    this.menu = menu;
+    this.rowElement(rel)?.classList.add("is-menu");
+  }
+
+  /** The element of a row, when it is among those rendered. */
+  private rowElement(rel: string): HTMLElement | null {
+    const i = rel ? this.renderedRows.findIndex((r) => r.path === rel) : -1;
+    return i < 0 ? null : this.sizer.querySelector<HTMLElement>(`.tree-row[data-i="${i}"]`);
+  }
+
+  private focusRow(rel: string): void {
+    const row = this.rowElement(rel);
+    if (row) row.tabIndex = -1;
+    (row ?? this.treeEl).focus({ preventScroll: true });
+  }
+
+  /** Shows an entry just created: filter cleared, folders above it expanded (and stored), scrolled into view. */
+  reveal(rel: string): void {
+    if (this.tab !== "files") this.setTab("files", false);
+    this.resetFilter();
+    let opened = false;
+    for (let i = rel.indexOf("/"); i >= 0; i = rel.indexOf("/", i + 1)) {
+      const dir = rel.slice(0, i);
+      if (!this.expanded.has(dir)) {
+        this.expanded.add(dir);
+        opened = true;
+      }
+    }
+    if (opened) this.saveFolds();
+    this.flatten();
+    this.scrollToRow(rel);
+    this.queueRender(true);
+  }
+
+  private scrollToRow(rel: string): void {
+    const idx = this.rows.findIndex((r) => r.path === rel);
+    if (idx < 0) return;
+    const y = idx * ROW_H;
+    const top = this.treeEl.scrollTop;
+    const h = this.treeEl.clientHeight;
+    if (y < top || y + ROW_H > top + h) this.treeEl.scrollTop = Math.max(0, y - h / 2);
   }
 
   // ------------------------------------------------------------ tree filter
@@ -430,20 +557,22 @@ export class Sidebar {
     for (let i = a; i < b; i++) {
       const n = this.rows[i];
       const pad = 6 + n.depth * 16;
+      const menu = n.path === this.menu?.target.rel ? " is-menu" : "";
       if (n.isDir) {
-        html += `<div class="tree-row is-dir${open.has(n.path) ? " is-open" : ""}" data-i="${i}" style="top:${i * ROW_H}px;padding-left:${pad}px"><span class="chev">${iconSvg("chevron", 14)}</span><span class="tn">${esc(n.name)}</span></div>`;
+        html += `<div class="tree-row is-dir${open.has(n.path) ? " is-open" : ""}${menu}" data-i="${i}" style="top:${i * ROW_H}px;padding-left:${pad}px"><span class="chev">${iconSvg("chevron", 14)}</span><span class="tn">${esc(n.name)}</span></div>`;
       } else {
         const ext = extname(n.name);
         const md = ext === "md";
         const label = displayName(n.name);
         const icon = md ? "file" : ext === "canvas" ? "canvas" : /^(png|jpe?g|gif|svg|webp|bmp|avif)$/.test(ext) ? "image" : "file";
-        html += `<div class="tree-row${n.path === this.activeRel ? " is-active" : ""}" data-i="${i}" style="top:${i * ROW_H}px;padding-left:${pad + 19}px" title="${esc(n.path)}"><span class="ti">${iconSvg(icon, 14)}</span><span class="tn">${esc(label)}</span>${md ? "" : `<span class="tx">${esc(ext)}</span>`}</div>`;
+        html += `<div class="tree-row${n.path === this.activeRel ? " is-active" : ""}${menu}" data-i="${i}" style="top:${i * ROW_H}px;padding-left:${pad + 19}px" title="${esc(n.path)}"><span class="ti">${iconSvg(icon, 14)}</span><span class="tn">${esc(label)}</span>${md ? "" : `<span class="tx">${esc(ext)}</span>`}</div>`;
       }
     }
     if (!this.rows.length && this.found && !this.staleTree()) {
       html = `<div class="tree-empty">${tx("tree-filter.empty")}</div>`;
     }
     this.sizer.innerHTML = html;
+    this.renderedRows = this.rows;
     this.renderedFrom = a;
     this.renderedTo = b;
     this.app.metrics.treeRowsInDom = b - a;
@@ -498,13 +627,7 @@ export class Sidebar {
     if (opened) this.saveFolds();
     if (reveal) {
       if (opened) this.flatten();
-      const idx = this.rows.findIndex((r) => r.path === rel);
-      if (idx >= 0) {
-        const y = idx * ROW_H;
-        const top = this.treeEl.scrollTop;
-        const h = this.treeEl.clientHeight;
-        if (y < top || y + ROW_H > top + h) this.treeEl.scrollTop = Math.max(0, y - h / 2);
-      }
+      this.scrollToRow(rel);
     }
     return changed || opened;
   }
