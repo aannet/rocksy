@@ -22,6 +22,7 @@ mod excerpt;
 pub mod error;
 pub mod files;
 pub mod fsops;
+pub mod moves;
 pub mod own_writes;
 pub mod paths;
 pub mod refresh;

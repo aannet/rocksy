@@ -38,6 +38,11 @@ pub use graph::LinkResolver;
 pub use links::percent_decode;
 pub use persist::tags_index_path;
 pub(crate) use store::has_md_extension as is_note_path;
+// For the move engine (`crate::moves`).
+pub(crate) use frontmatter::quote_around;
+pub(crate) use graph::clean_path;
+pub(crate) use index::LinkSnapshot;
+pub(crate) use links::{parse_markdown_link, parse_wikilink};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

@@ -43,6 +43,14 @@ pub enum ErrorCode {
     InvalidTarget,
     /// A file operation: the known tree comes from a snapshot.
     IndexNotReady,
+    /// A file operation: another one is running, or an interrupted journal
+    /// waits for a decision.
+    Busy,
+    /// Rename or move: the plan expired, was replaced, or the vault changed
+    /// since it was computed.
+    PlanStale,
+    /// A file operation beyond a size cap.
+    TooMany,
 }
 
 impl ErrorCode {
@@ -58,6 +66,9 @@ impl ErrorCode {
             ErrorCode::Protected => "protected",
             ErrorCode::InvalidTarget => "invalid_target",
             ErrorCode::IndexNotReady => "index_not_ready",
+            ErrorCode::Busy => "busy",
+            ErrorCode::PlanStale => "plan_stale",
+            ErrorCode::TooMany => "too_many",
         }
     }
 }

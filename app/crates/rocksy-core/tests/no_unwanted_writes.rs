@@ -196,6 +196,54 @@ fn persisting_and_reconciling_tags_do_not_touch_the_vault() {
 }
 
 #[test]
+fn a_rename_changes_only_the_item_and_the_planned_notes_and_undo_restores_them() {
+    use rocksy_core::moves::{apply, plan_move, undo, MoveRequest, NoHooks, OPS_DIR};
+    use rocksy_core::paths::join_rel;
+    let dir = TempDir::new("f7-move");
+    let vault = make_vault(&dir, "vault");
+    dir.write("vault/01 Travail/Liens.md", "\u{feff}[[Accueil]]\r\n[a](../Accueil.md) #lien\r\n");
+    let data = dir.path().join("appdata");
+    let index = TagIndex::new();
+    index.build(&vault, BuildOptions::default(), &CancelToken::new(), |_| {}).unwrap().unwrap();
+    let tree = list_tree(&vault).unwrap();
+    let guard = rocksy_core::VaultGuard::new(&tree.root, &tree).unwrap();
+    let before = fingerprint(&vault);
+
+    let req = MoveRequest { source: join_rel(&tree.root, "Accueil.md"), dest_parent: tree.root.clone(), name: "Maison.md".into() };
+    let plan = plan_move(&index, &guard, &req).unwrap();
+    assert_eq!(fingerprint(&vault), before, "a plan writes nothing");
+    let out = apply(plan, &index, &guard, &data.join(OPS_DIR), &mut NoHooks).unwrap();
+    assert_eq!(out.edited.len(), 1);
+
+    let after = fingerprint(&vault);
+    let mut expected = before.clone();
+    let moved = expected.remove("Accueil.md").unwrap();
+    expected.insert("Maison.md".into(), moved);
+    assert_eq!(after.keys().collect::<Vec<_>>(), expected.keys().collect::<Vec<_>>());
+    for (path, state) in &after {
+        if path == "01 Travail/Liens.md" {
+            assert_eq!(fs::read(vault.join(path)).unwrap(), "\u{feff}[[Maison]]\r\n[a](../Maison.md) #lien\r\n".as_bytes());
+        } else {
+            assert_eq!(state, &expected[path], "{path}");
+        }
+    }
+    // Rocksy's journal is in the data folder.
+    assert!(fingerprint(&data).keys().all(|k| k.starts_with("ops/")));
+
+    let guard = rocksy_core::VaultGuard::new(&tree.root, &list_tree(&vault).unwrap()).unwrap();
+    undo(&data.join(OPS_DIR), &guard, &mut NoHooks).unwrap();
+    let restored = fingerprint(&vault);
+    assert_eq!(restored.keys().collect::<Vec<_>>(), before.keys().collect::<Vec<_>>());
+    for (path, state) in &restored {
+        let (now, then) = (state.as_ref().map(|s| (s.hash, s.size)), before[path].as_ref().map(|s| (s.hash, s.size)));
+        assert_eq!(now, then, "{path}");
+        if path != "01 Travail/Liens.md" {
+            assert_eq!(state, &before[path], "{path}: not even re-timestamped");
+        }
+    }
+}
+
+#[test]
 fn opening_a_vault_removes_only_rocksys_old_temporary_files() {
     let dir = TempDir::new("f7-tmp");
     let vault = make_vault(&dir, "vault");

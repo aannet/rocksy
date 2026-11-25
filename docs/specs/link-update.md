@@ -1,7 +1,7 @@
 # Spec: rename and move with link update
 
 Status: normative
-Last verified at: not implemented yet (target 0.4.0; no invariant has been verified, every invariant is not covered by a test yet)
+Last verified at: branch feat/lot-f, 2026-11-25, F only (core tests on Linux, and the cross-compiled `moves`, `no_unwanted_writes`, `fsops` tests on local NTFS). G and H are not implemented (target 0.4.0)
 
 ## Scope
 
@@ -9,7 +9,7 @@ Renaming and moving a file or folder of the open vault, from the tree (rename, c
 
 Rationale: `docs/decisions/0028-link-fidelity-and-rewrite-on-rename.md` (amends `docs/decisions/0009-link-resolution-obsidian-style.md`) and `docs/decisions/0027-file-operations-in-the-vault.md`. Shared rules (names, guards, no-clobber primitives, error codes, flush and block, retargeting, mock): `docs/specs/tree-operations.md`. Input: `docs/handoffs/2026-11-25_acceptance-feedback-0.2.1.md` (sections 5.1 and 5.2).
 
-Nothing here is implemented. `app/CONTRACT.md` is not changed by this spec: lot G adds the contract text given below in the same commit as its code.
+F (the move engine, `app/crates/rocksy-core/src/moves/`) is implemented; no command calls it. G and H are not implemented. `app/CONTRACT.md` is not changed by this spec: lot G adds the contract text given below in the same commit as its code.
 
 | Lot | Content | Depends on |
 |---|---|---|
@@ -38,22 +38,9 @@ G is not merged, and rename and move stay unavailable, until the index sees ever
 
 ### Link sites
 
-The index keeps, per link, its line and the UTF-16 column of its first character (`app/crates/rocksy-core/src/tags/parse.rs`), not enough for a rewrite (finding 4). F does not persist more: at plan time it rereads each note to rewrite and rescans it with the same scanner, which returns, for every link, in document order:
+The index keeps, per link, its line and the UTF-16 column of its first character (`app/crates/rocksy-core/src/tags/parse.rs`), not enough for a rewrite (finding 4). F does not persist more: at plan time it rereads each note to rewrite and rescans it with `link_spans` of lot D (`docs/specs/vault-index.md`, "Core API for link rewriting"), which returns, for every link, in document order, its line and column as in the index, the byte range of the whole link and of its target as written (`target_start..target_end` below: `LinkSpan.path`), its syntax, whether it is an embed, whether a Markdown destination is written `<...>` (`angle`) and whether it is in the frontmatter. For a frontmatter link the quote of its value (`'` or `"`) is found on its line by `quote_around` (`app/crates/rocksy-core/src/tags/frontmatter.rs`), with the rule the scanner uses to find quoted values; an unquoted value holds no link.
 
-```rust
-pub struct LinkSite {
-    pub line: u32, pub col: u32,          // as in the index
-    pub start: usize, pub end: usize,     // byte range of the whole link in the file text (BOM included)
-    pub target_start: usize,              // byte range of the target as written: without `!`, brackets,
-    pub target_end: usize,                //   heading, alias, title or angle brackets, percent escapes kept
-    pub syntax: LinkSyntax,               // Wiki or Markdown
-    pub embed: bool,
-    pub angle: bool,                      // Markdown destination written `<...>`
-    pub frontmatter_quote: Option<Option<char>>, // None: body; Some(None): unquoted frontmatter value; Some(Some('\'' | '"'))
-}
-```
-
-The rescan must find exactly the links the index holds for that note, at the same lines and columns, else the note changed since it was indexed and the plan is refused (`index_not_ready`).
+The rescan must find exactly the links the index holds for that note (target, syntax, embed), at the same lines and columns, else the note changed since it was indexed and the plan is refused (`index_not_ready`).
 
 ## Index reconciled
 
@@ -71,10 +58,12 @@ Let M map every moved file to its new path (one file, or every file under a move
 - if L resolved to a file T before the move, it resolves to M(T) after the move (T itself when T did not move);
 - if L did not resolve before and resolves after the move, it is left as written and reported (`now_resolved`);
 - only the bytes between `target_start` and `target_end` of a link may change, and only in these two cases:
-  - T moved, and the preferred text of L differs from what is written, ignoring case. The preferred text is the first candidate of "Rewrite rules" that resolves to M(T). So `[[a/Note]]` becomes `[[b/Note]]` when the note moves to `b/`, even if the old text would still resolve through a fallback of the resolver; `[[Note]]` stays as it is when only the folder changes; a case-only rename changes no link;
+  - T moved, or S moved, and the preferred text of L differs from what is written, ignoring case. The preferred text is the first candidate of "Rewrite rules" that resolves to M(T) from S'. So `[[a/Note]]` becomes `[[b/Note]]` when the note moves to `b/`, even if the old text would still resolve through a fallback of the resolver; `[[Note]]` stays as it is when only the folder changes; a case-only rename changes no link; a relative Markdown link inside a moved note keeps its relative form (case 13) even when its old text would still resolve by path suffix;
   - T did not move, but L would resolve elsewhere after the move with its text unchanged (a link inside a moved note whose relative path no longer works, or a link that would switch to a moved file with the same name, by the shortest-path rule). Then L gets the first candidate that resolves to T.
 
-The plan checks this by simulation: it resolves every link of the vault against the file set after the move (prerequisite 6), from the note's new location, with the text unchanged and with the candidate texts. A link that needs a new text and has no candidate resolving to its expected target is left unchanged and reported (`not_rewritable`). Resolution depends on the file set, not on other links, so links are rewritten independently.
+The plan checks this by simulation: it resolves every link of the vault against the file set after the move (prerequisite 6), from the note's new location, with the text unchanged and with the candidate texts. A link that needs a new text and has no candidate resolving to its expected target is left unchanged and reported (`not_rewritable`); when its unchanged text still resolves to the expected target it is left unchanged without a warning. Resolution depends on the file set, not on other links, so links are rewritten independently.
+
+A candidate is used only if it reads back as itself in its syntax: parsed alone as a wikilink path or a Markdown destination (inside `<...>` when the link was written so), it gives the target it was built for, without heading, alias or cut (a path component holding `#`, `|`, `[`, `]`, `\`, a line break or, for a Markdown destination, an unbalanced parenthesis inside `<...>` cannot be written; the next candidate is tried). Finally the plan applies every replacement of a note to its text in memory and rescans it: the same links must come back in the same order, with the same syntax, kind and heading, each rewritten link resolving (from S') to its expected file and every other link keeping its target. If not, the note is left as it is and its links to rewrite are reported `not_rewritable`.
 
 ## Rewrite rules
 
@@ -90,8 +79,8 @@ Wikilink, old target `w`:
 
 Markdown link, old destination `d`:
 
-- Mode: `relative` when, before the move, `d` resolved through the folder of S, `root` when it resolved from the vault root (the order of `docs/specs/vault-index.md`).
-- Candidate: the path from the folder of S' to the target with `../` segments (`relative`), or the vault-relative path (`root`); then the other mode.
+- Mode: `relative` when, before the move, `d` resolved through the folder of S, `root` when it resolved from the vault root (the order of `docs/specs/vault-index.md`), `suffix` when it resolved by path suffix only.
+- Candidate: the path from the folder of S' to the target with `../` segments (`relative`), or the vault-relative path (`root`); then the other mode. In `suffix` mode, as a wikilink: when `d` has no `/`, the file name, then the shortest path suffix that resolves, up to the full path, then the relative path; when `d` has a `/`, the vault-relative path, then the relative path. (Decision of lot F: the spec gave no mode for a destination found by suffix; this one keeps a bare `[t](Note.md)` bare.)
 - Extension: kept when `d` had it, omitted otherwise (only for `.md`).
 - Encoding: inside `<...>` the path is written as is. Otherwise `%`, `(`, `)` are written `%25`, `%28`, `%29`, and a space is written `%20`, unless `d` held a raw space, in which case spaces stay raw.
 
@@ -143,30 +132,46 @@ At most 10 000 moved files, 1 000 rewritten notes, 20 000 rewritten links per op
 
 ## F: move engine (core, no IPC)
 
-New core module app/crates/rocksy-core/src/moves/ (to be created), using `VaultGuard`, the no-clobber primitives and `content_hash` of E1, the index of `app/crates/rocksy-core/src/tags/index.rs` and atomic writes of `app/crates/rocksy-core/src/atomic.rs`.
+Core module `app/crates/rocksy-core/src/moves/` (`rocksy_core::moves`), using `VaultGuard`, the no-clobber primitives and `content_hash` of E1, the index of `app/crates/rocksy-core/src/tags/index.rs` and atomic writes of `app/crates/rocksy-core/src/atomic.rs`. `ops_dir` is the `ops/` folder of the local data folder (`moves::OPS_DIR`).
 
 ```rust
-pub struct MoveRequest { pub source: String, pub dest_parent: String, pub name: String }   // absolute paths
-pub struct Plan { /* id, vault, source, dest, case_only, moved files, edits, warnings, links generation, created */ }
+pub struct MoveRequest { pub source: String, pub dest_parent: String, pub name: String }   // absolute paths; name: full name
+pub struct Plan { /* private: id, vault, source, dest, case_only, moved files, edits, warnings, links generation, created */ }
+impl Plan { id, vault, source, dest, is_dir, case_only, moved_files, edits, rewritten_links, warnings,
+            links_generation, created_ms, touched }                     // accessors; a Plan is not Clone: applied at most once
 pub struct Edit { pub path_before: PathBuf, pub path_after: PathBuf, pub before: ContentHash,
                   pub mtime_ms: u64, pub replacements: Vec<(usize, usize, String)> }  // byte ranges in the text read
+pub struct MoveWarning { pub kind: WarningKind, pub path: Option<PathBuf>, pub count: usize }
+pub enum WarningKind { NotRewritable, NowResolved, Canvas, CanvasUnchecked }          // as_str(): the kinds below
 pub fn plan_move(index: &TagIndex, guard: &VaultGuard, req: &MoveRequest) -> Result<Plan>;
-pub fn apply(plan: Plan, guard: &VaultGuard, journal_dir: &Path, hooks: &mut dyn Hooks) -> Result<Outcome>;
-pub fn journal_info(journal_dir: &Path, vault: &str) -> Option<JournalInfo>;
-pub fn undo(journal_dir: &Path, guard: &VaultGuard, hooks: &mut dyn Hooks) -> Result<Outcome>;
-pub fn dismiss(journal_dir: &Path, vault: &str) -> Result<()>;
+pub fn apply(plan: Plan, index: &TagIndex, guard: &VaultGuard, ops_dir: &Path, hooks: &mut dyn Hooks) -> Result<Outcome>;
+pub fn journal_info(ops_dir: &Path, vault: &str) -> Option<JournalInfo>;
+pub fn undo(ops_dir: &Path, guard: &VaultGuard, hooks: &mut dyn Hooks) -> Result<Outcome>;
+pub fn dismiss(ops_dir: &Path, vault: &str) -> Result<()>;
+pub fn journal_paths(ops_dir: &Path, vault: &str) -> (PathBuf, PathBuf);              // journal file, backup folder
+pub fn tombstone_moved(t: &Tombstones, files: &[(PathBuf, PathBuf)], is_open: &dyn Fn(&Path) -> bool);
+pub struct Outcome { pub moved: bool, pub source: PathBuf, pub dest: PathBuf, pub edited: Vec<EditedNote>,
+                     pub skipped: Vec<Skipped>, pub moved_files: Vec<(PathBuf, PathBuf)>,
+                     pub ended: bool, pub error: Option<ApiError> }
+pub struct EditedNote { pub path: PathBuf, pub text: String, pub size: u64, pub mtime_ms: u64 }
+pub struct Skipped { pub path: PathBuf, pub reason: SkipReason }                      // Changed | Failed
+pub struct JournalInfo { pub id, pub state: JournalState, pub phase: JournalPhase, pub source, pub dest,
+                         pub created_ms, pub edits: usize, pub can_undo: bool }
+pub enum Step { Backup(i), Header, Move, MoveLine, Edit(i), EditRename(i), EditLine(i), End,
+                UndoStart, UndoEdit(i), UndoEditRename(i), UndoEditLine(i), UndoMove, UndoMoveLine, UndoEnd }
 pub trait Hooks {
-    fn before_step(&mut self, step: Step) -> Result<()>;   // fault injection in tests; a no-op in the app
-    fn moved(&mut self, from: &Path, to: &Path);          // after a move step that succeeded (apply or undo): the shell re-keys `watched` and adds tombstones here
+    fn before_step(&mut self, step: Step) -> Result<()>;   // before each disk or journal change; an error stops the run as a crash would (tests); a no-op in the app
+    fn moved(&mut self, from: &Path, to: &Path, files: &[(PathBuf, PathBuf)]);  // after a move step that succeeded (apply or undo), with every file moved: the shell re-keys `watched` and adds tombstones here
 }
+pub struct NoHooks;
 ```
 
-`Outcome` carries what `ApplyResult` needs (below), plus the moved paths and the rewritten texts so the shell can retarget and feed the index.
+`Outcome` carries what `ApplyResult` needs (below), plus the moved paths and the rewritten texts so the shell can retarget and feed the index. `ended` says the journal got its end line; `error` is set when an undo could not put the item back (the journal then stays interrupted). `tombstone_moved` adds the old paths with the open documents last (`Tombstones::add_batch`), so that a batch beyond the 4096 entries of the tombstones drops other paths first. The error codes `busy`, `plan_stale` and `too_many` are in the core `ErrorCode` enum; they reach `app/CONTRACT.md` with E2 and G.
 
 ### Plan
 
 1. Guards (`docs/specs/tree-operations.md`): the source is a visible entry, the destination folder is the root or a visible folder not inside the source, the name passes the shared rules, the extension is unchanged, the new path and its longest descendant fit the length limit, and no other entry of the destination folder has the name (case-insensitive). Same parent and same name: `invalid_target`. Same parent, name equal ignoring case: a case-only rename.
-2. Build M from the known tree. Check the caps.
+2. The index must not be reconciling, must hold this vault, and must list exactly the files of the tree behind the guard (`index_not_ready` otherwise). Build M from the known tree. Check the caps.
 3. Simulate (section "The guarantee") over every link of the index; collect the links to rewrite, grouped by note, and the warnings.
 4. Read each note to rewrite (the 50 MiB limit of `read_file` applies): its size and mtime must equal the index's, its rescan must match the index's links (`index_not_ready` otherwise). Record its `ContentHash`, its mtime and the replacements; check that each range still holds the old target text.
 5. Read the canvases (warnings only).
@@ -174,44 +179,44 @@ pub trait Hooks {
 
 ### Apply
 
-1. The plan must be the one kept by the shell (same id), less than 120 s old, for the current vault, and the index reconciled with the same links generation as at plan time; otherwise `plan_stale` (or `index_not_ready`). Guards run again; the destination must still be absent (`exists`).
-2. For each edit, read the note at its current path: if its hash differs from the plan's, the edit is marked `changed` and will be skipped. Otherwise its bytes are kept as the backup and the new bytes are computed.
+1. The plan must be the one kept by the shell (same id), less than 120 s old, for the current vault, and the index reconciled with the same links generation as at plan time; otherwise `plan_stale` (or `index_not_ready`). The shell checks the id and the synced mark; `apply` checks the age, the vault, that the index is not reconciling and its links generation. Guards run again; the destination must still be absent (`exists`). The journal folder must not be inside the vault (`protected`). An ended journal of the vault is deleted; an interrupted or unreadable one gives `busy`. Backups left without a journal (a run stopped before its header) are deleted.
+2. For each edit, read the note at its current path: if its hash differs from the plan's, if it is gone or if the guard refuses it, the edit is marked `changed` and will be skipped; if its path before or after is not a name `save_file` accepts, or a replacement does not fit the text (out of range, overlapping, not on a character boundary), it is marked `failed`. Otherwise its bytes are kept as the backup and the new bytes are computed.
 3. Write and sync each backup, then write the journal header (below) and sync it: the synced header is the commit point, and a header never names a backup that is not on disk. Nothing in the vault has changed yet.
 4. Move: `rename_no_replace(source, dest)`, or `rename_case_only` for a case-only rename. When it returns an error, the disk is looked at ("Where the item is", below): item at the source, nothing changed, the journal and its backups are deleted and the error is returned; item at the destination (the call failed after doing its work), apply goes on to step 5; anything else, the journal is left interrupted and the error is returned.
-5. Rewrite each note not marked `changed`, at its path after the move: read it again; its hash must still be the plan's (else `changed`); write the new bytes with the atomic write of `atomic.rs` (user-file retry policy), whose check before the rename compares the mtime with the one just read. The extension rule of `save_file` is checked again (`.md` or `.markdown`, not under `.obsidian`) and `VaultGuard::recheck` runs on the note path. An `io` error after the retries marks the note `failed`. Each result is appended to the journal before the next note.
+5. Rewrite each note not marked `changed`, at its path after the move: read it again; its hash must still be the plan's (else `changed`); write the new bytes with the atomic write of `atomic.rs` (user-file retry policy), whose check before the rename compares the size and mtime with those just read (else `changed`). The extension rule of `save_file` is checked again (`.md` or `.markdown`, not under `.obsidian`) and `VaultGuard::recheck` runs on the note path, with the guard of the tree as it is after the move, in the check before every attempt of the rename. An `io` error after the retries, or a guard refusal, marks the note `failed`. Each result is appended to the journal before the next note.
 6. Append the end line (`done`, or `done_with_issues` when a note was skipped or failed).
 
-A failure after step 4 never undoes the move by itself: the result lists what was not rewritten and the operation can be undone by the user.
+A failure after step 4 never undoes the move by itself: the result lists what was not rewritten and the operation can be undone by the user. An error returned once the header is written (a journal line that cannot be written, or a hook) leaves the journal interrupted and the item possibly moved: the caller then reads `journal_info` and posts a refresh rather than assuming nothing changed.
 
 ### Journal
 
 - Location: the local application data folder (ADR 0010), `ops/` subfolder, one journal per vault: `<fnv1a64 of the vault path key, hex>.jsonl`, with the backups in a folder of the same name. Never in the vault. `remove_vault` deletes them with the other derived data (`purge_vault_data`, `app/crates/rocksy-core/src/appdata.rs`). They hold paths and note text, like the indexes.
-- Format: JSON lines, each appended and synced. A last line that is incomplete or not valid JSON is ignored.
+- Format: JSON lines. The header is written whole (temporary file, sync, rename) after the backups it names are synced; each later line is appended and synced. A line that is incomplete or not valid JSON is ignored, wherever it is; before appending, a line cut by a crash is closed with a line break so the new line stands alone. A journal whose first line is not a header of this vault is unreadable: it is reported interrupted, cannot be undone, and only dismiss clears it.
   - Header: `{"v":1,"id","vault","kind":"move","createdMs","source","dest","caseOnly","edits":[{"i","path","before":{"len","fnv"},"after":{"len","fnv"},"backup"}]}` (paths absolute; `path` after the move; edits marked `changed` in apply step 2 are not listed).
   - Progress: `{"move":"done"}`, `{"edit":i,"r":"done"|"changed"|"failed"}`, `{"end":"done"|"done_with_issues"}`.
   - Undo: `{"undo":"start"}`, `{"undoEdit":i,"r":"done"|"changed"|"failed"}`, `{"undoMove":"done"|"failed"}`, `{"undoEnd":"done"|"done_with_issues"}`.
 - States: no `end` (or `undo` without `undoEnd`): interrupted. `end` present: done or done_with_issues, undoable until undone. `undoEnd` present: undone. The progress lines are information for the dialog and the result; undo never relies on them (a crash can fall between a disk change and its line).
 - One journal per vault: a new operation deletes an ended journal first; an interrupted one makes every mutating command return `busy` (`docs/specs/tree-operations.md`).
 - Where the item is: at the destination when the destination exists and the source does not; at the source when the source exists and the destination does not; unknown otherwise. For a case-only rename both paths always "exist" on a case-insensitive volume, so the parent folder is read instead and the item is where the single entry that matches ignoring case is spelled exactly.
-- Undo (an ended journal, an interrupted apply, or an interrupted undo; the same rules each time, so running it again is safe): every edit of the header, whatever its progress line, in reverse order: hash equal to `after`, the backup is checked against `before` and restored with the atomic write of `atomic.rs`, whose check before the rename compares the mtime with the one read with the hash; hash equal to `before`, nothing to do; note missing or any other hash, `changed` (never recreated, never overwritten); when the item is at the source, an edit whose path is under the destination was never written and is skipped silently. Then the move: item at the destination, `rename_no_replace(dest, source)` (or `rename_case_only` back); item at the source, nothing to do; unknown, `failed`. `undoEnd` is appended only when the item is at the source at the end; when the move back failed (`io`, `failed`) the journal stays interrupted, so the user can try again later or dismiss it. Undo needs no index and no plan; it builds its `VaultGuard` from a listed tree (not a snapshot, else `index_not_ready`) and runs the guards on both paths and on each restored note.
+- Undo (an ended journal, an interrupted apply, or an interrupted undo; the same rules each time, so running it again is safe): every edit of the header, whatever its progress line, in reverse order: hash equal to `after`, the backup is checked against `before` and restored with the atomic write of `atomic.rs`, whose check before the rename compares the size and mtime with those read with the hash; hash equal to `before`, nothing to do; note missing or any other hash, `changed` (never recreated, never overwritten); when the item is at the source, an edit whose path is under the destination was never written and is skipped silently (no line, not reported). Then the move: item at the destination, the guards (source, folder and destination of the way back, which must lead to the source) and `rename_no_replace(dest, source)` (or `rename_case_only` back), the guards running again before every attempt; item at the source, nothing to do (`undoMove: done`); unknown, `failed`. `undoEnd` is appended only when the item is at the source at the end; when the move back failed (`io`, `failed`) the journal stays interrupted, so the user can try again later or dismiss it. Undo needs no index and no plan; it builds its `VaultGuard` from a listed tree (not a snapshot, else `index_not_ready`) and runs the guards on both paths and on each restored note.
 - Dismiss: deletes the journal and its backups; the vault stays as it is. No note text is lost by dismissing: after an interrupted apply, edits are written only after the move, so a rewritten link points to where the item is and the links not yet rewritten are broken; after an interrupted undo, restored links point to the source while the item may still be at the destination. The dialog says that some links may be broken.
 
 | # | Invariant | Enforced by |
 |---|---|---|
-| MV-1 | A plan writes nothing, in the vault or in the data folders | not covered by a test yet |
-| MV-2 | After a successful apply, every link that resolved before resolves to the moved target or to its unchanged target (the guarantee), checked on the cases of "Rewrite rules" and on a generated vault | not covered by a test yet |
-| MV-3 | Apply changes only the moved item and the planned notes, and in a note only the planned target ranges (fingerprint, byte comparison) | not covered by a test yet |
-| MV-4 | Apply never replaces an existing entry; a move is a rename, never a copy and delete | not covered by a test yet |
-| MV-5 | A note whose content changed since the plan is never written (hash check before the write, mtime check right before the rename) and is reported `changed` | not covered by a test yet |
-| MV-6 | No `.canvas`, no file under a dot folder, no file other than `.md` or `.markdown` is ever written by apply or undo | not covered by a test yet |
-| MV-7 | The journal header and backups are synced before the first change in the vault, and each step is recorded before the next one starts | not covered by a test yet |
-| MV-8 | With a fault injected before or after any step of apply or undo (hooks), including between a write and its journal line, undo (run again as often as needed) restores the vault to its state before the operation, byte for byte, for the files whose hash still matches; an undo run twice changes nothing the second time | not covered by a test yet |
-| MV-9 | Undo never writes a note whose hash is not the `after` value of its edit, and never recreates a missing note | not covered by a test yet |
-| MV-10 | A failed move (step 4) leaves the vault unchanged and no journal | not covered by a test yet |
-| MV-11 | Plans are refused when the index is not reconciled, when a rescanned note does not match the index, and beyond the caps; nothing is written then | not covered by a test yet |
-| MV-12 | The journal and backups are never written in a vault, and are deleted by `remove_vault` and by dismiss | not covered by a test yet |
-| MV-13 | Line endings, BOM and every byte outside the rewritten ranges are preserved | not covered by a test yet |
-| MV-14 | Case-only rename rewrites no note and ends with the new case on disk | not covered by a test yet |
+| MV-1 | A plan writes nothing, in the vault or in the data folders | `run` (every case test) and `plans_are_refused_when_the_index_does_not_match_or_beyond_the_caps` in `app/crates/rocksy-core/tests/moves.rs`; `a_rename_changes_only_the_item_and_the_planned_notes_and_undo_restores_them` in `app/crates/rocksy-core/tests/no_unwanted_writes.rs` |
+| MV-2 | After a successful apply, every link that resolved before resolves to the moved target or to its unchanged target (the guarantee), checked on the cases of "Rewrite rules" and on a generated vault | the `case_*` tests and `every_link_keeps_its_target_through_random_renames_and_moves` (four generated vaults, random renames and moves, every link checked after each apply) in `app/crates/rocksy-core/tests/moves.rs` |
+| MV-3 | Apply changes only the moved item and the planned notes, and in a note only the planned target ranges (fingerprint, byte comparison) | `run` (whole-vault fingerprint after every case test: only the item moved, only the planned ranges changed) in `app/crates/rocksy-core/tests/moves.rs`; `a_rename_changes_only_the_item_and_the_planned_notes_and_undo_restores_them` in `app/crates/rocksy-core/tests/no_unwanted_writes.rs` |
+| MV-4 | Apply never replaces an existing entry; a move is a rename, never a copy and delete | `apply_never_replaces_and_moves_by_renaming` (destination taken before apply and at the last moment; same inode on Unix) in `app/crates/rocksy-core/tests/moves.rs` |
+| MV-5 | A note whose content changed since the plan is never written (hash check before the write, mtime check right before the rename) and is reported `changed` | `a_note_changed_since_the_plan_is_never_written` (before apply, before the rewrite, right before the rename) in `app/crates/rocksy-core/tests/moves.rs` |
+| MV-6 | No `.canvas`, no file under a dot folder, no file other than `.md` or `.markdown` is ever written by apply or undo | `files_that_are_not_indexed_notes_are_never_written`, `case_17_canvases_are_warned_never_written` in `app/crates/rocksy-core/tests/moves.rs`; `a_tampered_plan_never_writes_a_canvas_or_a_dot_file` in `app/crates/rocksy-core/src/moves/tests.rs` |
+| MV-7 | The journal header and backups are synced before the first change in the vault, and each step is recorded before the next one starts | `the_journal_is_synced_before_the_first_change_and_each_step_before_the_next` in `app/crates/rocksy-core/tests/moves.rs` (the order of the syncs; that a sync reaches the disk is the file system's) |
+| MV-8 | With a fault injected before or after any step of apply or undo (hooks), including between a write and its journal line, undo (run again as often as needed) restores the vault to its state before the operation, byte for byte, for the files whose hash still matches; an undo run twice changes nothing the second time | `a_fault_at_any_step_of_apply_or_undo_is_undone_byte_for_byte` (every step of apply, each followed by an undo with a fault at every step of its own), `a_line_cut_by_a_crash_is_ignored_and_closed`, `apply_writes_a_journal_that_undo_reverses_byte_for_byte` in `app/crates/rocksy-core/tests/moves.rs`; journal reader in `app/crates/rocksy-core/src/moves/tests.rs` |
+| MV-9 | Undo never writes a note whose hash is not the `after` value of its edit, and never recreates a missing note | `undo_never_writes_a_note_changed_since_nor_recreates_a_missing_one`, `a_note_changed_since_the_plan_is_never_written` in `app/crates/rocksy-core/tests/moves.rs` |
+| MV-10 | A failed move (step 4) whose item is still at its source leaves the vault unchanged and no journal; when the place of the item is unknown (both paths, or neither, exist) the journal stays interrupted and nothing is overwritten | `a_failed_move_leaves_the_vault_unchanged_and_no_journal` in `app/crates/rocksy-core/tests/moves.rs` |
+| MV-11 | Plans are refused when the index is not reconciled (F refuses a reconciling index or one that does not list the files of the tree; the synced mark is the shell's, G), when a rescanned note does not match the index, and beyond the caps; nothing is written then | `plans_are_refused_when_the_index_does_not_match_or_beyond_the_caps` in `app/crates/rocksy-core/tests/moves.rs` |
+| MV-12 | The journal and backups are never written in a vault, and are deleted by `remove_vault` and by dismiss | `the_journal_never_lives_in_the_vault_and_goes_with_it`, `an_interrupted_journal_blocks_the_next_operation_until_undone_or_dismissed` in `app/crates/rocksy-core/tests/moves.rs` |
+| MV-13 | Line endings, BOM and every byte outside the rewritten ranges are preserved | `case_19_bom_and_crlf_stay` and `run` in `app/crates/rocksy-core/tests/moves.rs` |
+| MV-14 | Case-only rename rewrites no note and ends with the new case on disk | `case_16_case_only_rename_rewrites_nothing` in `app/crates/rocksy-core/tests/moves.rs` (case-sensitive ext4 and case-insensitive NTFS runs) |
 
 ## G: rename, cut and paste
 
