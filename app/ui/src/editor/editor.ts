@@ -9,6 +9,7 @@ import { rocksyMarkdown } from "./mdlang";
 import { enterBlock, flashEffect, flashField, livePreview, lpConfig, refreshEffect, type LpHost } from "./livepreview";
 import { listContinuation } from "./syntax";
 import { termHighlight } from "./termhl";
+import type { TextKey } from "../i18n";
 
 export interface EditorHost extends LpHost {
   onUpdate(update: ViewUpdate): void;
@@ -101,6 +102,16 @@ function toggleWrap(mark: string): Command {
   };
 }
 
+/** The editor bindings of Rocksy: the keymap is built from this table, and the shortcut list reads it. */
+export const ROCKSY_EDITOR_KEYS: readonly { key: string; label: TextKey; run: Command; shift?: { label: TextKey; run: Command } }[] = [
+  { key: "Enter", label: "shortcuts.continueList", run: continueMarkup },
+  { key: "Tab", label: "shortcuts.indent", run: tabKey, shift: { label: "shortcuts.outdent", run: indentLess } },
+  { key: "Mod-b", label: "shortcuts.bold", run: toggleWrap("**") },
+  { key: "Mod-i", label: "shortcuts.italic", run: toggleWrap("*") },
+  { key: "ArrowDown", label: "shortcuts.enterBlockDown", run: (v) => enterBlock(v, 1) },
+  { key: "ArrowUp", label: "shortcuts.enterBlockUp", run: (v) => enterBlock(v, -1) },
+];
+
 const previewCompartment = new Compartment();
 const extrasCompartment = new Compartment();
 const lockCompartment = new Compartment();
@@ -147,16 +158,7 @@ function shared(host: EditorHost): Extension {
       EditorState.tabSize.of(4),
       flashField,
       termHighlight(),
-      Prec.high(
-        keymap.of([
-          { key: "Enter", run: continueMarkup },
-          { key: "Tab", run: tabKey, shift: indentLess },
-          { key: "Mod-b", run: toggleWrap("**") },
-          { key: "Mod-i", run: toggleWrap("*") },
-          { key: "ArrowDown", run: (v) => enterBlock(v, 1) },
-          { key: "ArrowUp", run: (v) => enterBlock(v, -1) },
-        ]),
-      ),
+      Prec.high(keymap.of(ROCKSY_EDITOR_KEYS.map(({ key, run, shift }) => ({ key, run, shift: shift?.run })))),
       keymap.of([...defaultKeymap, ...historyKeymap]),
       EditorView.updateListener.of((u) => host.onUpdate(u)),
       EditorView.contentAttributes.of({ spellcheck: "false", autocorrect: "off", autocapitalize: "off" }),

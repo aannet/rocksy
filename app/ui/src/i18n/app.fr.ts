@@ -63,7 +63,7 @@ const fr = {
   "app.autoTitle": "Enregistrement automatique (2 s après la dernière frappe)",
   "app.autoStateOn": "Auto ✓",
   "app.autoStateOff": "Auto ✗",
-  "app.modeTitle": "Basculer Live Preview / source (Ctrl+E)",
+  "app.modeTitle": "Basculer Live Preview / source ({keys})",
   "app.modePreview": "Live Preview",
   "app.modeSource": "Source",
   "app.vaultTitle": "Changer de vault",

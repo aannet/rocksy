@@ -25,6 +25,8 @@ Sous Tauri, l'interface utilise l'API globale (`withGlobalTauri`) : `window.__TA
 | `src/docsync.ts` | Sans DOM, testé : enregistrement (attente de l'enregistrement en cours, nouvelles tentatives après une erreur `io` : 2 s, 5 s, 15 s puis 30 s), rechargement, conflits (`save`, `external`, `deleted`), lecture seule, séquence de fermeture (`close-requested` → `close_ack` → enregistrements attendus → dialogue si besoin → `quit`) |
 | `src/eol.ts` | Fins de ligne et BOM : fichier homogène réécrit tel quel ; fichier mixte conservé ligne par ligne (lignes inchangées en tête et en queue : fin d'origine ; lignes modifiées ou ajoutées : fin majoritaire) |
 | `src/dialog.ts` | Dialogue de l'application (fermeture avec modifications non enregistrées) ; jamais `window.confirm` |
+| `src/shortcuts.ts` | Déclarations des raccourcis de l'application, correspondance clavier, noms de touches traduits |
+| `src/shortcutsview.ts` | Liste des raccourcis (`view.shortcuts`), en lecture seule, chargée à la première ouverture |
 | `src/vaultevents.ts` | Filtre des événements d'index par vault |
 | `src/i18n/` | Langues de l'interface (français, anglais) : un catalogue par fonction et par langue, `index.ts` pour le choix, la recherche, les pluriels et les nombres (voir « Langues ») |
 | `src/editor/mdlang.ts` | Grammaire : `@lezer/markdown` + GFM + frontmatter, wikilinks, embeds, `==surligné==`, tags |
@@ -55,7 +57,9 @@ Règles : `../../docs/specs/i18n.md`. Pour ajouter une chaîne : l'écrire dans 
 
 ## Raccourcis
 
-Ctrl+S enregistrer · Ctrl+Maj+F rechercher dans le vault · Ctrl+O ouvrir une note · Ctrl+P palette · Ctrl+W fermer l'onglet · Ctrl+Tab onglet suivant · Ctrl+E Live Preview / source · Ctrl+\ deux volets · Ctrl+F rechercher · Ctrl+B / Ctrl+I gras / italique · Ctrl+clic sur un tag : panneau des tags.
+Ctrl+S enregistrer · Ctrl+Maj+F rechercher dans le vault · Ctrl+O ouvrir une note · Ctrl+P palette · Ctrl+W fermer l'onglet · Ctrl+Tab onglet suivant · Ctrl+E Live Preview / source · Ctrl+\ deux volets · Ctrl+F rechercher · Ctrl+B / Ctrl+I gras / italique · Ctrl+clic sur un tag : panneau des tags. La liste complète est dans l'application : palette, « Raccourcis clavier ».
+
+Règles : `../../docs/specs/keyboard-shortcuts.md`. Un raccourci d'application se déclare en une ligne dans `APP_SHORTCUTS` (`src/shortcuts.ts`) sous l'identifiant de sa commande ; il est sans effet et non listé tant que la commande n'existe pas. Les modificateurs sont exacts. Raccourcis d'éditeur de Rocksy : `ROCKSY_EDITOR_KEYS` (`src/editor/editor.ts`). Touches d'une liste, d'un champ ou d'un dialogue : ajouter leurs lignes à `FIELD_KEYS` (`src/shortcutsview.ts`), un test compare avec les sources.
 
 ## Tests dans Edge headless
 

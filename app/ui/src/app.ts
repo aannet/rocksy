@@ -30,6 +30,7 @@ import {
 import type { ImageRef, LinkRef } from "./editor/livepreview";
 import { iconSvg } from "./icons";
 import { chooseLanguage, formatNumber, LANGUAGES, markedLang, t, tn } from "./i18n";
+import { BLOCKED_KEYS, declaredKeys, keyNames, matchShortcut, pressed, shortcutText } from "./shortcuts";
 import type { Sidebar, SidebarTab } from "./sidebar";
 import { setTermsEffect, termsField } from "./editor/termhl";
 import type { PickerItem } from "./picker";
@@ -58,7 +59,6 @@ export interface OpenOptions {
 export interface Command {
   id: string;
   title: string;
-  keys?: string;
   run(): void;
 }
 
@@ -295,6 +295,13 @@ function escapeText(s: string): string {
 }
 function escapeAttr(s: string): string {
   return escapeText(s).replace(/"/g, "&quot;");
+}
+
+/** The keys of a shortcut, as the welcome screen shows them. */
+function kbds(id: string): string {
+  return keyNames(declaredKeys(id))
+    .map((k) => `<kbd>${escapeText(k)}</kbd>`)
+    .join("+");
 }
 
 export class App implements EditorHost {
@@ -695,7 +702,7 @@ export class App implements EditorHost {
   welcomeHtml(): string {
     const vault = this.vaultRoot ? "" : `<button data-cmd="vault.add">${escapeText(t("app.welcomeAddVault"))}</button>`;
     const drop = escapeText(t("app.welcomeDrop")).replace("{ext}", "<b>.md</b>");
-    return `<h2>Rocksy</h2><div class="row"><kbd>Ctrl</kbd>+<kbd>O</kbd> ${escapeText(t("app.welcomeOpenNote"))}</div><div class="row"><kbd>Ctrl</kbd>+<kbd>P</kbd> ${escapeText(t("app.welcomePalette"))}</div><div>${drop}</div><div class="row"><button data-cmd="file.open">${escapeText(t("app.welcomeOpenFile"))}</button>${vault}</div>`;
+    return `<h2>Rocksy</h2><div class="row">${kbds("file.quickopen")} ${escapeText(t("app.welcomeOpenNote"))}</div><div class="row">${kbds("palette")} ${escapeText(t("app.welcomePalette"))}</div><div>${drop}</div><div class="row"><button data-cmd="file.open">${escapeText(t("app.welcomeOpenFile"))}</button>${vault}</div>`;
   }
 
   // ------------------------------------------------------------ saving
@@ -1227,7 +1234,7 @@ export class App implements EditorHost {
     if (this.pickerOpen) return;
     this.pickerOpen = true;
     const { openPicker } = await this.picker();
-    const items: PickerItem[] = this.commands.map((c) => ({ ...makeItem(c.title), icon: "command", detail: c.keys, run: c.run }));
+    const items: PickerItem[] = this.commands.map((c) => ({ ...makeItem(c.title), icon: "command", detail: shortcutText(c.id), run: c.run }));
     openPicker({
       placeholder: t("picker.palettePlaceholder"),
       search: (q) => fuzzySearch(q, items, 50),
@@ -1297,27 +1304,29 @@ export class App implements EditorHost {
   // ------------------------------------------------------------ commands & keys
 
   private buildCommands(): void {
-    const c = (id: string, title: string, run: () => void, keys?: string) => this.commands.push({ id, title, run, keys });
-    c("file.quickopen", t("app.cmdQuickOpen"), () => void this.quickOpen(), "Ctrl+O");
+    // Shortcuts are declared apart, in shortcuts.ts.
+    const c = (id: string, title: string, run: () => void) => this.commands.push({ id, title, run });
+    c("file.quickopen", t("app.cmdQuickOpen"), () => void this.quickOpen());
     c("file.open", t("app.cmdFileOpen"), () => void this.openFileDialog());
-    c("file.save", t("app.cmdSave"), () => this.saveActive(), "Ctrl+S");
+    c("file.save", t("app.cmdSave"), () => this.saveActive());
     c("file.autosave", t("app.cmdAutosave"), () => this.toggleAutosave());
-    c("tab.close", t("app.cmdTabClose"), () => this.activeDoc() && void this.closeDoc(this.activeDoc()!), "Ctrl+W");
-    c("tab.next", t("app.cmdTabNext"), () => this.cycleTab(1), "Ctrl+Tab");
-    c("pane.split", t("app.cmdSplit"), () => this.splitRight(), "Ctrl+\\");
+    c("tab.close", t("app.cmdTabClose"), () => this.activeDoc() && void this.closeDoc(this.activeDoc()!));
+    c("tab.next", t("app.cmdTabNext"), () => this.cycleTab(1));
+    c("pane.split", t("app.cmdSplit"), () => this.splitRight());
     c("vault.add", t("app.cmdVaultAdd"), () => void this.addVault());
     c("vault.choose", t("app.cmdVaultChoose"), () => void this.chooseVault());
     c("vault.close", t("app.cmdVaultClose"), () => this.closeVault());
     c("view.sidebar", t("sidebar.cmdToggle"), () => this.toggleSidebar());
     c("view.files", t("sidebar.cmdFiles"), () => void this.showSidebar("files"));
     c("view.tags", t("sidebar.cmdTags"), () => void this.showSidebar("tags"));
-    c("view.search", t("search.cmdShow"), () => void this.showSidebar("search"), t("search.shortcut"));
+    c("view.search", t("search.cmdShow"), () => void this.showSidebar("search"));
     c("view.links", t("links.cmdShow"), () => void this.showSidebar("links"));
     c("links.unresolved", t("links.cmdUnresolved"), () => void this.showUnresolved());
     c("search.clear", t("search.cmdClear"), () => this.setSearchTerms([]));
-    c("view.preview", t("editor.cmdPreview"), () => this.togglePreview(), "Ctrl+E");
-    c("edit.find", t("editor.cmdFind"), () => this.findInNote(), "Ctrl+F");
+    c("view.preview", t("editor.cmdPreview"), () => this.togglePreview());
+    c("edit.find", t("editor.cmdFind"), () => this.findInNote());
     c("view.language", t("app.cmdLanguage"), () => void this.chooseUiLanguage());
+    c("view.shortcuts", t("shortcuts.cmd"), () => void this.showShortcuts());
     document.addEventListener("click", (e) => {
       const id = (e.target as HTMLElement).dataset?.cmd;
       if (id) this.runCommand(id);
@@ -1390,22 +1399,21 @@ export class App implements EditorHost {
       if (this.lat.active && !e.ctrlKey && !e.metaKey && (e.key.length === 1 || e.key === "Enter" || e.key === "Backspace")) this.lat.t0 = performance.now();
       return;
     }
-    const k = e.key.toLowerCase();
-    let cmd: string | null = null;
-    if (k === "f" && e.shiftKey) cmd = "view.search";
-    else if (k === "s") cmd = "file.save";
-    else if (k === "o") cmd = "file.quickopen";
-    else if (k === "p") cmd = "__palette";
-    else if (k === "w") cmd = "tab.close";
-    else if (k === "e") cmd = "view.preview";
-    else if (k === "\\") cmd = "pane.split";
-    else if (e.key === "Tab") cmd = e.shiftKey ? "__prev" : "tab.next";
-    if (!cmd) return;
+    const hit = matchShortcut(e, (id) => this.commands.some((c) => c.id === id));
+    if (!hit) {
+      if (BLOCKED_KEYS.some((k) => pressed(e, k))) e.preventDefault();
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
-    if (cmd === "__palette") void this.palette();
-    else if (cmd === "__prev") this.cycleTab(-1);
-    else this.runCommand(cmd);
+    if (hit.id === "palette") void this.palette();
+    else if (hit.id === "tab.previous") this.cycleTab(-1);
+    else this.runCommand(hit.id);
+  }
+
+  private async showShortcuts(): Promise<void> {
+    const m = await import("./shortcutsview");
+    m.openShortcuts(this.commands, () => this.focused.focusEditor());
   }
 
   // ------------------------------------------------------------ ribbon & status bar
@@ -1424,11 +1432,11 @@ export class App implements EditorHost {
     rb.setAttribute("aria-label", t("app.ribbonLabel"));
     btn("rb-sidebar", "sidebar", t("sidebar.ribbonToggle"), () => this.toggleSidebar());
     btn("rb-files", "files", t("sidebar.files"), () => void this.showSidebar("files"));
-    btn("rb-search", "search", t("search.ribbon", { keys: t("search.shortcut") }), () => void this.showSidebar("search"));
+    btn("rb-search", "search", t("search.ribbon", { keys: shortcutText("view.search") }), () => void this.showSidebar("search"));
     btn("rb-tags", "tag", t("sidebar.tags"), () => void this.showSidebar("tags"));
     btn("rb-links", "link", t("links.title"), () => void this.showSidebar("links"));
-    btn("rb-open", "quick", t("picker.ribbonQuickOpen"), () => void this.quickOpen());
-    btn("rb-palette", "command", t("picker.ribbonPalette"), () => void this.palette());
+    btn("rb-open", "quick", t("picker.ribbonQuickOpen", { keys: shortcutText("file.quickopen") }), () => void this.quickOpen());
+    btn("rb-palette", "command", t("picker.ribbonPalette", { keys: shortcutText("palette") }), () => void this.palette());
     const sp = document.createElement("div");
     sp.className = "spacer";
     rb.appendChild(sp);
@@ -1447,7 +1455,7 @@ export class App implements EditorHost {
     s.auto.className = "st-auto";
     s.auto.title = t("app.autoTitle");
     s.auto.addEventListener("click", () => this.toggleAutosave());
-    s.mode.title = t("app.modeTitle");
+    s.mode.title = t("app.modeTitle", { keys: shortcutText("view.preview") });
     s.mode.addEventListener("click", () => this.togglePreview());
     s.vault.title = t("app.vaultTitle");
     s.vault.addEventListener("click", () => void this.chooseVault());

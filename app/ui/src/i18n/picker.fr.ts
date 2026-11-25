@@ -1,8 +1,8 @@
 import type { Entry } from "./types";
 
 const fr = {
-  "picker.ribbonQuickOpen": "Ouvrir une note (Ctrl+O)",
-  "picker.ribbonPalette": "Palette de commandes (Ctrl+P)",
+  "picker.ribbonQuickOpen": "Ouvrir une note ({keys})",
+  "picker.ribbonPalette": "Palette de commandes ({keys})",
   "picker.quickPlaceholder": "Ouvrir une note…",
   "picker.quickPlaceholderNoVault": "Aucun vault ouvert : onglets ouverts, ou Entrée pour choisir un fichier",
   "picker.quickEmpty": "Aucun fichier ne correspond",

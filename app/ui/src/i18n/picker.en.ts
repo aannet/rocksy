@@ -2,8 +2,8 @@ import type { Translation } from "./types";
 import type fr from "./picker.fr";
 
 const en: Translation<typeof fr> = {
-  "picker.ribbonQuickOpen": "Open a note (Ctrl+O)",
-  "picker.ribbonPalette": "Command palette (Ctrl+P)",
+  "picker.ribbonQuickOpen": "Open a note ({keys})",
+  "picker.ribbonPalette": "Command palette ({keys})",
   "picker.quickPlaceholder": "Open a note…",
   "picker.quickPlaceholderNoVault": "No vault open: open tabs, or Enter to choose a file",
   "picker.quickEmpty": "No matching file",

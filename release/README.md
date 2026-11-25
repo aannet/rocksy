@@ -61,6 +61,7 @@ Commands and labels are given in English, followed by the French label in parent
 | Remove a vault | Vault picker ("Switch vault…", "Changer de vault…") > "Remove this vault from the list" ("Retirer ce vault de la liste"): the vault disappears from the list and its indexes are deleted; no file of the vault is touched |
 | Go to a note | Ctrl+O |
 | Commands | Ctrl+P |
+| Keyboard shortcuts | Ctrl+P > "Keyboard shortcuts" ("Raccourcis clavier"): read-only list of the shortcuts of the application, of the main ones of the editor and of those of lists, fields and dialogs |
 | Save | Ctrl+S, and autosave 2 s after the last keystroke (can be turned off in the status bar) |
 | Search the vault | Ctrl+Shift+F or the magnifier: search as you type, case and accents ignored, words combined with AND. `"exact phrase"`, `-word` to exclude, `path:text`, `tag:a/b` |
 | Links of a note | "Links of the note" ("Liens de la note") tab of the side panel: incoming links (backlinks) and outgoing links of the active note; Ctrl+P > "Unresolved links" ("Liens non résolus") |
@@ -71,6 +72,8 @@ Commands and labels are given in English, followed by the French label in parent
 ## What's new in 0.3.0 (not released)
 
 - **English interface**, next to the French one, chosen from the command palette (see "Interface language").
+- **List of keyboard shortcuts**, from the command palette.
+- **Shortcuts need their exact keys.** An extra modifier no longer triggers a shortcut: Ctrl+Shift+E no longer toggles Live Preview, Ctrl+Shift+S, Ctrl+Shift+O, Ctrl+Shift+W and Ctrl+Shift+P no longer run the command of the shorter combination.
 - **After an upgrade from 0.2.1 the system language decides**, even with an existing session: on a system that is not in French, the interface switches to English until you choose French.
 
 ## What's new in 0.2.1

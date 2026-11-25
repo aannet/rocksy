@@ -40,6 +40,7 @@ From the "remaining defects" section of `runs/2026-11-23_2240_integration-audits
 - Going back to a 0.2.0 exe after running 0.2.1 forces a full reindex (0.2.0 looks for its indexes in `%APPDATA%`).
 - Images of a note outside a vault load only from its folder or below; images of a vault on a network share are not shown.
 - The exe grew from 11.6 to 14.1 MB between 0.2.0 and 0.2.1.
+- Shortcut list and exact modifiers (`docs/specs/keyboard-shortcuts.md`): runs used key events injected over CDP, never a physical keyboard. Not verified: AZERTY and other layouts (`Ctrl+\` needs AltGr on a French AZERTY layout and AltGr combinations are ignored, as in 0.2.1, so it is probably unreachable there); what WebView2 itself does with the combinations no longer consumed (`Ctrl+Shift+S`, `Ctrl+Shift+O`, `Ctrl+Shift+W`, `Ctrl+Shift+E`); whether `Ctrl+Shift+P` would open a print dialog without the cancellation Rocksy applies; most listed editor keys were checked against the installed keymaps by tests, not pressed.
 
 ## 3. Open audit findings (not treated in 0.2.1)
 

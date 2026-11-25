@@ -375,6 +375,24 @@ input { font: inherit; color: inherit; }
 .cv-badge { position: absolute; left: 12px; top: 10px; background: rgba(22, 27, 40, 0.9); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; color: var(--text-muted); font-size: 11.5px; }
 .cv-edge-label { font-size: 12px; fill: var(--text-muted); paint-order: stroke; stroke: #171c29; stroke-width: 5px; }
 
+/* ---- list of keyboard shortcuts */
+.shortcuts-backdrop { position: fixed; inset: 0; background: rgba(8, 11, 18, 0.55); display: flex; justify-content: center; align-items: center; z-index: 150; }
+.shortcuts { width: min(640px, 92vw); max-height: 82vh; display: flex; flex-direction: column; background: #1f2738; border: 1px solid #36425c; border-radius: 10px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6); color: var(--text); }
+.sc-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 10px 18px; border-bottom: 1px solid var(--border); }
+.sc-head h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.sc-close { display: inline-flex; padding: 5px; border-radius: 5px; color: var(--text-muted); }
+.sc-close:hover { background: var(--bg-hover); color: var(--text); }
+.sc-close:focus-visible, .sc-body:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sc-body { overflow: auto; padding: 4px 18px 16px; }
+.sc-body h3 { margin: 14px 0 4px; font-size: 14px; font-weight: 600; }
+.sc-body h4 { margin: 10px 0 2px; font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.sc-body dl { margin: 0; }
+.sc-row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 4px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.sc-row dt { color: var(--text-muted); }
+.sc-row dd { margin: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; }
+.sc-combo { white-space: nowrap; color: var(--faint); }
+.sc-combo kbd { font-family: var(--font-ui); font-size: 11px; background: var(--bg-alt); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px; color: var(--text); }
+
 #test-result { display: none; }
 
 /* Application dialog (closing with unsaved changes) */

@@ -3,7 +3,6 @@ import type { Entry } from "./types";
 const fr = {
   "search.cmdShow": "Rechercher dans le vault",
   "search.cmdClear": "Effacer le surlignage de recherche",
-  "search.shortcut": "Ctrl+Maj+F",
   "search.ribbon": "Rechercher dans le vault ({keys})",
   "search.placeholder": "Rechercher dans le vault…",
   "search.syntax": "Syntaxe : mots (tous requis), \"expression exacte\", -mot, path:dossier, tag:projet/alpha",

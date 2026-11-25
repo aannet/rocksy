@@ -4,7 +4,6 @@ import type fr from "./search.fr";
 const en: Translation<typeof fr> = {
   "search.cmdShow": "Search the vault",
   "search.cmdClear": "Clear search highlighting",
-  "search.shortcut": "Ctrl+Shift+F",
   "search.ribbon": "Search the vault ({keys})",
   "search.placeholder": "Search the vault…",
   "search.syntax": "Syntax: words (all required), \"exact phrase\", -word, path:folder, tag:project/alpha",

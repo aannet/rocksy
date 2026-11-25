@@ -1,0 +1,884 @@
+{
+ "app": {
+  "dataDir": "{IT}\\data-k",
+  "args": []
+ },
+ "before": [
+  {
+   "py": "rmtree",
+   "path": "{IT}\\v-k"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\v-k\\Alpha.md",
+   "text": "# Alpha\n\nfirst line\nsecond line\n\nA [[Beta]] link.\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\v-k\\Beta.md",
+   "text": "# Beta\n\nplan\n"
+  }
+ ],
+ "steps": [
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 30000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "JSON.stringify({welcome:document.querySelector('.empty')?.innerText, ribbon:[...document.querySelectorAll('#ribbon button')].map(b=>b.title), modeTitle:[...document.querySelectorAll('#statusbar button')].map(b=>b.title)})",
+   "save": "fr_texts"
+  },
+  {
+   "shot": "k-fr-welcome.png"
+  },
+  {
+   "eval": "(async()=>{await T.addVault(T.it('v-k'));await T.open(T.it('v-k','Beta.md'));await T.open(T.it('v-k','Alpha.md'));return rocksy.tree.entries.length})()",
+   "save": "entries"
+  },
+  {
+   "wait": "rocksy.indexInfo && rocksy.indexInfo.searchReady",
+   "timeout": 10000
+  },
+  {
+   "eval": "(()=>{window.addEventListener('keydown',e=>{if(!['Control','Shift'].includes(e.key))window.__last={key:e.key,prevented:e.defaultPrevented}});rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "sleep": 2500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\v-k",
+   "save": "h0"
+  },
+  {
+   "eval": "performance.getEntriesByType('resource').map(e=>e.name.split('/').pop()).filter(n=>/shortcutsview/.test(n))",
+   "save": "viewChunkBeforeOpen"
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.picker input')",
+   "timeout": 10000
+  },
+  {
+   "eval": "[...document.querySelectorAll('.picker-item')].map(e=>e.querySelector('.pi-main').textContent+' | '+e.querySelector('.pi-detail').textContent)",
+   "save": "fr_palette"
+  },
+  {
+   "shot": "k-fr-palette.png"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.picker input')",
+   "timeout": 10000
+  },
+  {
+   "type": "raccourcis"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "document.querySelector('.shortcuts')",
+   "timeout": 10000
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "performance.getEntriesByType('resource').map(e=>e.name.split('/').pop()).filter(n=>/shortcutsview/.test(n))",
+   "save": "viewChunkAfterOpen"
+  },
+  {
+   "eval": "document.querySelector('.shortcuts').innerText",
+   "save": "fr_list"
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "open_state"
+  },
+  {
+   "shot": "k-fr-list-top.png"
+  },
+  {
+   "eval": "(()=>{const b=document.querySelector('.sc-body');return JSON.stringify({scrollHeight:b.scrollHeight,client:b.clientHeight})})()",
+   "save": "scroll"
+  },
+  {
+   "key": "PageDown"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "document.querySelector('.sc-body').scrollTop",
+   "save": "scrollTopAfterPageDown"
+  },
+  {
+   "shot": "k-fr-list-middle.png"
+  },
+  {
+   "eval": "(()=>{const b=document.querySelector('.sc-body');b.scrollTop=b.scrollHeight;return b.scrollTop})()"
+  },
+  {
+   "shot": "k-fr-list-bottom.png"
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "while_open_p_ctrl"
+  },
+  {
+   "key": "o",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "while_open_o_ctrl"
+  },
+  {
+   "key": "e",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "while_open_e_ctrl"
+  },
+  {
+   "key": "w",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "while_open_w_ctrl"
+  },
+  {
+   "key": "Tab",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "while_open_Tab_ctrl"
+  },
+  {
+   "key": "\\",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "while_open_backslash_ctrl"
+  },
+  {
+   "key": "f",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "while_open_f_ctrl"
+  },
+  {
+   "key": "F",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "while_open_f_ctrl+shift"
+  },
+  {
+   "key": "P",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "while_open_p_ctrl+shift"
+  },
+  {
+   "key": "b",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "while_open_b_ctrl"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "while_open_Enter_none"
+  },
+  {
+   "type": "zzz"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "while_open_typed"
+  },
+  {
+   "key": "Tab"
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "tab1"
+  },
+  {
+   "key": "Tab"
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "tab2"
+  },
+  {
+   "eval": "(()=>{rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "type": "q"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "focus_pulled_back"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "after_escape"
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.picker input')",
+   "timeout": 10000
+  },
+  {
+   "type": "raccourcis"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "document.querySelector('.shortcuts')",
+   "timeout": 10000
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "click": ".sc-close"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "after_close_button"
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.picker input')",
+   "timeout": 10000
+  },
+  {
+   "type": "raccourcis"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "document.querySelector('.shortcuts')",
+   "timeout": 10000
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "click": [
+    20,
+    20
+   ]
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "after_click_beside"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "after_escape2"
+  },
+  {
+   "sleep": 2500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\v-k",
+   "save": "h1"
+  },
+  {
+   "py": "diff",
+   "a": "h0",
+   "b": "h1",
+   "report": "vaultDiffAroundList"
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "m0"
+  },
+  {
+   "eval": "(()=>{window.__last=null;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "E",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 350
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlShiftE"
+  },
+  {
+   "eval": "(()=>{window.__last=null;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "W",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 350
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlShiftW"
+  },
+  {
+   "eval": "(()=>{window.__last=null;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "S",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 350
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlShiftS"
+  },
+  {
+   "eval": "(()=>{window.__last=null;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "O",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 350
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlShiftO"
+  },
+  {
+   "eval": "(()=>{window.__last=null;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "P",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 350
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlShiftP"
+  },
+  {
+   "eval": "(()=>{window.__last=null;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "H",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 350
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlShiftH"
+  },
+  {
+   "eval": "(()=>{window.__last=null;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "B",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 350
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlShiftB"
+  },
+  {
+   "eval": "(()=>{window.__last=null;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "\\",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 350
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlShiftBackslash"
+  },
+  {
+   "eval": "(()=>{window.__last=null;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "e",
+   "mods": "ctrl+alt"
+  },
+  {
+   "sleep": 350
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlAltE"
+  },
+  {
+   "eval": "(()=>{window.__last=null;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "e",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 350
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlE"
+  },
+  {
+   "eval": "(()=>{window.__last=null;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "e",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 350
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlE_again"
+  },
+  {
+   "eval": "(()=>{window.__last=null;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "Tab",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 350
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlTab"
+  },
+  {
+   "eval": "(()=>{window.__last=null;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "Tab",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 350
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlShiftTab"
+  },
+  {
+   "eval": "(()=>{window.__last=null;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "e",
+   "mods": "meta"
+  },
+  {
+   "sleep": 350
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "metaE"
+  },
+  {
+   "eval": "(()=>{window.__last=null;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "e",
+   "mods": "meta"
+  },
+  {
+   "sleep": 350
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "metaE_again"
+  },
+  {
+   "eval": "(()=>{rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "o",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlO"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "key": "f",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.cm-search')",
+   "timeout": 10000
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlF"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "key": "\\",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlBackslash"
+  },
+  {
+   "key": "w",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlW"
+  },
+  {
+   "key": "F",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "ctrlShiftF"
+  },
+  {
+   "eval": "(()=>{const v=rocksy.focused.view;v.focus();v.dispatch({selection:{anchor:0}});return v.state.doc.toString()})()",
+   "save": "ed0"
+  },
+  {
+   "key": "ArrowDown",
+   "mods": "alt"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "rocksy.focused.view.state.doc.toString()",
+   "save": "ed_moveLineDown"
+  },
+  {
+   "key": "z",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "rocksy.focused.view.state.doc.toString()",
+   "save": "ed_undo"
+  },
+  {
+   "key": "y",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "rocksy.focused.view.state.doc.toString()",
+   "save": "ed_redo"
+  },
+  {
+   "key": "z",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "key": "K",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "rocksy.focused.view.state.doc.toString()",
+   "save": "ed_deleteLine"
+  },
+  {
+   "key": "z",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "rocksy.focused.view.state.doc.toString()",
+   "save": "ed_final"
+  },
+  {
+   "sleep": 2800
+  },
+  {
+   "eval": "(()=>{localStorage.setItem('rocksy.lang','en');return 1})()"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "py": "close",
+   "save": "closed"
+  },
+  {
+   "restart": {
+    "args": []
+   }
+  },
+  {
+   "wait": "window.rocksyReady && window.rocksy.tree",
+   "timeout": 30000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "JSON.stringify({lang:document.documentElement.lang, ribbon:[...document.querySelectorAll('#ribbon button')].map(b=>b.title), modeTitle:[...document.querySelectorAll('#statusbar button')].map(b=>b.title)})",
+   "save": "en_texts"
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.picker input')",
+   "timeout": 10000
+  },
+  {
+   "eval": "[...document.querySelectorAll('.picker-item')].map(e=>e.querySelector('.pi-main').textContent+' | '+e.querySelector('.pi-detail').textContent)",
+   "save": "en_palette"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.picker input')",
+   "timeout": 10000
+  },
+  {
+   "type": "keyboard"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "document.querySelector('.shortcuts')",
+   "timeout": 10000
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "document.querySelector('.shortcuts').innerText",
+   "save": "en_list"
+  },
+  {
+   "shot": "k-en-list.png"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "JSON.stringify({view:!!document.querySelector('.shortcuts'), picker:!!document.querySelector('.picker'), findPanel:!!document.querySelector('.cm-search'), mode:[...document.querySelectorAll('#statusbar button')].map(b=>b.textContent), tabs:rocksy.docs().map(d=>d.name), active:rocksy.activeDoc()?.name, panes:rocksy.panes.length, dirty:rocksy.docs().map(d=>d.dirty), search:!document.querySelector('.search-panel')?.hidden && !!document.querySelector('.search-panel'), focus:document.activeElement?.className||document.activeElement?.tagName, last:window.__last||null})",
+   "save": "en_after_escape"
+  },
+  {
+   "size": [
+    700,
+    520
+   ]
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.picker input')",
+   "timeout": 10000
+  },
+  {
+   "type": "keyboard"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "document.querySelector('.shortcuts')",
+   "timeout": 10000
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "shot": "k-en-list-small.png"
+  },
+  {
+   "key": "Escape"
+  }
+ ]
+}
