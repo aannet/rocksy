@@ -38,6 +38,11 @@ export interface SyncDoc {
    * `scheduleAutosave` do nothing, external changes wait for `resume`.
    */
   suspended?: boolean;
+  /**
+   * Its tab was closed (`DocSync.close`): nothing is written, scheduled or reloaded for it any more. A save already in
+   * flight finishes with the text it captured; nothing follows it (docs/specs/saving.md, SV-19).
+   */
+  closed?: boolean;
 }
 
 export interface SyncHost<D extends SyncDoc> {
@@ -122,9 +127,18 @@ export class DocSync<D extends SyncDoc> {
     doc.timer = 0;
   }
 
+  /**
+   * The tab of the document is closed: its timer is cancelled and it is never saved, rescheduled or reloaded again
+   * (a late retry, the end of a file operation, an external change). A save in flight finishes (SV-19).
+   */
+  close(doc: D): void {
+    doc.closed = true;
+    this.cancelTimer(doc);
+  }
+
   /** Called after each edit. With autosave off, a pending retry of a failed save is left alone. */
   scheduleAutosave(doc: D): void {
-    if (doc.readOnly || doc.conflict || doc.suspended || !this.host.autosave()) return;
+    if (doc.closed || doc.readOnly || doc.conflict || doc.suspended || !this.host.autosave()) return;
     this.timers.clear(doc.timer);
     doc.timer = this.timers.set(() => void this.save(doc), AUTOSAVE_MS);
   }
@@ -141,7 +155,7 @@ export class DocSync<D extends SyncDoc> {
    */
   save(doc: D, force = false): Promise<void> {
     if (doc.saving) return doc.saving.then(() => this.save(doc, force));
-    if (!doc.loaded || doc.kind !== "md" || doc.readOnly || doc.suspended) return Promise.resolve();
+    if (doc.closed || !doc.loaded || doc.kind !== "md" || doc.readOnly || doc.suspended) return Promise.resolve();
     if (!force && (!doc.dirty || doc.conflict)) return Promise.resolve();
     const snapshot = this.host.textOf(doc);
     if (!snapshot) return Promise.resolve();
@@ -190,6 +204,11 @@ export class DocSync<D extends SyncDoc> {
         // Transient failure (file locked by the sync client or an antivirus, disk full): try again, less and less often.
         doc.retries++;
         this.timers.clear(doc.timer);
+        if (doc.closed) {
+          doc.timer = 0;
+          this.host.refresh(doc);
+          return;
+        }
         doc.timer = this.timers.set(() => void this.save(doc, force), retryDelay(doc.retries));
       }
     }
@@ -210,9 +229,11 @@ export class DocSync<D extends SyncDoc> {
    */
   async reload(doc: D): Promise<boolean> {
     await this.settle(doc);
+    if (doc.closed) return false;
     const before = this.host.textOf(doc);
     try {
       const fc = await this.host.backend.readFile(doc.path);
+      if (doc.closed) return false;
       if (this.host.textOf(doc) !== before) {
         doc.conflict = "external";
         this.cancelTimer(doc);
@@ -281,6 +302,10 @@ export class DocSync<D extends SyncDoc> {
   resume(doc: D): void {
     if (!doc.suspended) return;
     doc.suspended = false;
+    if (doc.closed) {
+      doc.pendingExternal = null;
+      return;
+    }
     const ext = doc.pendingExternal;
     doc.pendingExternal = null;
     if (ext && (ext.deleted || ext.mtimeMs !== doc.mtimeMs)) this.onFileChanged(doc, ext.mtimeMs, ext.deleted);
@@ -289,7 +314,7 @@ export class DocSync<D extends SyncDoc> {
 
   /** `file-changed`: an open file changed on disk, or disappeared (`deleted`). */
   onFileChanged(doc: D, mtimeMs: number, deleted = false): void {
-    if (!doc.loaded) return;
+    if (!doc.loaded || doc.closed) return;
     if (doc.saving || doc.suspended) {
       doc.pendingExternal = { mtimeMs, deleted };
       return;
