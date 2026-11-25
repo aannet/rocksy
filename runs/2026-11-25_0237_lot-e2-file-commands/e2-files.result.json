@@ -1,0 +1,292 @@
+{
+ "scenario": "e2-files",
+ "saved": {
+  "junction": true,
+  "attachMs": 986,
+  "treeEntries": 1049,
+  "E1_refusals": {
+   "total": 168,
+   "unexpected": 0,
+   "failures": [],
+   "codes": {
+    "protected": 117,
+    "invalid_target": 3,
+    "invalid_name": 40,
+    "exists": 3,
+    "kind: Command plugin:opener|reveal_item_in_dir not allowed b": 1,
+    "kind: Command plugin:opener|open_path not allowed by ACL": 1,
+    "kind: Command plugin:clipboard-manager|write_text not allowe": 1,
+    "kind: Command plugin:fs|mkdir not allowed by ACL": 1,
+    "kind: Command plugin:fs|write_text_file not allowed by ACL": 1
+   },
+   "plugins": [
+    [
+     "plugin command",
+     "plugin:opener|reveal_item_in_dir",
+     "kind: Command plugin:opener|reveal_item_in_dir not allowed by ACL",
+     ""
+    ],
+    [
+     "plugin command",
+     "plugin:opener|open_path",
+     "kind: Command plugin:opener|open_path not allowed by ACL",
+     ""
+    ],
+    [
+     "plugin command",
+     "plugin:clipboard-manager|write_text",
+     "kind: Command plugin:clipboard-manager|write_text not allowed by ACL",
+     ""
+    ],
+    [
+     "plugin command",
+     "plugin:fs|mkdir",
+     "kind: Command plugin:fs|mkdir not allowed by ACL",
+     ""
+    ],
+    [
+     "plugin command",
+     "plugin:fs|write_text_file",
+     "kind: Command plugin:fs|write_text_file not allowed by ACL",
+     ""
+    ]
+   ],
+   "inTreeJunction": false
+  },
+  "E1_vaultDiff_afterRefusals": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 5032
+  },
+  "E1_outsideDiff_afterRefusals": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 1
+  },
+  "E2_creations": {
+   "Essai E2": {
+    "path": "<test area>\\wt-lot-e2\\it\\ev\\Essai E2",
+    "keys": [
+     "path"
+    ],
+    "answerMs": 4,
+    "inTreeAfterAnswerMs": 16
+   },
+   "Essai E2/Réunion é 🌿.md": {
+    "path": "<test area>\\wt-lot-e2\\it\\ev\\Essai E2\\Réunion é 🌿.md",
+    "keys": [
+     "path"
+    ],
+    "answerMs": 4,
+    "inTreeAfterAnswerMs": 1007
+   },
+   "Essai à la racine.md.md": {
+    "path": "<test area>\\wt-lot-e2\\it\\ev\\Essai à la racine.md.md",
+    "keys": [
+     "path"
+    ],
+    "answerMs": 5,
+    "inTreeAfterAnswerMs": 998
+   },
+   "00_INBOX/Sous-dossier": {
+    "path": "<test area>\\wt-lot-e2\\it\\ev\\00_INBOX\\Sous-dossier",
+    "keys": [
+     "path"
+    ],
+    "answerMs": 6,
+    "inTreeAfterAnswerMs": 996
+   },
+   "00_INBOX/Sous-dossier/draft~2.md": {
+    "path": "<test area>\\wt-lot-e2\\it\\ev\\00_INBOX\\Sous-dossier\\draft~2.md",
+    "keys": [
+     "path"
+    ],
+    "answerMs": 4,
+    "inTreeAfterAnswerMs": 1004
+   },
+   "indexed": {
+    "before": 0,
+    "after": 2,
+    "waitedMs": 0
+   },
+   "again": [
+    "exists",
+    "exists",
+    "exists"
+   ],
+   "newNote": {
+    "text": "",
+    "size": 0,
+    "readOnly": false
+   },
+   "treeEvents": [
+    {
+     "fromSnapshot": false,
+     "n": 1050
+    },
+    {
+     "fromSnapshot": false,
+     "n": 1051
+    },
+    {
+     "fromSnapshot": false,
+     "n": 1052
+    },
+    {
+     "fromSnapshot": false,
+     "n": 1053
+    },
+    {
+     "fromSnapshot": false,
+     "n": 1054
+    }
+   ],
+   "indexReadyEvents": [
+    {
+     "files": 489,
+     "reread": 1
+    },
+    {
+     "files": 490,
+     "reread": 1
+    }
+   ]
+  },
+  "E2_vaultDiff_afterCreations": {
+   "added": [
+    "00_INBOX\\Sous-dossier\\",
+    "00_INBOX\\Sous-dossier\\draft~2.md",
+    "Essai E2\\",
+    "Essai E2\\Réunion é 🌿.md",
+    "Essai à la racine.md.md"
+   ],
+   "removed": [],
+   "changed": [],
+   "files": 5037
+  },
+  "E3_vaultDiff_afterOneSave": {
+   "added": [],
+   "removed": [],
+   "changed": [
+    "Essai E2\\Réunion é 🌿.md"
+   ],
+   "files": 5037
+  },
+  "E4_pairsAndFreshFolder": {
+   "pairs": {
+    "busy+ok": 20
+   },
+   "inPaires": 20,
+   "noteInFolderNotYetListed": "protected",
+   "noteInFolderOnceListed": "ok"
+  },
+  "E5_close": {
+   "closeRequested": true,
+   "exited": true,
+   "exitMs": 29
+  },
+  "E4_vaultDiff_afterPairsAndClose": {
+   "added": [
+    "Aussitot\\",
+    "Aussitot\\apres.md",
+    "Paires\\",
+    "Paires\\a0.md",
+    "Paires\\a1.md",
+    "Paires\\a10.md",
+    "Paires\\a11.md",
+    "Paires\\a12.md",
+    "Paires\\a13.md",
+    "Paires\\a14.md",
+    "Paires\\a15.md",
+    "Paires\\a16.md",
+    "Paires\\a17.md",
+    "Paires\\a18.md",
+    "Paires\\a19.md",
+    "Paires\\a2.md",
+    "Paires\\a3.md",
+    "Paires\\a4.md",
+    "Paires\\a5.md",
+    "Paires\\a6.md",
+    "Paires\\a7.md",
+    "Paires\\a8.md",
+    "Paires\\a9.md"
+   ],
+   "removed": [],
+   "changed": [],
+   "files": 5060
+  },
+  "E6_createRightAfterRestart": {
+   "answers": [
+    "ok"
+   ],
+   "ms": 865,
+   "inTree": 860
+  },
+  "cspViolations": "[]",
+  "E7_close": {
+   "closeRequested": true,
+   "exited": true,
+   "exitMs": 35
+  },
+  "E6_vaultDiff_afterRestart": {
+   "added": [
+    "Apres redemarrage.md"
+   ],
+   "removed": [],
+   "changed": [],
+   "files": 5061
+  },
+  "E8_vaultDiff_whole": {
+   "added": [
+    "00_INBOX\\Sous-dossier\\",
+    "00_INBOX\\Sous-dossier\\draft~2.md",
+    "Apres redemarrage.md",
+    "Aussitot\\",
+    "Aussitot\\apres.md",
+    "Essai E2\\",
+    "Essai E2\\Réunion é 🌿.md",
+    "Essai à la racine.md.md",
+    "Paires\\",
+    "Paires\\a0.md",
+    "Paires\\a1.md",
+    "Paires\\a10.md",
+    "Paires\\a11.md",
+    "Paires\\a12.md",
+    "Paires\\a13.md",
+    "Paires\\a14.md",
+    "Paires\\a15.md",
+    "Paires\\a16.md",
+    "Paires\\a17.md",
+    "Paires\\a18.md",
+    "Paires\\a19.md",
+    "Paires\\a2.md",
+    "Paires\\a3.md",
+    "Paires\\a4.md",
+    "Paires\\a5.md",
+    "Paires\\a6.md",
+    "Paires\\a7.md",
+    "Paires\\a8.md",
+    "Paires\\a9.md"
+   ],
+   "removed": [],
+   "changed": [],
+   "files": 5061
+  },
+  "E8_outsideDiff_whole": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 1
+  }
+ },
+ "errors": [],
+ "exe": "<test area>\\wt-lot-e2\\bin\\rocksy.exe",
+ "pids": [
+  33828,
+  38956
+ ],
+ "csp": null,
+ "ourPidsStillAlive": []
+}

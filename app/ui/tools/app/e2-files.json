@@ -1,0 +1,243 @@
+{
+ "app": {
+  "dataDir": "{IT}\\data-e2-files",
+  "args": []
+ },
+ "before": [
+  {
+   "py": "rmtree",
+   "path": "{IT}\\ev"
+  },
+  {
+   "py": "rmtree",
+   "path": "{IT}\\ev-outside"
+  },
+  {
+   "py": "copytree",
+   "src": "{VAULTS}\\x1",
+   "dst": "{IT}\\ev"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ev\\.obsidian\\app.json",
+   "text": "{}"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ev-outside\\priv.md",
+   "text": "# hors vault\n"
+  },
+  {
+   "py": "junction",
+   "path": "{IT}\\ev\\00_INBOX\\lien-externe",
+   "target": "{IT}\\ev-outside",
+   "save": "junction"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\ev",
+   "save": "v0",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\ev-outside",
+   "save": "o0",
+   "folders": true,
+   "mtimes": true
+  }
+ ],
+ "steps": [
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 20000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "T.addVault(T.it('ev'))",
+   "save": "treeEntries"
+  },
+  {
+   "wait": "rocksy.indexEvents.some(e=>!e.fromCache&&e.searchReady)",
+   "timeout": 60000
+  },
+  {
+   "eval": "(async()=>{\nconst V=T.it('ev'),O=T.it('ev-outside'),j=(...p)=>p.join('\\\\');\nconst out=[];let bad=0;\nconst tryIt=async(want,label,cmd,args)=>{let got;try{await T.inv(cmd,args);got='ok'}catch(e){got=e.code||('kind:'+(e.kind||'')+' '+String(e.message||e).slice(0,120))}const pass=want==='refused'?got!=='ok':got===want;if(!pass)bad++;out.push([label,cmd,got,pass?'':'EXPECTED '+want])};\nconst places={\n 'dot .obsidian':j(V,'.obsidian'),'dot .OBSIDIAN':j(V,'.OBSIDIAN'),'below .obsidian':j(V,'.obsidian','plugins'),\n 'outside folder':O,'dotdot':j(V,'..','ev-outside'),'dotdot inside':j(V,'00_INBOX','..'),\n 'junction':j(V,'00_INBOX','lien-externe'),'file behind junction':j(V,'00_INBOX','lien-externe','priv.md'),\n 'test folder':T.it(),'windows':'C:\\\\Windows','sibling prefix':V+'2','relative':'00_INBOX','empty':'',\n 'verbatim':'\\\\\\\\?\\\\'+V,'network':'\\\\\\\\serveur-inexistant-rocksy\\\\partage','device':'\\\\\\\\.\\\\C:',\n 'absent':j(V,'Absent'),'wrong case':j(V,'00_inbox'),'trailing sep':V+'\\\\','trailing dot':j(V,'00_INBOX.'),\n 'trailing space':j(V,'00_INBOX '),'stream':j(V,'00_INBOX:x'),'short name':j(V,'00_INB~1')};\nfor(const [label,p] of Object.entries(places)){\n await tryIt('protected',label,'create_note',{parent:p,name:'intrus'});\n await tryIt('protected',label,'create_folder',{parent:p,name:'intrus'});\n await tryIt('protected',label,'reveal_path',{path:p});\n await tryIt('protected',label,'copy_path',{path:p,relative:false});\n await tryIt('protected',label,'copy_path',{path:p,relative:true});}\nawait tryIt('protected','dot file','reveal_path',{path:j(V,'.obsidian','app.json')});\nawait tryIt('protected','dot file','copy_path',{path:j(V,'.obsidian','app.json'),relative:true});\nawait tryIt('invalid_target','root has no relative path','copy_path',{path:V,relative:true});\nconst file=rocksy.tree.entries.find(e=>!e.isDir&&/\\.md$/i.test(e.path));\nawait tryIt('invalid_target','parent is a file','create_note',{parent:j(V,...file.path.split('/')),name:'x'});\nawait tryIt('invalid_target','parent is a file','create_folder',{parent:j(V,...file.path.split('/')),name:'x'});\nfor(const n of ['','.obsidian','.cache','..','a/b','a\\\\b','..\\\\x','a:b','x:$DATA','a#b','a[b','CON','nul.x','COM1',' x','x ','x.','a\\u0001b','a'.repeat(256),'a'.repeat(240)]){\n await tryIt('invalid_name','name '+JSON.stringify(n.slice(0,16)),'create_note',{parent:j(V,'00_INBOX'),name:n});\n await tryIt('invalid_name','name '+JSON.stringify(n.slice(0,16)),'create_folder',{parent:V,name:n});}\nawait tryIt('exists','taken folder, other case','create_folder',{parent:V,name:'00_inbox'});\nconst root=rocksy.tree.entries.find(e=>!e.isDir&&/\\.md$/i.test(e.path));\nconst parts=root.path.split('/'),leaf=parts.pop().replace(/\\.md$/i,'');\nawait tryIt('exists','taken note, upper case','create_note',{parent:j(V,...parts),name:leaf.toUpperCase()});\nawait tryIt('exists','junction name taken','create_folder',{parent:j(V,'00_INBOX'),name:'LIEN-EXTERNE'});\nfor(const [cmd,args] of [['plugin:opener|reveal_item_in_dir',{paths:[V]}],['plugin:opener|open_path',{path:j(V,'Absent.md')}],['plugin:clipboard-manager|write_text',{text:'x'}],['plugin:fs|mkdir',{path:j(V,'intrus')}],['plugin:fs|write_text_file',{path:j(V,'intrus.md')}]])\n await tryIt('refused','plugin command',cmd,args);\nreturn {total:out.length,unexpected:bad,failures:out.filter(r=>r[3]),codes:out.reduce((m,r)=>(m[r[2].slice(0,60)]=(m[r[2].slice(0,60)]||0)+1,m),{}),plugins:out.filter(r=>r[1].startsWith('plugin:')),inTreeJunction:rocksy.tree.entries.some(e=>/lien-externe/i.test(e.path))}})()",
+   "save": "E1_refusals"
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\ev",
+   "save": "v1",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\ev-outside",
+   "save": "o1",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "v1",
+   "save": "E1_vaultDiff_afterRefusals"
+  },
+  {
+   "py": "diff",
+   "a": "o0",
+   "b": "o1",
+   "save": "E1_outsideDiff_afterRefusals"
+  },
+  {
+   "eval": "(async()=>{\nconst V=T.it('ev'),j=(...p)=>p.join('\\\\'),out={},sleep=ms=>new Promise(r=>setTimeout(r,ms));\nconst has=(rel,dir)=>rocksy.tree.entries.some(e=>e.path===rel&&e.isDir===dir);\nconst trees=[],ready=[];\nawait window.__TAURI__.event.listen('tree-updated',e=>trees.push({fromSnapshot:e.payload.fromSnapshot,n:e.payload.entries.length}));\nawait window.__TAURI__.event.listen('index-ready',e=>ready.push({files:e.payload.files,reread:e.payload.reread}));\nawait sleep(100);\nconst make=async(cmd,parent,name,rel)=>{const t0=performance.now();const r=await T.inv(cmd,{parent,name});const answered=Math.round(performance.now()-t0);const inTree=await T.wait(()=>has(rel,cmd==='create_folder'),10000);out[rel]={path:r.path,keys:Object.keys(r),answerMs:answered,inTreeAfterAnswerMs:inTree}};\nconst filesBefore=(await T.inv('search',{query:'path:Essai',limit:50})).total;\nawait make('create_folder',V,'Essai E2','Essai E2');\nawait make('create_note',j(V,'Essai E2'),'Réunion é 🌿','Essai E2/Réunion é 🌿.md');\nawait make('create_note',V,'Essai à la racine.md','Essai à la racine.md.md');\nawait make('create_folder',j(V,'00_INBOX'),'Sous-dossier','00_INBOX/Sous-dossier');\nawait make('create_note',j(V,'00_INBOX','Sous-dossier'),'draft~2','00_INBOX/Sous-dossier/draft~2.md');\nout.indexed=await (async()=>{for(let i=0;i<300;i++){const r=await T.inv('search',{query:'path:Essai',limit:50});if(r.total>=filesBefore+2)return {before:filesBefore,after:r.total,waitedMs:i*50};await sleep(50)}return {before:filesBefore,after:-1}})();\nconst refuse=async(cmd,parent,name)=>{try{await T.inv(cmd,{parent,name});return 'ok'}catch(e){return e.code||e.kind}};\nout.again=[await refuse('create_note',j(V,'Essai E2'),'réunion É 🌿'),await refuse('create_folder',V,'essai e2'),await refuse('create_folder',j(V,'00_INBOX'),'SOUS-DOSSIER')];\nconst f=await T.inv('read_file',{path:j(V,'Essai E2','Réunion é 🌿.md')});out.newNote={text:f.text,size:f.size,readOnly:f.readOnly};\nout.treeEvents=trees;out.indexReadyEvents=ready;\nreturn out})()",
+   "save": "E2_creations"
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\ev",
+   "save": "v2",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "v1",
+   "b": "v2",
+   "save": "E2_vaultDiff_afterCreations"
+  },
+  {
+   "eval": "T.open(T.vault('Essai E2','Réunion é 🌿.md')).then(()=>{const v=T.view();v.focus();return 1})"
+  },
+  {
+   "type": "ligne du test"
+  },
+  {
+   "key": "s",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "!rocksy.activeDoc().dirty && !rocksy.activeDoc().saving",
+   "timeout": 5000
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\ev",
+   "save": "v3",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "v2",
+   "b": "v3",
+   "save": "E3_vaultDiff_afterOneSave"
+  },
+  {
+   "eval": "(async()=>{\nconst V=T.it('ev'),j=(...p)=>p.join('\\\\'),sleep=ms=>new Promise(r=>setTimeout(r,ms));\nconst attempt=async(cmd,parent,name)=>{try{await T.inv(cmd,{parent,name});return 'ok'}catch(e){return e.code||e.kind}};\nconst out={pairs:{}};\nawait T.inv('create_folder',{parent:V,name:'Paires'});\nawait T.wait(()=>rocksy.tree.entries.some(e=>e.path==='Paires'),10000);\nfor(let i=0;i<20;i++){const r=await Promise.all([attempt('create_note',j(V,'Paires'),'a'+i),attempt('create_note',j(V,'Paires'),'a'+i)]);const k=r.sort().join('+');out.pairs[k]=(out.pairs[k]||0)+1}\nawait T.wait(()=>rocksy.tree.entries.filter(e=>e.path.startsWith('Paires/')).length===20,15000);\nout.inPaires=rocksy.tree.entries.filter(e=>e.path.startsWith('Paires/')).length;\nawait T.inv('create_folder',{parent:V,name:'Aussitot'});\nout.noteInFolderNotYetListed=await attempt('create_note',j(V,'Aussitot'),'dedans');\nawait T.wait(()=>rocksy.tree.entries.some(e=>e.path==='Aussitot'),10000);\nout.noteInFolderOnceListed=await attempt('create_note',j(V,'Aussitot'),'apres');\nawait T.wait(()=>rocksy.tree.entries.some(e=>e.path==='Aussitot/apres.md'),10000);\nreturn out})()",
+   "save": "E4_pairsAndFreshFolder"
+  },
+  {
+   "shot": "e2-files-tree.png"
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "py": "closetimed",
+   "waitMs": 8000,
+   "save": "E5_close"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\ev",
+   "save": "v4",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "v3",
+   "b": "v4",
+   "save": "E4_vaultDiff_afterPairsAndClose"
+  },
+  {
+   "restart": {
+    "args": []
+   }
+  },
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 20000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "wait": "rocksy.tree && rocksy.tree.entries.length > 0",
+   "timeout": 20000
+  },
+  {
+   "eval": "(async()=>{\nconst V=T.it('ev'),sleep=ms=>new Promise(r=>setTimeout(r,ms));\nconst seen=[];const t0=performance.now();\nfor(let i=0;i<400;i++){try{const r=await T.inv('create_note',{parent:V,name:'Apres redemarrage'});seen.push('ok');break}catch(e){const c=e.code||e.kind;if(!seen.includes(c))seen.push(c);if(c!=='index_not_ready')break}await sleep(25)}\nconst inTree=await T.wait(()=>rocksy.tree.entries.some(e=>e.path==='Apres redemarrage.md'),10000);\nreturn {answers:seen,ms:Math.round(performance.now()-t0),inTree}})()",
+   "save": "E6_createRightAfterRestart"
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "eval": "JSON.stringify(window.rocksyCsp)",
+   "save": "cspViolations"
+  },
+  {
+   "py": "closetimed",
+   "waitMs": 8000,
+   "save": "E7_close"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\ev",
+   "save": "v5",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\ev-outside",
+   "save": "o5",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "v4",
+   "b": "v5",
+   "save": "E6_vaultDiff_afterRestart"
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "v5",
+   "save": "E8_vaultDiff_whole"
+  },
+  {
+   "py": "diff",
+   "a": "o0",
+   "b": "o5",
+   "save": "E8_outsideDiff_whole"
+  }
+ ]
+}

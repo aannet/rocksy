@@ -56,6 +56,11 @@
    "py": "write",
    "path": "{IT}\\outside\\priv.md",
    "text": "# privé\n"
+  },
+  {
+   "py": "junction",
+   "path": "{IT}\\sv\\00_INBOX\\lien-externe",
+   "target": "{IT}\\outside"
   }
  ],
  "steps": [
@@ -217,6 +222,53 @@
   {
    "eval": "(async()=>{const V=T.it('sv'),O=T.it('outside');const conv=window.__TAURI__.core.convertFileSrc;const load=(p)=>new Promise(res=>{const i=new Image();const t0=performance.now();const ms=()=>' after '+Math.round(performance.now()-t0)+' ms';const t=setTimeout(()=>res('timeout'+ms()),15000);i.onload=()=>{clearTimeout(t);res('load '+i.naturalWidth+'x'+i.naturalHeight+ms())};i.onerror=()=>{clearTimeout(t);res('error'+ms())};i.src=conv(p)});const out={};\nout['vault image']=await load(V+'\\\\00_INBOX\\\\img-ok.png');\nout['vault .obsidian image']=await load(V+'\\\\.obsidian\\\\secret.png');\nout['outside image']=await load(O+'\\\\img.png');\nout['windows wallpaper']=await load('C:\\\\Windows\\\\Web\\\\Wallpaper\\\\Windows\\\\img0.jpg');\nout['network image']=await load('\\\\\\\\serveur-inexistant-rocksy\\\\p\\\\b.png');\nreturn JSON.stringify(out)})()",
    "save": "S6_assetProtocol"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\sv",
+   "save": "fo0",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\outside",
+   "save": "fp0",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "eval": "(async()=>{const V=T.it('sv'),O=T.it('outside'),j=(...p)=>p.join('\\\\'),out={};\nconst tryIt=async(name,cmd,args)=>{try{await T.inv(cmd,args);out[cmd+' '+name]='ok'}catch(e){out[cmd+' '+name]=e.code||e.kind||String(e).slice(0,90)}};\nfor(const [name,p] of [['dot folder',j(V,'.obsidian')],['outside folder',O],['dotdot',j(V,'..','outside')],['junction',j(V,'00_INBOX','lien-externe')],['network',String.raw`\\\\serveur-inexistant-rocksy\\p`],['windows','C:\\\\Windows']]){\nawait tryIt(name,'create_note',{parent:p,name:'intrus'});await tryIt(name,'create_folder',{parent:p,name:'intrus'});await tryIt(name,'reveal_path',{path:p});await tryIt(name,'copy_path',{path:p,relative:false})}\nawait tryIt('vault root','copy_path',{path:V,relative:true});\nawait tryIt('.obsidian name','create_folder',{parent:V,name:'.obsidian'});\nawait tryIt('taken','create_folder',{parent:V,name:'00_inbox'});\nconst values=Object.values(out);return JSON.stringify({tried:values.length,ok:values.filter(v=>v==='ok').length,out})})()",
+   "save": "S6_fileCommandRefusals"
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\sv",
+   "save": "fo1",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\outside",
+   "save": "fp1",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "fo0",
+   "b": "fo1",
+   "save": "S6_vaultDiff_afterRefusals"
+  },
+  {
+   "py": "diff",
+   "a": "fp0",
+   "b": "fp1",
+   "save": "S6_outsideDiff_afterRefusals"
   },
   {
    "eval": "JSON.stringify(window.rocksyCsp)",

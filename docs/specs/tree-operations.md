@@ -1,7 +1,7 @@
 # Spec: file operations in the tree
 
 Status: normative
-Last verified at: branch feat/lot-e1, 2026-11-25, E1 only (core and UI tests on Linux; core tests of fsops on local NTFS). E2, E, I and J are not implemented (target 0.4.0 and 0.5.0)
+Last verified at: branch feat/lot-e2, 2026-11-25, E1 and E2 (core and UI tests on Linux; E2 refusals and creations in the real app on a synthetic vault on local NTFS, `runs/2026-11-25_0237_lot-e2-file-commands/`; the core tests of fsops on local NTFS at E1). E, I and J are not implemented (target 0.4.0 and 0.5.0)
 
 ## Scope
 
@@ -9,7 +9,7 @@ The vault writes started from the file tree: new note, new folder, show in the f
 
 Rationale: `docs/decisions/0027-file-operations-in-the-vault.md` (which amends `docs/decisions/0003-vault-read-only-own-registry.md` and `docs/decisions/0012-markdown-only-saves-and-line-endings.md`) and `docs/decisions/0028-link-fidelity-and-rewrite-on-rename.md`. Input: `docs/handoffs/2026-11-25_acceptance-feedback-0.2.1.md` (sections 2, 5.2, 9).
 
-E1 (core primitives and the UI name rules) is implemented; no command calls it, and nothing else here is implemented. `app/CONTRACT.md` and `AGENTS.md` are not changed by this spec: each lot adds the contract text given in its section, in the same commit as its code, and the first lot that merges a vault write (E2) replaces rule 2 of `AGENTS.md` with the text of ADR 0027.
+E1 (core primitives and the UI name rules) and E2 (the four commands, no interface calls them yet) are implemented; nothing else here is. Each lot adds the contract text given in its section to `app/CONTRACT.md`, in the same commit as its code. E2, the first lot with a vault write, replaced rule 2 of `AGENTS.md` with the text of ADR 0027.
 
 ## Lots
 
@@ -41,7 +41,7 @@ Keep each lot to what its section lists. A lot that finds its section wrong fixe
 
 - Only in the vault open in the tree (the backend's current vault, same string as `Tree.root`). A path in another registered vault, an explicitly opened file outside a vault, or anything else is refused with `protected`.
 - Only on entries of the tree the backend listed itself: the backend's known tree must come from a listing, not from a snapshot (`fromSnapshot: false`), otherwise `index_not_ready`. A source must be an entry of that tree (exact relative path); a destination folder must be the vault root or a folder entry. The tree never lists dot entries or symbolic links (`app/crates/rocksy-core/src/tree.rs`), so this alone excludes them; the disk checks below are repeated anyway because the tree can be stale.
-- One operation at a time, for the whole app: a second mutating command while one runs gets `busy`. While an interrupted journal exists (`docs/specs/link-update.md`, "Journal"), every mutating command of this spec and of the link-update spec gets `busy` until the journal is undone or dismissed. `reveal_path` and `copy_path` are not mutating. When the window is closed while an operation runs, the shell lets the operation end before the process exits: `quit` and the 5 s close guard wait for the operation lock (E2 adds this step to `docs/specs/shutdown.md`), so an interrupted journal comes only from a crash, a forced kill or a power loss.
+- One operation at a time, for the whole app: a second mutating command while one runs gets `busy`. While an interrupted journal exists (`docs/specs/link-update.md`, "Journal"), every mutating command of this spec and of the link-update spec gets `busy` until the journal is undone or dismissed. `reveal_path` and `copy_path` are not mutating. When the window is closed while an operation runs, the shell lets the operation end before the process exits: `quit` and the 5 s close guard wait for the operation lock (E2 adds this step to `docs/specs/shutdown.md`), so an interrupted journal comes only from a crash, a forced kill or a power loss. Since that wait has no time limit and the end of the event loop runs it on the main thread, an operation never waits for the main thread while it holds the lock (no `run_on_main_thread` round trip, no dialog), or closing would hang for good.
 - Commands are the app's own (`#[tauri::command]` in `app/src-tauri/src/main.rs`, listed in `app/src-tauri/build.rs` and `app/src-tauri/capabilities/default.json`). No Tauri plugin permission is granted to the page: no fs plugin, no clipboard plugin, and the JavaScript API of the opener plugin stays ungranted (FA-14 of `docs/specs/file-access.md`).
 
 ### Names
@@ -174,7 +174,7 @@ After a successful move or rename (G, H), and after a trash (J):
 
 ### Mock backend
 
-`app/ui/src/mock/mock.ts` implements every new command of this spec on its in-memory vault, with the same refusals: shared name rules (it imports the UI module that plays the case file), `exists` with case-insensitive siblings, `protected` for dot components and the vault root, `invalid_target`, `busy` while an operation is in flight, `index_not_ready` when `control.indexReady` is false. It emits `tree-updated` after each change, as the real backend does through its listing. It records `reveal_path` calls and the text of `copy_path` in `control` (no real clipboard, no process started). Its trash moves entries into `control.trash` and refuses with `trash_unavailable` when `control.trashUnavailable` is set. Each lot extends the mock with its own commands (the command surface check of `tools/check-consistency.py` requires it).
+`app/ui/src/mock/mock.ts` implements every new command of this spec on its in-memory vault, with the same refusals: shared name rules (it imports the UI module that plays the case file), `exists` with case-insensitive siblings, `protected` for dot components and the vault root, `invalid_target`, `busy` while an operation is in flight, `index_not_ready` when `control.indexReady` is false (it sets it to false itself between `open_vault` and the listing). It emits `tree-updated` after each change, as the real backend does through its listing, and until then refuses (`protected`) the new entry as a path of a command. It records `reveal_path` calls and the text of `copy_path` in `control` (no real clipboard, no process started). Its trash moves entries into `control.trash` and refuses with `trash_unavailable` when `control.trashUnavailable` is set. Each lot extends the mock with its own commands (the command surface check of `tools/check-consistency.py` requires it).
 
 ## E1: core primitives (no IPC)
 
@@ -240,17 +240,25 @@ What the guard cannot close: another process may change the disk between the las
 
 | Command | Arguments | Return | Errors |
 |---|---|---|---|
-| `create_note` | `parent`, `name` | `CreatedEntry` | `invalid_name`, `exists`, `protected`, `busy`, `index_not_ready`; kind `not_found` when the parent is gone |
+| `create_note` | `parent`, `name` | `CreatedEntry` | `invalid_name`, `exists`, `protected`, `invalid_target` (the parent is a file), `busy`, `index_not_ready`; kind `not_found` when the parent is gone |
 | `create_folder` | `parent`, `name` | `CreatedEntry` | same as `create_note` |
-| `reveal_path` | `path` | `void` | `protected`, `not_found` |
-| `copy_path` | `path`, `relative` | `void` | `protected`, `invalid_target` (relative path of the vault root), `io` (clipboard unavailable) |
+| `reveal_path` | `path` | `void` | `protected`, `index_not_ready`, `not_found`, `io` (the explorer could not be asked) |
+| `copy_path` | `path`, `relative` | `void` | `protected`, `index_not_ready`, `invalid_target` (relative path of the vault root), `not_found`, `io` (clipboard unavailable) |
 
+Status: implemented. Logic in the core (`create_entry`, `reveal_target`, `clipboard_text`, `OperationLock`, in `app/crates/rocksy-core/src/fsops/`), played with the mock on the shared cases of `app/testdata/file_command_cases.json`.
+
+- Order of the checks: the lock (`busy`, writing commands only), a vault open (`protected`), the access policy (`check_write` for the parent and the new path of a creation, `check_read` for `reveal_path` and `copy_path`; every refusal of the policy is `protected`), a listed tree (`index_not_ready`), the guards, the name.
+- `reveal_path` and `copy_path` follow "Where operations apply" too: `index_not_ready` while the tree comes from a snapshot.
+- Until the listing that follows a creation, the new entry is not in the tree the guards know: a command that names it (a note in the folder just created) gets `protected`. The interface waits for `tree-updated`.
+- The listing posted after a creation never reuses the listing `open_vault` made, also when the shell merges it with the opening pass.
 - `create_note`: `parent` is the vault root or a visible folder; `name` is the stem; creates `<parent>/<name>.md`, empty, with `create_file_new`. Records an own write with `created: true` (the listing that follows adds it to the tree), posts a refresh. The index learns the note from that listing (an empty note costs one read).
 - `create_folder`: same, with `create_dir_new`.
 - `reveal_path`: the vault root or a visible entry; opens the system file explorer with the item selected, through the Rust function `tauri_plugin_opener::reveal_item_in_dir` (opener plugin 2.7, already a dependency), called from the shell. The page gets no opener permission. The result of the explorer process is not awaited.
 - `copy_path`: writes to the system clipboard either the absolute path (`relative: false`, native separators, as built from `Tree.root`) or the vault-relative path (`relative: true`, `/` separators, as in `TreeEntry.path`) of the vault root or a visible entry. The page never supplies the text: a compromised page cannot fill the clipboard with arbitrary content. Clipboard write in the shell with the `arboard` crate (3.x, cross-platform); if it does not cross-compile with `tools/build-win.sh`, the Win32 clipboard functions through `windows-sys` instead. The page never reads the clipboard.
 
-### Contract text to add (E2)
+### Contract text added (E2)
+
+`app/CONTRACT.md` holds the text below, with the additions of the list above (`index_not_ready` and `protected` for the four commands, the wait at closing).
 
 Commands table:
 
@@ -295,27 +303,17 @@ type CreatedEntry = { path: string };   // absolute path of the new note or fold
 
 Errors table: rows for `invalid_name`, `exists`, `protected`, `invalid_target`, `busy`, `index_not_ready` as in "Error codes"; `ApiError.code` gets the same values.
 
-### Other documents (E2)
-
-- `AGENTS.md` rule 2: replaced by the text given in ADR 0027.
-- `docs/specs/file-access.md`: FA-14 names the new commands; a new invariant "a command that writes in a vault checks the access policy, then `VaultGuard`".
-- `docs/specs/saving.md`: SV-8 becomes "the only writes in a vault are the saved file and the file operations of `docs/specs/tree-operations.md`".
-- `docs/impacts.md`, Safety: the row "Anything that writes in a vault" points to this spec and to ADR 0027.
-- `docs/specs/shutdown.md`: step 4 waits for a running file operation before exiting.
-- `app/crates/rocksy-core/tests/no_unwanted_writes.rs`: a fingerprint test per command (only the created entry appears).
-- `docs/status.md`: reveal, clipboard and junctions on Windows not covered by a test; Drive behaviour unverified.
-
 | # | Invariant | Enforced by |
 |---|---|---|
-| E2-1 | `create_note` and `create_folder` create exactly one entry, empty, and change nothing else in the vault (fingerprint) | not covered by a test yet |
-| E2-2 | They never replace an existing entry, whatever its case (`exists`) | not covered by a test yet |
-| E2-3 | Every refusal of "Guards" and "Names" reaches the page with its stable code, and the mock refuses the same cases with the same codes | not covered by a test yet |
-| E2-4 | `create_note` always produces a `.md` file; the stem is used exactly as received | not covered by a test yet |
-| E2-5 | `reveal_path` and `copy_path` accept only the vault root or a visible entry of the open vault and write nothing in the vault | not covered by a test yet |
-| E2-6 | `copy_path` writes exactly the absolute or vault-relative path of the entry, never text from the page | not covered by a test yet |
-| E2-7 | A second mutating command while one runs gets `busy` | not covered by a test yet |
-| E2-8 | No plugin permission is added to `app/src-tauri/capabilities/default.json`; the command surface is identical in the six places | `tools/check-consistency.py` for the surface; the permission list not covered by a test yet |
-| E2-9 | A created note appears in the tree through the listing that follows (`tree-updated`) and in the index after its reconciliation | not covered by a test yet |
+| E2-1 | `create_note` and `create_folder` create exactly one entry, empty, and change nothing else in the vault (fingerprint) | `create_note_adds_one_empty_note_and_nothing_else`, `create_folder_adds_one_empty_folder_and_nothing_else` (`app/crates/rocksy-core/tests/no_unwanted_writes.rs`); `shared_file_command_cases` (`app/crates/rocksy-core/tests/file_commands.rs`); real app: `app/ui/tools/app/e2-files.json` |
+| E2-2 | They never replace an existing entry, whatever its case (`exists`) | `shared_file_command_cases`, `an_entry_created_since_the_listing_is_never_replaced`; E1-2 for the primitives |
+| E2-3 | Every refusal of "Guards" and "Names" reaches the page with its stable code, and the mock refuses the same cases with the same codes | `shared_file_command_cases` and `app/ui/tests/filecommands.test.ts` (shared cases); `only_the_vault_open_in_the_tree_is_reached`, `a_tree_that_was_not_listed_refuses_every_command`, `an_entry_gone_since_the_listing_is_not_found`, `a_link_put_where_a_listed_folder_was_is_refused` (core, Unix), `error_and_payload_json_shapes`. The codes through the real IPC: scenario `e2-files`. The mock does not simulate links or 8.3 names |
+| E2-4 | `create_note` always produces a `.md` file; the stem is used exactly as received | `shared_file_command_cases` (a stem that ends in `.md` gives `.md.md`), the same cases on the mock |
+| E2-5 | `reveal_path` and `copy_path` accept only the vault root or a visible entry of the open vault and write nothing in the vault | `shared_file_command_cases`, `reveal_path_writes_nothing`, `copy_path_writes_nothing`; refusals in the real app: scenario `e2-files`. The call to the file explorer: not covered by a test (owner check) |
+| E2-6 | `copy_path` writes exactly the absolute or vault-relative path of the entry, never text from the page | `shared_file_command_cases` (the text the core returns), the same cases on the mock. The clipboard write of the shell: not covered by a test (owner check) |
+| E2-7 | A second mutating command while one runs gets `busy` | unit tests of `app/crates/rocksy-core/src/fsops/oplock.rs`; mock: `answers busy while a creation runs, and not for reveal and copy`. That the shell holds the lock around both creations: not covered by a test (code review) |
+| E2-8 | No plugin permission is added to `app/src-tauri/capabilities/default.json`; the command surface is identical in the six places | `tools/check-consistency.py` for the surface; the permission list not covered by a test; real app: the plugin commands of the opener are refused (scenario `e2-files`) |
+| E2-9 | A created note appears in the tree through the listing that follows (`tree-updated`) and in the index after its reconciliation | `a_created_entry_reaches_the_tree_and_the_index_through_the_listing`; real app: scenario `e2-files`. The merge with the opening pass in the shell: not covered by a test |
 
 ## E: interface, context menu
 
@@ -497,4 +495,4 @@ Hard rules: no change beyond the E2 text (it already says nothing is deleted per
 
 ## Code
 
-Existing: `app/crates/rocksy-core/src/atomic.rs`, `app/crates/rocksy-core/src/files.rs`, `app/crates/rocksy-core/src/access.rs`, `app/crates/rocksy-core/src/paths.rs`, `app/crates/rocksy-core/src/own_writes.rs`, `app/crates/rocksy-core/src/tree.rs`, `app/src-tauri/src/main.rs`, `app/ui/src/app.ts`, `app/ui/src/docsync.ts`, `app/ui/src/sidebar.ts`, `app/ui/src/dialog.ts`, `app/ui/src/editor/editor.ts`, `app/ui/src/mock/mock.ts`. E1: `app/crates/rocksy-core/src/fsops/`, `app/testdata/name_cases.json`, `app/ui/src/names.ts`. To be created: app/ui/src/contextmenu.ts, app/ui/src/fileops.ts.
+E2: `app/crates/rocksy-core/src/fsops/commands.rs`, `app/crates/rocksy-core/src/fsops/oplock.rs`, `app/testdata/file_command_cases.json`. Existing: `app/crates/rocksy-core/src/atomic.rs`, `app/crates/rocksy-core/src/files.rs`, `app/crates/rocksy-core/src/access.rs`, `app/crates/rocksy-core/src/paths.rs`, `app/crates/rocksy-core/src/own_writes.rs`, `app/crates/rocksy-core/src/tree.rs`, `app/src-tauri/src/main.rs`, `app/ui/src/app.ts`, `app/ui/src/docsync.ts`, `app/ui/src/sidebar.ts`, `app/ui/src/dialog.ts`, `app/ui/src/editor/editor.ts`, `app/ui/src/mock/mock.ts`. E1: `app/crates/rocksy-core/src/fsops/`, `app/testdata/name_cases.json`, `app/ui/src/names.ts`. To be created: app/ui/src/contextmenu.ts, app/ui/src/fileops.ts.

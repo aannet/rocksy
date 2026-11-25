@@ -3,9 +3,10 @@
 //! The crate has no UI dependency (no tauri, no async runtime). Every function
 //! that persists Rocksy's own data takes the application data directory
 //! (`data_dir`) explicitly; nothing is ever derived from, or written next to,
-//! a vault. The only write the app makes inside a vault is [`save_file`]
-//! (the primitives of [`fsops`] are not called by the app yet);
-//! the only deletion is that of its own orphaned temporary files
+//! a vault. The writes the app makes inside a vault are [`save_file`] and
+//! the file operations of [`fsops`] (creation of an empty note or folder,
+//! [`create_entry`]); the only deletion is that of its own orphaned
+//! temporary files
 //! ([`clean_vault_temp_files`]). Small data that follows the user (vault
 //! list, session) and large derived data (tree snapshots, indexes) can live
 //! in two directories: see [`appdata`].
@@ -46,6 +47,7 @@ pub use fsops::{
     rename_no_replace, validate_name, Checked, ContentHash, Destination, EntryKind, NameReason, SourceUse,
     Tombstones, VaultGuard,
 };
+pub use fsops::{clipboard_text, create_entry, reveal_target, Created, CreatedEntry, OpenVault, OperationLock};
 pub use own_writes::{ChangedPaths, FileStamp, OwnWrites};
 pub use refresh::{refresh_pass, RefreshOutcome};
 pub use search::{SearchHit, SearchMatch, SearchResult};

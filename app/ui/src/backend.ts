@@ -2,6 +2,7 @@
 import type {
   ApiError,
   BackendEvents,
+  CreatedEntry,
   FileContent,
   Fragment,
   LinkRef,
@@ -21,6 +22,14 @@ export interface Backend {
   startupInfo(): Promise<StartupInfo>;
   readFile(path: string): Promise<FileContent>;
   saveFile(path: string, text: string, expectedMtimeMs?: number): Promise<SaveResult>;
+  /** Creates the empty note `<parent>/<name>.md` in the open vault (`create_note`); never replaces anything. */
+  createNote(parent: string, name: string): Promise<CreatedEntry>;
+  /** Creates the folder `<parent>/<name>` in the open vault (`create_folder`). */
+  createFolder(parent: string, name: string): Promise<CreatedEntry>;
+  /** Shows the vault root or a visible entry in the system file explorer (`reveal_path`). */
+  revealPath(path: string): Promise<void>;
+  /** The backend puts the absolute or vault-relative path of the entry in the clipboard (`copy_path`). */
+  copyPath(path: string, relative: boolean): Promise<void>;
   listVaults(): Promise<VaultRef[]>;
   addVault(path: string): Promise<VaultRef[]>;
   removeVault(path: string): Promise<VaultRef[]>;
@@ -108,6 +117,10 @@ function tauriBackend(): Backend {
     startupInfo: () => call("startup_info"),
     readFile: (path) => call("read_file", { path }),
     saveFile: (path, text, expectedMtimeMs) => call("save_file", expectedMtimeMs == null ? { path, text } : { path, text, expectedMtimeMs }),
+    createNote: (parent, name) => call("create_note", { parent, name }),
+    createFolder: (parent, name) => call("create_folder", { parent, name }),
+    revealPath: (path) => call("reveal_path", { path }),
+    copyPath: (path, relative) => call("copy_path", { path, relative }),
     listVaults: () => call("list_vaults"),
     addVault: (path) => call("add_vault", { path }),
     removeVault: (path) => call("remove_vault", { path }),

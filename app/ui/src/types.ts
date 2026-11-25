@@ -14,6 +14,8 @@ export type Session = { activeVault: string | null; tabs: string[]; activeTab: s
 /** `readOnly`: `save_file` would be refused for this path (non-Markdown extension, or writing not allowed). */
 export type FileContent = { path: string; text: string; mtimeMs: number; size: number; readOnly: boolean };
 export type SaveResult = { mtimeMs: number; size: number };
+/** Absolute path of the note or folder a file operation created. */
+export type CreatedEntry = { path: string };
 export type Tree = { root: string; fromSnapshot: boolean; entries: TreeEntry[] };
 export type TreeEntry = { path: string; isDir: boolean };
 export type TagCount = { tag: string; count: number };
@@ -84,7 +86,18 @@ export type IndexReady = {
 };
 export type ApiErrorKind = "not_found" | "not_utf8" | "conflict" | "io" | "invalid";
 /** Stable reason of an error, when the UI is expected to react to it (the message is English text and may change). */
-export type ApiErrorCode = "too_large" | "network_path" | "not_allowed" | "read_only" | "gone";
+export type ApiErrorCode =
+  | "too_large"
+  | "network_path"
+  | "not_allowed"
+  | "read_only"
+  | "gone"
+  | "invalid_name"
+  | "exists"
+  | "protected"
+  | "invalid_target"
+  | "busy"
+  | "index_not_ready";
 export type ApiError = { kind: ApiErrorKind; message: string; code?: ApiErrorCode };
 
 export type BackendEvents = {

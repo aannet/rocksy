@@ -16,6 +16,10 @@
 //! * a 500 ms tick commits the search index and persists what is due;
 //! * a 2 s poll watches the open files.
 //!
+//! The file operations that write in the vault run one at a time under
+//! `ops`, which the shutdown waits for; it is taken before any other lock and
+//! no other lock is held during their disk work.
+//!
 //! Lock order (when two are held): `switch` > `policy` > `index_job` >
 //! `tree` > the others, which are never held together.
 //!
@@ -132,6 +136,8 @@ struct AppState {
     own_writes: OwnWrites,
     /// Open files and their last known mtime.
     watched: Mutex<HashMap<String, Watched>>,
+    /// Held by the file operation that is running; closed by the shutdown.
+    ops: core::OperationLock,
     refresh_tx: Mutex<Option<Sender<RefreshRequest>>>,
     last_refresh_ms: AtomicU64,
     /// Serialises appends to the timings log (commands run concurrently).
@@ -172,6 +178,9 @@ struct RefreshRequest {
     changes: ChangedPaths,
     /// First pass after `open_vault`: also removes orphaned temporary files.
     opening: bool,
+    /// A file operation changed the vault: the listing `open_vault` made may
+    /// not serve.
+    changed: bool,
 }
 
 enum IndexRequest {
@@ -417,6 +426,73 @@ fn save_file(
 }
 
 // ---------------------------------------------------------------------------
+// Commands: file operations (docs/specs/tree-operations.md)
+// ---------------------------------------------------------------------------
+
+/// Runs `body` with the vault open in the tree and its listing, copied out so
+/// that no lock is held during the disk work. A vault switched in between
+/// leaves a tree of another root, which the core refuses.
+fn with_open_vault<T>(state: &AppState, body: impl FnOnce(core::OpenVault<'_>) -> ApiResult<T>) -> ApiResult<T> {
+    let policy = lock(&state.policy).clone();
+    let root = lock(&state.current_vault).clone();
+    let tree = lock(&state.tree).known.as_ref().map(|known| known.tree.clone());
+    body(core::OpenVault { policy: &policy, root: root.as_deref(), tree: tree.as_deref() })
+}
+
+/// `create_note` and `create_folder`: one operation at a time, then the
+/// watcher is told and a listing asked for, which adds the entry to the tree
+/// and to the index.
+fn create_in_vault(
+    state: &AppState,
+    parent: &str,
+    name: &str,
+    kind: core::EntryKind,
+) -> ApiResult<core::CreatedEntry> {
+    let _operation = state.ops.begin()?;
+    with_open_vault(state, |vault| {
+        let created = core::create_entry(vault, parent, name, kind)?;
+        state.own_writes.record(&created.entry.path, created.stamp.size, created.stamp.mtime_ms, true);
+        if let Some(root) = vault.root {
+            send_refresh(state, root, false, true);
+        }
+        Ok(created.entry)
+    })
+}
+
+#[tauri::command(async)]
+fn create_note(state: State<'_, AppState>, parent: String, name: String) -> ApiResult<core::CreatedEntry> {
+    guarded("create_note", || create_in_vault(&state, &parent, &name, core::EntryKind::File))
+}
+
+#[tauri::command(async)]
+fn create_folder(state: State<'_, AppState>, parent: String, name: String) -> ApiResult<core::CreatedEntry> {
+    guarded("create_folder", || create_in_vault(&state, &parent, &name, core::EntryKind::Folder))
+}
+
+/// Shows an entry in the system file explorer. The page has no permission of
+/// the opener plugin: this calls its Rust function with a path the core built.
+#[tauri::command(async)]
+fn reveal_path(state: State<'_, AppState>, path: String) -> ApiResult<()> {
+    guarded("reveal_path", || {
+        let target = with_open_vault(&state, |vault| core::reveal_target(vault, &path))?;
+        tauri_plugin_opener::reveal_item_in_dir(&target)
+            .map_err(|e| ApiError::io(format!("cannot show {} in the file explorer: {e}", target.display())))
+    })
+}
+
+/// Puts the path of an entry in the system clipboard. The page names the
+/// entry and never supplies the text.
+#[tauri::command(async)]
+fn copy_path(state: State<'_, AppState>, path: String, relative: bool) -> ApiResult<()> {
+    guarded("copy_path", || {
+        let text = with_open_vault(&state, |vault| core::clipboard_text(vault, &path, relative))?;
+        arboard::Clipboard::new()
+            .and_then(|mut clipboard| clipboard.set_text(text))
+            .map_err(|e| ApiError::io(format!("clipboard unavailable: {e}")))
+    })
+}
+
+// ---------------------------------------------------------------------------
 // Commands: vaults
 // ---------------------------------------------------------------------------
 
@@ -556,14 +632,20 @@ fn watch_current_vault(state: &AppState, root: &str) {
             root: batch_root.clone(),
             changes: ChangedPaths::from_batch(&batch),
             opening: false,
+            changed: false,
         });
     });
     *lock(&state.watcher) = watcher.ok();
 }
 
 fn post_refresh(state: &AppState, root: &str, opening: bool) {
+    send_refresh(state, root, opening, false);
+}
+
+fn send_refresh(state: &AppState, root: &str, opening: bool, changed: bool) {
     if let Some(tx) = lock(&state.refresh_tx).clone() {
-        let _ = tx.send(RefreshRequest { root: root.to_string(), changes: ChangedPaths::unknown(), opening });
+        let request = RefreshRequest { root: root.to_string(), changes: ChangedPaths::unknown(), opening, changed };
+        let _ = tx.send(request);
     }
 }
 
@@ -1163,7 +1245,7 @@ fn refresh_once(app: &AppHandle, state: &AppState, request: &RefreshRequest) -> 
     }
     let known = lock(&state.tree).known.as_ref().filter(|k| k.tree.root == root).map(|k| k.tree.clone());
     // `open_vault` listed the vault itself (no snapshot yet): that listing serves.
-    let fresh = known.as_ref().filter(|tree| request.opening && !tree.from_snapshot).cloned();
+    let fresh = known.as_ref().filter(|tree| request.opening && !request.changed && !tree.from_snapshot).cloned();
     let (tree, listed) = match fresh {
         Some(tree) => (tree, false),
         None => {
@@ -1220,7 +1302,7 @@ fn refresh_once(app: &AppHandle, state: &AppState, request: &RefreshRequest) -> 
         send_reconcile(state, &tree);
     }
     // Orphaned temporary files of our own atomic writes (see CONTRACT.md,
-    // the one exception to "the only write in a vault is save_file").
+    // the only deletion the app makes in a vault).
     if request.opening {
         let cancelled = || state.closing.load(Ordering::Acquire) || !is_current();
         core::clean_vault_temp_files(&tree, SystemTime::now(), &cancelled);
@@ -1239,9 +1321,10 @@ fn spawn_refresh_worker(app: AppHandle) {
                 if next.root == request.root {
                     request.changes.merge(next.changes);
                     request.opening |= next.opening;
+                    request.changed |= next.changed;
                 } else {
                     // Another vault: whatever was reported for the first one is void.
-                    request = RefreshRequest { root: next.root, changes: ChangedPaths::unknown(), opening: next.opening };
+                    request = RefreshRequest { changes: ChangedPaths::unknown(), ..next };
                 }
             }
             let state = app.state::<AppState>();
@@ -1385,11 +1468,16 @@ fn quit(app: AppHandle) -> ApiResult<()> {
 }
 
 /// Stops the background work and persists the index, once. Runs on the
-/// calling thread and is bounded: the watcher is dropped, the indexing is
+/// calling thread: a running file operation is waited for, however long it
+/// takes; the rest is bounded: the watcher is dropped, the indexing is
 /// cancelled and given [`INDEX_STOP_TIMEOUT`] to stop, then what is in
 /// memory is saved whether it stopped or not.
 fn finalize(app: &AppHandle) {
     let state = app.state::<AppState>();
+    // Before the "once" test, so that every way out (`quit`, the close guard,
+    // the end of the event loop) waits, and none overtakes another that is
+    // waiting. No new operation starts from here on.
+    state.ops.close();
     if state.closing.swap(true, Ordering::AcqRel) {
         return;
     }
@@ -1478,6 +1566,7 @@ fn setup(app: &mut tauri::App, arg_files: Vec<String>, process_start_ms: u64) ->
         tree: Mutex::new(TreeState::default()),
         own_writes: OwnWrites::new(),
         watched: Mutex::new(HashMap::new()),
+        ops: core::OperationLock::new(),
         refresh_tx: Mutex::new(None),
         last_refresh_ms: AtomicU64::new(0),
         timing_log: Mutex::new(()),
@@ -1604,6 +1693,10 @@ fn main() {
             startup_info,
             read_file,
             save_file,
+            create_note,
+            create_folder,
+            reveal_path,
+            copy_path,
             list_vaults,
             add_vault,
             remove_vault,

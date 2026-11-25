@@ -39,6 +39,7 @@ fn error_and_payload_json_shapes() {
         (ErrorCode::Protected, "protected"),
         (ErrorCode::InvalidTarget, "invalid_target"),
         (ErrorCode::IndexNotReady, "index_not_ready"),
+        (ErrorCode::Busy, "busy"),
     ] {
         let error = ApiError::invalid("msg").with_code(code);
         let value = serde_json::to_value(&error).unwrap();
@@ -46,6 +47,10 @@ fn error_and_payload_json_shapes() {
         assert_eq!(serde_json::from_value::<ApiError>(value).unwrap(), error);
         assert_eq!(code.as_str(), name);
     }
+    assert_eq!(
+        serde_json::to_value(rocksy_core::CreatedEntry { path: "/v/n.md".into() }).unwrap(),
+        json!({"path": "/v/n.md"})
+    );
     assert_eq!(serde_json::to_value(TagsProgress { done: 3, total: 9 }).unwrap(), json!({"done": 3, "total": 9}));
     assert_eq!(
         serde_json::to_value(TagsReady { files: 1, tags: 2, occurrences: 3, ms: 4 }).unwrap(),

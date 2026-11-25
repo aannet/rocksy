@@ -1,0 +1,35 @@
+{
+ "scenario": "a5-integrity",
+ "saved": {
+  "treeEntries": 1049,
+  "I1_close": {
+   "closeRequested": true,
+   "exited": true,
+   "exitMs": 46
+  },
+  "I1_vaultDiff_afterReadOnlySession": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 4658
+  },
+  "I2_close": {
+   "closeRequested": true,
+   "exited": true,
+   "exitMs": 45
+  },
+  "I2_vaultDiff_afterOneSave": {
+   "added": [],
+   "removed": [],
+   "changed": [
+    "00_INBOX\\Décision plan 00434.md"
+   ],
+   "files": 4658
+  }
+ },
+ "errors": [
+  {
+   "console": "[{\"type\": \"string\", \"value\": \"Viewport failed to stabilize\"}]"
+  }
+ ]
+}

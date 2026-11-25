@@ -1,0 +1,27 @@
+{
+ "scenario": "a5-security",
+ "saved": {
+  "treeEntries": 1054,
+  "S6_assetProtocol": "{\"vault image\":\"load 32x32 after 4 ms\",\"vault .obsidian image\":\"error after 2 ms\",\"outside image\":\"error after 2 ms\",\"windows wallpaper\":\"error after 2 ms\",\"network image\":\"error after 1278 ms\"}",
+  "S6_fileCommandRefusals": "{\"tried\":27,\"ok\":0,\"out\":{\"create_note dot folder\":\"protected\",\"create_folder dot folder\":\"protected\",\"reveal_path dot folder\":\"protected\",\"copy_path dot folder\":\"protected\",\"create_note outside folder\":\"protected\",\"create_folder outside folder\":\"protected\",\"reveal_path outside folder\":\"protected\",\"copy_path outside folder\":\"protected\",\"create_note dotdot\":\"protected\",\"create_folder dotdot\":\"protected\",\"reveal_path dotdot\":\"protected\",\"copy_path dotdot\":\"protected\",\"create_note junction\":\"protected\",\"create_folder junction\":\"protected\",\"reveal_path junction\":\"protected\",\"copy_path junction\":\"protected\",\"create_note network\":\"protected\",\"create_folder network\":\"protected\",\"reveal_path network\":\"protected\",\"copy_path network\":\"protected\",\"create_note windows\":\"protected\",\"create_folder windows\":\"protected\",\"reveal_path windows\":\"protected\",\"copy_path windows\":\"protected\",\"copy_path vault root\":\"invalid_target\",\"create_folder .obsidian name\":\"invalid_name\",\"create_folder taken\":\"exists\"}}",
+  "S6_vaultDiff_afterRefusals": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 5039
+  },
+  "S6_outsideDiff_afterRefusals": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 2
+  },
+  "cspViolations": "[]",
+  "closed": {
+   "closeRequested": true,
+   "exited": true,
+   "exitMs": 46
+  }
+ },
+ "errors": []
+}

@@ -5,13 +5,14 @@
 // URL parameters: tree=<entries> start=session|arg|fresh|novault open=<vault-relative path> delay=<factor> bigkb=<KB>
 // firstfile=0 (no `StartupInfo.firstFile`)
 import type { Backend } from "../backend";
-import type { ApiError, BackendEvents, FileContent, Fragment, Session, TagCount, Tree, TreeEntry, VaultRef } from "../types";
+import type { ApiError, BackendEvents, CreatedEntry, FileContent, Fragment, Session, TagCount, Tree, TreeEntry, VaultRef } from "../types";
 import { storeLang } from "../i18n";
 import { basename, dirname, extname, isImagePath, isMarkdownPath, isNetworkPath, joinAbs, samePath, toRel } from "../paths";
 import { DEMO_BLOCKS, DEMO_CALLOUTS, DEMO_CANVAS, DEMO_LIVE_PREVIEW, DEMO_OUTSIDE, bigNote, hash, smallNote, svgImage, treeFiles } from "./gen";
 import { scanTags } from "./tagscan";
 import { MockIndex, parseLinks } from "./index";
 import { FileIndex } from "../resolve";
+import { type EntryKind, validateName } from "../names";
 
 const ROOT = "C:\\Vaults\\Demo";
 const ROOT2 = "D:\\Vaults\\Second";
@@ -23,6 +24,8 @@ const NEIGHBOUR_TXT = "C:\\Temp\\Notes\\memo.txt";
 const FORBIDDEN = "C:\\Prive\\secret.md";
 const MAX_READ_BYTES = 50 * 1024 * 1024;
 const MAX_RESULTS = 1000;
+/** Longest absolute path a file operation may create, in UTF-16 units. */
+const MAX_PATH_UNITS = 259;
 const BIG_REL = "01__WORK/__DAILY NOTES DEMO.md";
 
 interface MockFile {
@@ -62,6 +65,14 @@ export interface MockControl {
   closeAcks: number;
   quits: number;
   closedVaults: string[];
+  /** False while the tree of the open vault is not a listing (just opened): file operations answer `index_not_ready`. */
+  indexReady: boolean;
+  /** How long `create_note` / `create_folder` run, in ms: meanwhile another one is `busy`. */
+  opDelayMs: number;
+  /** Paths `reveal_path` was asked to show (no file explorer is started). */
+  revealed: string[];
+  /** Texts `copy_path` would have put in the clipboard (the real clipboard is never touched). */
+  copied: string[];
   /** Saves that were in flight or done when `quit` was called: [done, started]. */
   savesAtQuit: [number, number] | null;
 }
@@ -100,6 +111,13 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
   /** Files opened explicitly by the user: kept by the backend, never supplied by the page. */
   const opened = new Set<string>();
   const deleted = new Set<string>();
+  /** Entries made by `create_note`: kept as they are, never generated again. */
+  const createdNotes = new Set<string>();
+  /** Root of the vault open in the tree. */
+  let openRoot: string | null = null;
+  let operationRunning = false;
+  /** Entries created but not yet in a listing: on "disk", not yet in the tree the guards know. */
+  const unlisted = new Set<string>();
   /** Folders returned by `pick_folder` during this session: the only ones `add_vault` accepts. */
   const pickedFolders = new Set<string>();
   const emit = <K extends keyof BackendEvents>(event: K, payload: BackendEvents[K]) => {
@@ -140,6 +158,10 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
   }
   const trees = new Map<string, MockTree>();
 
+  // Contract order: directories first, case-insensitive alphabetical.
+  const sortEntries = (entries: TreeEntry[]) =>
+    entries.sort((a, b) => (a.isDir === b.isDir ? a.path.toLowerCase().localeCompare(b.path.toLowerCase()) : a.isDir ? -1 : 1));
+
   function buildTree(root: string): MockTree {
     const cached = trees.get(key(root));
     if (cached) return cached;
@@ -161,8 +183,7 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
     const entries: TreeEntry[] = [];
     for (const d of dirs) entries.push({ path: d, isDir: true });
     for (const r of rels) entries.push({ path: r, isDir: false });
-    // Contract order: directories first, case-insensitive alphabetical.
-    entries.sort((a, b) => (a.isDir === b.isDir ? a.path.toLowerCase().localeCompare(b.path.toLowerCase()) : a.isDir ? -1 : 1));
+    sortEntries(entries);
     const byRel = new Map<string, TreeEntry>();
     for (const e of entries) if (!e.isDir) byRel.set(e.path.toLowerCase(), e);
     const built = { rels, entries, byRel };
@@ -284,7 +305,7 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
           index.add(notes[done], f.text, fr.map((x) => x.tag));
           noteLinks(notes[done], f.text);
           // Generated notes are not kept in memory once scanned (10k notes would cost ~20 MB).
-          if (!fixed[notes[done]] && samePath(root, ROOT)) files.delete(key(abs));
+          if (!fixed[notes[done]] && !createdNotes.has(key(abs)) && samePath(root, ROOT)) files.delete(key(abs));
         }
         done++;
       }
@@ -324,6 +345,10 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
     quits: 0,
     closedVaults: [],
     savesAtQuit: null,
+    indexReady: true,
+    opDelayMs: 0,
+    revealed: [],
+    copied: [],
     touch(path, text) {
       const back = deleted.delete(key(path));
       const f = load(path);
@@ -375,6 +400,90 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
     const size = f.size ?? f.text.length;
     if (size > MAX_READ_BYTES) return fail("invalid", `${path} is too large to open (${(size / 1048576).toFixed(1)} MiB, limit 50.0 MiB)`, "too_large");
     return fileContent(path, f);
+  }
+
+  // ---- file operations (docs/specs/tree-operations.md): same refusals, same order as the core
+
+  /** A path the page sent, as the core accepts it: the vault root or a visible entry of the open vault. */
+  function listed(path: string, writes: boolean): { root: string; rel: string; isDir: boolean; abs: string } {
+    const refuse = (what: string) => fail("invalid", `${what}: ${path}`, "protected");
+    const root = openRoot;
+    if (root == null) return refuse("no vault is open");
+    // The access policy: unlike `vaultOf`, it takes a vault root itself.
+    if (!isVault(path) && !(writes ? canWrite(path) : canRead(path))) return refuse("path not allowed");
+    if (!control.indexReady) return fail("conflict", `the files of ${root} are not listed yet`, "index_not_ready");
+    const slashed = path.replace(/\\/g, "/");
+    const base = root.replace(/\\/g, "/");
+    if (slashed.slice(0, base.length).toLowerCase() !== base.toLowerCase()) return refuse("outside the open vault");
+    const rest = slashed.slice(base.length);
+    if (rest === "") return { root, rel: "", isDir: true, abs: root };
+    if (!rest.startsWith("/") || rest === "/") return refuse("outside the open vault");
+    const rel = rest.slice(1);
+    for (const part of rel.split("/")) {
+      const short = part.replace(/[. ]+$/, "");
+      if (!short || short.startsWith(".") || short !== part || part.includes(":")) return refuse("hidden entry or malformed path");
+    }
+    const entry = buildTree(root).entries.find((e) => e.path === rel);
+    if (!entry || unlisted.has(key(joinAbs(root, rel)))) return refuse("not an entry of the vault tree");
+    const abs = joinAbs(root, rel);
+    const parts = rel.split("/");
+    for (let i = 1; i <= parts.length; i++)
+      if (deleted.has(key(joinAbs(root, parts.slice(0, i).join("/"))))) return fail("not_found", `no longer there: ${abs}`);
+    return { root, rel, isDir: entry.isDir, abs };
+  }
+
+  async function create(parent: string, name: string, kind: EntryKind): Promise<CreatedEntry> {
+    if (operationRunning) return fail("conflict", "another file operation is running", "busy");
+    operationRunning = true;
+    try {
+      await sleep(5);
+      if (control.opDelayMs) await new Promise((r) => setTimeout(r, control.opDelayMs));
+      const dir = listed(parent, true);
+      if (!dir.isDir) return fail("invalid", `not a folder: ${parent}`, "invalid_target");
+      const reason = validateName(name, kind);
+      if (reason) return fail("invalid", `invalid name (${reason}): ${name}`, "invalid_name");
+      const leaf = kind === "file" ? `${name}.md` : name;
+      const rel = dir.rel ? `${dir.rel}/${leaf}` : leaf;
+      const abs = joinAbs(dir.root, rel);
+      if (abs.length > MAX_PATH_UNITS) return fail("invalid", `invalid name (path_too_long): ${abs}`, "invalid_name");
+      const tree = buildTree(dir.root);
+      const wanted = rel.toLowerCase();
+      if (tree.entries.some((e) => e.path.toLowerCase() === wanted && !deleted.has(key(joinAbs(dir.root, e.path)))))
+        return fail("conflict", `an entry already exists: ${abs}`, "exists");
+      addEntry(dir.root, tree, { path: rel, isDir: kind === "folder" });
+      return { path: abs };
+    } finally {
+      operationRunning = false;
+    }
+  }
+
+  /** The new entry on "disk", then what the listing that follows tells the page. */
+  function addEntry(root: string, tree: MockTree, entry: TreeEntry) {
+    const abs = joinAbs(root, entry.path);
+    const gone = deleted.delete(key(abs));
+    const others = gone ? tree.entries.filter((e) => e.path.toLowerCase() !== entry.path.toLowerCase()) : tree.entries;
+    tree.entries = sortEntries([...others, entry]);
+    if (!entry.isDir) {
+      tree.rels.push(entry.path);
+      tree.byRel.set(entry.path.toLowerCase(), entry);
+      createdNotes.add(key(abs));
+      files.set(key(abs), { text: "", mtimeMs: Math.max(Date.now(), baseMtime) });
+    }
+    unlisted.add(key(abs));
+    setTimeout(() => {
+      unlisted.delete(key(abs));
+      emit("tree-updated", { root, fromSnapshot: false, entries: tree.entries });
+      if (entry.isDir || !samePath(root, indexRoot)) return;
+      index.setFiles(new FileIndex(tree.entries));
+      index.add(entry.path, "", []);
+      linksGeneration++;
+      if (control.tagsReady) {
+        let occurrences = 0;
+        for (const list of fragsByFile.values()) occurrences += list.length;
+        emit("tags-ready", { files: index.size, tags: counts().length, occurrences, ms: 0, fromCache: false, reread: 1, removed: 0, vault: root });
+        emit("index-ready", indexInfo(0, { reread: 1, removed: 0 }));
+      }
+    }, 20 * delayFactor);
   }
 
   const backend: Backend = {
@@ -450,6 +559,26 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
       }
       return { mtimeMs: f.mtimeMs, size: text.length };
     },
+    async createNote(parent, name) {
+      control.calls.push("create_note");
+      return create(parent, name, "file");
+    },
+    async createFolder(parent, name) {
+      control.calls.push("create_folder");
+      return create(parent, name, "folder");
+    },
+    async revealPath(path) {
+      control.calls.push("reveal_path");
+      await sleep(2);
+      control.revealed.push(listed(path, false).abs);
+    },
+    async copyPath(path, relative) {
+      control.calls.push("copy_path");
+      await sleep(2);
+      const entry = listed(path, false);
+      if (relative && !entry.rel) return fail("invalid", "the vault root has no relative path", "invalid_target");
+      control.copied.push(relative ? entry.rel : entry.abs);
+    },
     async listVaults() {
       return vaults;
     },
@@ -465,11 +594,13 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
     async removeVault(path) {
       control.calls.push("remove_vault");
       vaults = vaults.filter((v) => !samePath(v.path, path));
+      if (openRoot != null && samePath(path, openRoot)) openRoot = null;
       return vaults;
     },
     async closeVault(path) {
       control.calls.push("close_vault");
       control.closedVaults.push(path);
+      if (openRoot != null && samePath(path, openRoot)) openRoot = null;
       if (samePath(path, indexRoot)) {
         // Stops the index pass of that vault: no more events about it.
         tagRun++;
@@ -490,6 +621,9 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
       if (!isVault(path)) return fail("invalid", `not a registered vault: ${path}`);
       const tree = buildTree(path);
       await sleep(25 + tree.entries.length / 1500);
+      // The answer comes from a snapshot: nothing to operate on until the listing below.
+      openRoot = path;
+      control.indexReady = false;
       setTimeout(() => {
         // Background reconciliation: one file appeared since the snapshot.
         const extra: TreeEntry = { path: "00__DEMO/Ajoutée par la réconciliation.md", isDir: false };
@@ -499,6 +633,7 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
           tree.entries = entries;
           tree.byRel.set(extra.path.toLowerCase(), extra);
         }
+        if (openRoot === path) control.indexReady = true;
         emit("tree-updated", { root: path, fromSnapshot: false, entries });
         if (samePath(path, indexRoot)) {
           index.setFiles(new FileIndex(entries));

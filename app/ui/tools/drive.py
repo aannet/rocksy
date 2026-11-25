@@ -265,10 +265,15 @@ def launch_app(app, port, extra_args=None, debug=True):
     return subprocess.Popen(args, env=env, cwd=IT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def hash_tree(root):
+def hash_tree(root, folders=False, mtimes=False):
+    """Fingerprint of a folder: size and SHA-1 per file; with `folders`, one entry per folder too (empty ones
+    show up); with `mtimes`, the modification time of each file (a rewrite with the same bytes shows up)."""
     import hashlib
     out = {}
-    for d, _dirs, files in os.walk(root):
+    for d, dirs, files in os.walk(root):
+        if folders:
+            for name in dirs:
+                out[os.path.relpath(os.path.join(d, name), root) + os.sep] = None
         for f in files:
             full = os.path.join(d, f)
             h = hashlib.sha1()
@@ -278,7 +283,10 @@ def hash_tree(root):
                     if not b:
                         break
                     h.update(b)
-            out[os.path.relpath(full, root)] = [os.path.getsize(full), h.hexdigest()]
+            entry = [os.path.getsize(full), h.hexdigest()]
+            if mtimes:
+                entry.append(os.stat(full).st_mtime_ns)
+            out[os.path.relpath(full, root)] = entry
     return out
 
 
@@ -292,7 +300,7 @@ def describe_bytes(b):
 def py_step(step, mem, results):
     kind = step["py"]
     if kind == "hash":
-        mem[step["save"]] = hash_tree(step["dir"])
+        mem[step["save"]] = hash_tree(step["dir"], step.get("folders", False), step.get("mtimes", False))
         return {"files": len(mem[step["save"]])}
     if kind == "diff":
         a, b = mem[step["a"]], mem[step["b"]]
@@ -325,6 +333,13 @@ def py_step(step, mem, results):
         with open(step["path"], mode) as f:
             f.write(data)
         return {"size": os.path.getsize(step["path"])}
+    if kind == "junction":
+        # A directory junction `path` -> `target`, both inside the test folder.
+        assert all(step[k].lower().startswith(IT.lower()) for k in ("path", "target"))
+        r = subprocess.run(["cmd", "/c", "mklink", "/J", step["path"], step["target"]], capture_output=True, text=True)
+        if r.returncode:
+            raise RuntimeError("mklink failed: " + r.stderr[-300:])
+        return True
     if kind == "delete":
         os.remove(step["path"])
         return True
