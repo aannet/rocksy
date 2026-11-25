@@ -17,6 +17,7 @@ Conditions of every measurement so far: synthetic vaults on a local disk (`C:`),
 - `release/install.ps1`: never executed on any machine. Only its syntax and its PATH handling were checked.
 - Opening an external link in the system browser (the call is verified, the launch is not).
 - IME (input method editors): no source records a check; treat as unverified.
+- File operations for 0.3.0 and later (spike `tools/spike-fs/`, `runs/2026-11-25_0107_spike-fs/notes.md`): no-replace rename, case-only rename and junction detection were tried on local NTFS only; symbolic links, Google Drive and the whole Recycle Bin path (never executed) are unverified and are for the owner to run.
 - The watcher on Google Drive: the app relies on the focus safety net if Drive sends no notification, but notification delivery on Drive was not verified.
 - The first real-vault timings with the manual timers (F8/F9), and the Obsidian baseline on a comparable scope (the old Obsidian baseline folder was an empty placeholder, now `docs/archive/obsidian-baseline-runs/`).
 

@@ -1,0 +1,52 @@
+spike-fs report
+work folder: %USERPROFILE%\rocksy-test\wt-lot-p\target\rocksy-spike-fs-1795565201750-39536
+recycle test: disabled
+
+== volume (read-only queries)
+[INFO] volume root: C:\
+[INFO] GetDriveTypeW: 3 (2 removable, 3 fixed, 4 remote)
+[INFO] file system: NTFS, flags 0x03e72eff
+[INFO] SHQueryRecycleBinW: succeeded
+
+== 1. rename without replacement (MoveFileExW, flags 0)
+[PASS] file-to-free-name: ok
+[PASS] folder-to-free-name: ok
+[PASS] file-onto-file: Win32 error 183 (0x800700b7) Impossible de créer un fichier déjà existant.; both sides untouched: true
+[PASS] file-onto-file-other-case: Win32 error 183 (0x800700b7) Impossible de créer un fichier déjà existant.; both sides untouched: true
+[PASS] file-onto-empty-folder: Win32 error 183 (0x800700b7) Impossible de créer un fichier déjà existant.; both sides untouched: true
+[PASS] file-onto-full-folder: Win32 error 183 (0x800700b7) Impossible de créer un fichier déjà existant.; both sides untouched: true
+[PASS] folder-onto-file: Win32 error 183 (0x800700b7) Impossible de créer un fichier déjà existant.; both sides untouched: true
+[PASS] folder-onto-empty-folder: Win32 error 183 (0x800700b7) Impossible de créer un fichier déjà existant.; both sides untouched: true
+[PASS] folder-onto-full-folder: Win32 error 183 (0x800700b7) Impossible de créer un fichier déjà existant.; both sides untouched: true
+[PASS] onto-name-equal-ignoring-case: Win32 error 183 (0x800700b7) Impossible de créer un fichier déjà existant.; listing: ["a.md", "target.md"]
+[PASS] folder-into-own-subfolder: Win32 error 87 (0x80070057) Paramètre incorrect.
+[PASS] destination-parent-missing: Win32 error 3 (0x80070003) Le chemin d’accès spécifié est introuvable.
+[INFO] file-onto-itself: ok; listing: ["a.md"]
+[INFO] contrast std::fs::rename file-onto-file: ok; b.md now holds Some("source")
+[INFO] rename-file-open-with-share-delete: ok
+[INFO] rename-folder-with-open-child: Win32 error 5 (0x80070005) Accès refusé.
+
+== 2. case-only rename
+[PASS] case-file: ok; listing after: ["Note.md"]; content kept: true
+[PASS] case-file-accented: ok; listing after: ["Été.md"]; content kept: true
+[PASS] case-extension: ok; listing after: ["note.md"]; content kept: true
+[PASS] case-folder: ok; listing after: ["Projects"]; content kept: true
+[INFO] volume lookup ignores case: true
+
+== 3. reparse points (junctions, symbolic links)
+[PASS] ordinary-file: attributes 0x00000020, reparse point false, tag none, std is_symlink false, is_dir false
+[PASS] ordinary-empty-file: attributes 0x00000020, reparse point false, tag none, std is_symlink false, is_dir false
+[PASS] ordinary-folder: attributes 0x00000010, reparse point false, tag none, std is_symlink false, is_dir true
+[PASS] hard-link (expected: looks ordinary): attributes 0x00000020, reparse point false, tag none, std is_symlink false, is_dir false
+[PASS] junction: attributes 0x00000410, reparse point true, tag mount point (junction), std is_symlink true, is_dir false
+[INFO] file reached through the junction: attributes 0x00000020, reparse point false, tag none, std is_symlink false, is_dir false
+[INFO] canonicalize through the junction resolves to target-dir: true
+[PASS] rename-junction-moves-the-link-only: Ok(()); listing: ["empty.md", "file.md", "hard.md", "junction-renamed", "target-dir"]
+[INFO] symlink-to-folder: not created (needs developer mode or elevation): Le client ne dispose pas d’un privilège nécessaire. (os error 1314)
+[INFO] symlink-to-file: not created (needs developer mode or elevation): Le client ne dispose pas d’un privilège nécessaire. (os error 1314)
+
+== recycle bin
+[INFO] skipped: no --trash flag: nothing was deleted or sent to the Recycle Bin
+
+summary: 22 PASS, 0 FAIL
+the work folder is left in place; delete it by hand after reading the report
