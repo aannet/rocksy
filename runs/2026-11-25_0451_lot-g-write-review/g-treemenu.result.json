@@ -1,0 +1,1330 @@
+{
+  "scenario": "g-treemenu",
+  "saved": {
+    "attachMs": 582,
+    "treeEntries": 1050,
+    "names": {
+      "note": "LLM/Modèle hypothèse 00026.md",
+      "cutNote": "00_INBOX/équipe 000-00/Revue architecture 00005.md",
+      "rootFile": "Racine du scenario.md",
+      "folders": [
+        "00_INBOX",
+        "01_WORK",
+        "_ASSETS",
+        "AI",
+        "LLM",
+        "MEETINGS",
+        "PERMANENT",
+        "PERSONAL",
+        "TASKS",
+        "TEMPLATES",
+        "WRITE"
+      ]
+    },
+    "S1_before": {
+      "links": 10,
+      "notes": 6
+    },
+    "S1_menu": {
+      "menu": [
+        "Couper",
+        "Renommer",
+        "Copier le chemin",
+        "Copier le chemin relatif",
+        "Afficher dans l'Explorateur"
+      ],
+      "clipboard": null,
+      "dimmed": [],
+      "active": "LLM/Modèle hypothèse 00026.md",
+      "tab": "Modèle hypothèse 00026",
+      "deleted": null,
+      "expanded": [
+        "LLM"
+      ],
+      "stored": [
+        "LLM"
+      ],
+      "toast": "",
+      "dialog": false
+    },
+    "S1_dialog": {
+      "title": "Renommer « Modèle hypothèse 00026 »",
+      "value": "Modèle hypothèse 00026",
+      "selected": "Modèle hypothèse 00026",
+      "suffix": ".md",
+      "reason": "",
+      "ok": true
+    },
+    "S1_typed": {
+      "reason": "",
+      "ok": true
+    },
+    "S1_finish": {
+      "preview": null,
+      "running": false
+    },
+    "S1_after": {
+      "menu": null,
+      "clipboard": null,
+      "dimmed": [],
+      "active": "LLM/Modele renomme menu.md",
+      "tab": "Modele renomme menu",
+      "deleted": null,
+      "expanded": [
+        "LLM"
+      ],
+      "stored": [
+        "LLM"
+      ],
+      "toast": "Fait : 10 liens mis à jour.",
+      "dialog": false
+    },
+    "S1_links": {
+      "newLinks": [
+        1,
+        5,
+        1,
+        1,
+        1,
+        1
+      ],
+      "oldLinks": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "S1_diff": {
+      "added": [
+        "LLM\\Modele renomme menu.md"
+      ],
+      "removed": [
+        "LLM\\Modèle hypothèse 00026.md"
+      ],
+      "changed": [
+        "00_INBOX\\Décision plan 00434.md",
+        "01_WORK\\__DAILY NOTES SYNTH.md",
+        "01_WORK\\roadmap 000-01\\Revue étude 00066.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\Synthèse périmètre 00418.md",
+        "PERMANENT\\note 000-21\\client 000-32\\Audit risque 00255.md",
+        "WRITE\\hypothèse 000-08\\atelier 000-37\\arbitrage 000-54\\Réunion revue 00406.md"
+      ],
+      "files": 5031
+    },
+    "S1_undo": {
+      "moved": true,
+      "edited": 6,
+      "skipped": 0
+    },
+    "S1_undoDiffBytes": {
+      "added": [],
+      "removed": [],
+      "changed": [],
+      "files": 5031
+    },
+    "S1_afterUndo": {
+      "menu": null,
+      "clipboard": null,
+      "dimmed": [],
+      "active": "LLM/Modèle hypothèse 00026.md",
+      "tab": "Modèle hypothèse 00026",
+      "deleted": null,
+      "expanded": [
+        "LLM"
+      ],
+      "stored": [
+        "LLM"
+      ],
+      "toast": "",
+      "dialog": false
+    },
+    "S2_name": "MODÈLE HYPOTHÈSE 00026",
+    "S2_dialog": {
+      "title": "Renommer « Modèle hypothèse 00026 »",
+      "value": "Modèle hypothèse 00026",
+      "selected": "Modèle hypothèse 00026",
+      "suffix": ".md",
+      "reason": "",
+      "ok": true
+    },
+    "S2_typed": {
+      "reason": "",
+      "ok": true
+    },
+    "S2_finish": {
+      "preview": null,
+      "running": false
+    },
+    "S2_after": {
+      "menu": null,
+      "clipboard": null,
+      "dimmed": [],
+      "active": "LLM/MODÈLE HYPOTHÈSE 00026.md",
+      "tab": "MODÈLE HYPOTHÈSE 00026",
+      "deleted": null,
+      "expanded": [
+        "LLM"
+      ],
+      "stored": [
+        "LLM"
+      ],
+      "toast": "Fait : 0 lien mis à jour.",
+      "dialog": false
+    },
+    "S2_diff": {
+      "added": [
+        "LLM\\MODÈLE HYPOTHÈSE 00026.md"
+      ],
+      "removed": [
+        "LLM\\Modèle hypothèse 00026.md"
+      ],
+      "changed": [],
+      "files": 5031
+    },
+    "S2_undo": {
+      "moved": true,
+      "edited": 0,
+      "skipped": 0
+    },
+    "S2_undoDiffBytes": {
+      "added": [],
+      "removed": [],
+      "changed": [],
+      "files": 5031
+    },
+    "S2_afterUndo": {
+      "menu": null,
+      "clipboard": null,
+      "dimmed": [],
+      "active": "LLM/Modèle hypothèse 00026.md",
+      "tab": "Modèle hypothèse 00026",
+      "deleted": null,
+      "expanded": [
+        "LLM"
+      ],
+      "stored": [
+        "LLM"
+      ],
+      "toast": "",
+      "dialog": false
+    },
+    "S3_menu": {
+      "menu": [
+        "Nouvelle note",
+        "Nouveau dossier",
+        "Couper",
+        "Renommer",
+        "Copier le chemin",
+        "Copier le chemin relatif",
+        "Afficher dans l'Explorateur"
+      ],
+      "clipboard": null,
+      "dimmed": [],
+      "active": "MEETINGS/Architecture plan 00341.md",
+      "tab": "Architecture plan 00341",
+      "deleted": null,
+      "expanded": [
+        "LLM",
+        "MEETINGS"
+      ],
+      "stored": [
+        "LLM",
+        "MEETINGS"
+      ],
+      "toast": "",
+      "dialog": false
+    },
+    "S3_dialog": {
+      "title": "Renommer « MEETINGS »",
+      "value": "MEETINGS",
+      "selected": "MEETINGS",
+      "suffix": null,
+      "reason": "",
+      "ok": true
+    },
+    "S3_typed": {
+      "reason": "",
+      "ok": true
+    },
+    "S3_finish": {
+      "preview": "Renommer ou déplacer « MEETINGS » ?0 note sera modifiée (0 lien).Certains liens ou canevas ne pourront pas suivre :Canevas qui pointent vers un fichier déplacé (jamais modifiés) :01_WORK/Canvas dense.canvas (1)Appliquer quand mêmeAnnuler",
+      "running": false
+    },
+    "S3_after": {
+      "menu": null,
+      "clipboard": null,
+      "dimmed": [],
+      "active": "Meetings/Architecture plan 00341.md",
+      "tab": "Architecture plan 00341",
+      "deleted": null,
+      "expanded": [
+        "LLM",
+        "Meetings"
+      ],
+      "stored": [
+        "LLM",
+        "Meetings"
+      ],
+      "toast": "Fait : 0 lien mis à jour.",
+      "dialog": false
+    },
+    "S3_listed": {
+      "menu": null,
+      "clipboard": null,
+      "dimmed": [],
+      "active": "Meetings/Architecture plan 00341.md",
+      "tab": "Architecture plan 00341",
+      "deleted": null,
+      "expanded": [
+        "LLM",
+        "Meetings"
+      ],
+      "stored": [
+        "LLM",
+        "Meetings"
+      ],
+      "toast": "Fait : 0 lien mis à jour.",
+      "dialog": false
+    },
+    "S3_diff": {
+      "added": [
+        "Meetings\\",
+        "Meetings\\Architecture plan 00341.md",
+        "Meetings\\Atelier décision 00399.md",
+        "Meetings\\Backlog backlog 00196.md",
+        "Meetings\\Budget équipe 00450.md",
+        "Meetings\\Chantier chantier 00194.md",
+        "Meetings\\Données audit 00111.md",
+        "Meetings\\Revue périmètre 00171.md",
+        "Meetings\\Réunion bilan 00339.md",
+        "Meetings\\Synthèse périmètre 00249.md",
+        "Meetings\\architecture 000-10\\",
+        "Meetings\\architecture 000-10\\Revue décision 00120.md",
+        "Meetings\\architecture 000-10\\livrable 000-38\\",
+        "Meetings\\architecture 000-10\\livrable 000-38\\Bilan cadre 00240.md",
+        "Meetings\\architecture 000-10\\livrable 000-38\\Cadre stratégie 00438.md",
+        "Meetings\\architecture 000-10\\livrable 000-38\\Plan outil 00067.md",
+        "Meetings\\architecture 000-10\\livrable 000-38\\client 000-55\\",
+        "Meetings\\architecture 000-10\\livrable 000-38\\client 000-55\\Architecture hypothèse 00089.md",
+        "Meetings\\architecture 000-10\\livrable 000-38\\client 000-55\\Budget note 00009.md",
+        "Meetings\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\",
+        "Meetings\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Chantier arbitrage 00264.md",
+        "Meetings\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Doc qualité 000-0081.excalidraw",
+        "Meetings\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Idée équipe 00416.md",
+        "Meetings\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Livrable qualité 00017.md",
+        "Meetings\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Livrable roadmap 00281.md",
+        "Meetings\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Outil audit 00136.md",
+        "Meetings\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Projet réunion 00247.md",
+        "Meetings\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Réunion scénario 00246.md",
+        "Meetings\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Synthèse atelier 00090.md",
+        "Meetings\\architecture 000-10\\livrable 000-38\\Étude backlog 00187.md",
+        "Meetings\\architecture 000-10\\périmètre 000-24\\",
+        "Meetings\\architecture 000-10\\périmètre 000-24\\Client séance 00374.md",
+        "Meetings\\architecture 000-10\\périmètre 000-24\\Doc hypothèse 000-0442.pdf",
+        "Meetings\\architecture 000-10\\périmètre 000-24\\Hypothèse décision 00044.md",
+        "Meetings\\architecture 000-10\\périmètre 000-24\\Livrable roadmap 00128.md",
+        "Meetings\\architecture 000-10\\périmètre 000-24\\Modèle format 00248.md",
+        "Meetings\\architecture 000-10\\périmètre 000-24\\Projet bilan 00122.md",
+        "Meetings\\architecture 000-10\\périmètre 000-24\\Synthèse réunion 00470.md",
+        "Meetings\\hypothèse 000-07\\",
+        "Meetings\\hypothèse 000-07\\Client équipe 00149.md",
+        "Meetings\\hypothèse 000-07\\Hypothèse réunion 00224.md",
+        "Meetings\\hypothèse 000-07\\Modèle backlog 00333.md",
+        "Meetings\\hypothèse 000-07\\Risque outil 00379.md",
+        "Meetings\\hypothèse 000-07\\Scénario équipe 00219.md",
+        "Meetings\\hypothèse 000-07\\outil 000-42\\",
+        "Meetings\\hypothèse 000-07\\outil 000-42\\Backlog roadmap 00262.md",
+        "Meetings\\hypothèse 000-07\\outil 000-42\\Doc bilan 000-0323.gdoc",
+        "Meetings\\hypothèse 000-07\\outil 000-42\\Doc risque 000-0164.pdf",
+        "Meetings\\hypothèse 000-07\\outil 000-42\\Livrable bilan 00038.md",
+        "Meetings\\hypothèse 000-07\\outil 000-42\\Périmètre étude 00156.md",
+        "Meetings\\hypothèse 000-07\\outil 000-42\\Réunion budget 00482.md",
+        "Meetings\\hypothèse 000-07\\outil 000-42\\Séance revue 00388.md",
+        "Meetings\\hypothèse 000-07\\outil 000-42\\revue 000-61\\",
+        "Meetings\\hypothèse 000-07\\outil 000-42\\revue 000-61\\Atelier stratégie 00375.md",
+        "Meetings\\hypothèse 000-07\\outil 000-42\\revue 000-61\\Format veille 00099.md",
+        "Meetings\\hypothèse 000-07\\outil 000-42\\revue 000-61\\Hypothèse projet 00456.md",
+        "Meetings\\hypothèse 000-07\\outil 000-42\\revue 000-61\\Modèle plan 00485.md",
+        "Meetings\\hypothèse 000-07\\outil 000-42\\revue 000-61\\Veille chantier 00292.md",
+        "Meetings\\hypothèse 000-07\\périmètre 000-44\\",
+        "Meetings\\hypothèse 000-07\\périmètre 000-44\\Plan audit 00337.md",
+        "Meetings\\hypothèse 000-07\\équipe 000-09\\",
+        "Meetings\\hypothèse 000-07\\équipe 000-09\\Bilan chantier 00276.md",
+        "Meetings\\hypothèse 000-07\\équipe 000-09\\Chantier atelier 00256.md",
+        "Meetings\\hypothèse 000-07\\équipe 000-09\\Projet arbitrage 00118.md",
+        "Meetings\\hypothèse 000-07\\équipe 000-09\\Réunion plan 00114.md",
+        "Meetings\\hypothèse 000-07\\équipe 000-09\\Séance carte 00061.md",
+        "Meetings\\hypothèse 000-07\\étude 000-60\\",
+        "Meetings\\hypothèse 000-07\\étude 000-60\\Atelier arbitrage 00299.md",
+        "Meetings\\hypothèse 000-07\\étude 000-60\\Doc décision 000-0301.docx",
+        "Meetings\\projet 000-27\\",
+        "Meetings\\projet 000-27\\Backlog backlog 00006.md",
+        "Meetings\\projet 000-27\\Cadre chantier 00139.md",
+        "Meetings\\projet 000-27\\Doc audit 000-0073.docx",
+        "Meetings\\projet 000-27\\Note périmètre 00260.md",
+        "Meetings\\projet 000-27\\Séance périmètre 00435.md",
+        "Meetings\\projet 000-27\\__Qualité veille 00449.md",
+        "Meetings\\risque 000-63\\",
+        "Meetings\\risque 000-63\\Audit périmètre 00293.md",
+        "Meetings\\risque 000-63\\Hypothèse outil 00330.md",
+        "Meetings\\risque 000-63\\Processus architecture 00127.excalidraw.md",
+        "Meetings\\risque 000-63\\Revue réunion 00356.md",
+        "Meetings\\risque 000-63\\Scénario budget 00459.md",
+        "Meetings\\risque 000-63\\Séance stratégie 00468.md",
+        "Meetings\\risque 000-63\\Veille projet 00135.md",
+        "Meetings\\roadmap 000-15\\",
+        "Meetings\\roadmap 000-15\\Chantier revue 00318.md",
+        "Meetings\\roadmap 000-15\\Revue bilan 00057.md",
+        "Meetings\\roadmap 000-15\\Stratégie architecture 00095.md"
+      ],
+      "removed": [
+        "MEETINGS\\",
+        "MEETINGS\\Architecture plan 00341.md",
+        "MEETINGS\\Atelier décision 00399.md",
+        "MEETINGS\\Backlog backlog 00196.md",
+        "MEETINGS\\Budget équipe 00450.md",
+        "MEETINGS\\Chantier chantier 00194.md",
+        "MEETINGS\\Données audit 00111.md",
+        "MEETINGS\\Revue périmètre 00171.md",
+        "MEETINGS\\Réunion bilan 00339.md",
+        "MEETINGS\\Synthèse périmètre 00249.md",
+        "MEETINGS\\architecture 000-10\\",
+        "MEETINGS\\architecture 000-10\\Revue décision 00120.md",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\Bilan cadre 00240.md",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\Cadre stratégie 00438.md",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\Plan outil 00067.md",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\client 000-55\\",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\client 000-55\\Architecture hypothèse 00089.md",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\client 000-55\\Budget note 00009.md",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Chantier arbitrage 00264.md",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Doc qualité 000-0081.excalidraw",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Idée équipe 00416.md",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Livrable qualité 00017.md",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Livrable roadmap 00281.md",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Outil audit 00136.md",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Projet réunion 00247.md",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Réunion scénario 00246.md",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\client 000-55\\outil 000-80\\Synthèse atelier 00090.md",
+        "MEETINGS\\architecture 000-10\\livrable 000-38\\Étude backlog 00187.md",
+        "MEETINGS\\architecture 000-10\\périmètre 000-24\\",
+        "MEETINGS\\architecture 000-10\\périmètre 000-24\\Client séance 00374.md",
+        "MEETINGS\\architecture 000-10\\périmètre 000-24\\Doc hypothèse 000-0442.pdf",
+        "MEETINGS\\architecture 000-10\\périmètre 000-24\\Hypothèse décision 00044.md",
+        "MEETINGS\\architecture 000-10\\périmètre 000-24\\Livrable roadmap 00128.md",
+        "MEETINGS\\architecture 000-10\\périmètre 000-24\\Modèle format 00248.md",
+        "MEETINGS\\architecture 000-10\\périmètre 000-24\\Projet bilan 00122.md",
+        "MEETINGS\\architecture 000-10\\périmètre 000-24\\Synthèse réunion 00470.md",
+        "MEETINGS\\hypothèse 000-07\\",
+        "MEETINGS\\hypothèse 000-07\\Client équipe 00149.md",
+        "MEETINGS\\hypothèse 000-07\\Hypothèse réunion 00224.md",
+        "MEETINGS\\hypothèse 000-07\\Modèle backlog 00333.md",
+        "MEETINGS\\hypothèse 000-07\\Risque outil 00379.md",
+        "MEETINGS\\hypothèse 000-07\\Scénario équipe 00219.md",
+        "MEETINGS\\hypothèse 000-07\\outil 000-42\\",
+        "MEETINGS\\hypothèse 000-07\\outil 000-42\\Backlog roadmap 00262.md",
+        "MEETINGS\\hypothèse 000-07\\outil 000-42\\Doc bilan 000-0323.gdoc",
+        "MEETINGS\\hypothèse 000-07\\outil 000-42\\Doc risque 000-0164.pdf",
+        "MEETINGS\\hypothèse 000-07\\outil 000-42\\Livrable bilan 00038.md",
+        "MEETINGS\\hypothèse 000-07\\outil 000-42\\Périmètre étude 00156.md",
+        "MEETINGS\\hypothèse 000-07\\outil 000-42\\Réunion budget 00482.md",
+        "MEETINGS\\hypothèse 000-07\\outil 000-42\\Séance revue 00388.md",
+        "MEETINGS\\hypothèse 000-07\\outil 000-42\\revue 000-61\\",
+        "MEETINGS\\hypothèse 000-07\\outil 000-42\\revue 000-61\\Atelier stratégie 00375.md",
+        "MEETINGS\\hypothèse 000-07\\outil 000-42\\revue 000-61\\Format veille 00099.md",
+        "MEETINGS\\hypothèse 000-07\\outil 000-42\\revue 000-61\\Hypothèse projet 00456.md",
+        "MEETINGS\\hypothèse 000-07\\outil 000-42\\revue 000-61\\Modèle plan 00485.md",
+        "MEETINGS\\hypothèse 000-07\\outil 000-42\\revue 000-61\\Veille chantier 00292.md",
+        "MEETINGS\\hypothèse 000-07\\périmètre 000-44\\",
+        "MEETINGS\\hypothèse 000-07\\périmètre 000-44\\Plan audit 00337.md",
+        "MEETINGS\\hypothèse 000-07\\équipe 000-09\\",
+        "MEETINGS\\hypothèse 000-07\\équipe 000-09\\Bilan chantier 00276.md",
+        "MEETINGS\\hypothèse 000-07\\équipe 000-09\\Chantier atelier 00256.md",
+        "MEETINGS\\hypothèse 000-07\\équipe 000-09\\Projet arbitrage 00118.md",
+        "MEETINGS\\hypothèse 000-07\\équipe 000-09\\Réunion plan 00114.md",
+        "MEETINGS\\hypothèse 000-07\\équipe 000-09\\Séance carte 00061.md",
+        "MEETINGS\\hypothèse 000-07\\étude 000-60\\",
+        "MEETINGS\\hypothèse 000-07\\étude 000-60\\Atelier arbitrage 00299.md",
+        "MEETINGS\\hypothèse 000-07\\étude 000-60\\Doc décision 000-0301.docx",
+        "MEETINGS\\projet 000-27\\",
+        "MEETINGS\\projet 000-27\\Backlog backlog 00006.md",
+        "MEETINGS\\projet 000-27\\Cadre chantier 00139.md",
+        "MEETINGS\\projet 000-27\\Doc audit 000-0073.docx",
+        "MEETINGS\\projet 000-27\\Note périmètre 00260.md",
+        "MEETINGS\\projet 000-27\\Séance périmètre 00435.md",
+        "MEETINGS\\projet 000-27\\__Qualité veille 00449.md",
+        "MEETINGS\\risque 000-63\\",
+        "MEETINGS\\risque 000-63\\Audit périmètre 00293.md",
+        "MEETINGS\\risque 000-63\\Hypothèse outil 00330.md",
+        "MEETINGS\\risque 000-63\\Processus architecture 00127.excalidraw.md",
+        "MEETINGS\\risque 000-63\\Revue réunion 00356.md",
+        "MEETINGS\\risque 000-63\\Scénario budget 00459.md",
+        "MEETINGS\\risque 000-63\\Séance stratégie 00468.md",
+        "MEETINGS\\risque 000-63\\Veille projet 00135.md",
+        "MEETINGS\\roadmap 000-15\\",
+        "MEETINGS\\roadmap 000-15\\Chantier revue 00318.md",
+        "MEETINGS\\roadmap 000-15\\Revue bilan 00057.md",
+        "MEETINGS\\roadmap 000-15\\Stratégie architecture 00095.md"
+      ],
+      "changed": [],
+      "files": 5031
+    },
+    "S3_undo": {
+      "moved": true,
+      "edited": 0,
+      "skipped": 0
+    },
+    "S3_undoDiffBytes": {
+      "added": [],
+      "removed": [],
+      "changed": [],
+      "files": 5031
+    },
+    "S3_afterUndo": {
+      "menu": null,
+      "clipboard": null,
+      "dimmed": [],
+      "active": "MEETINGS/Architecture plan 00341.md",
+      "tab": "Architecture plan 00341",
+      "deleted": null,
+      "expanded": [
+        "LLM",
+        "MEETINGS"
+      ],
+      "stored": [
+        "LLM",
+        "MEETINGS"
+      ],
+      "toast": "",
+      "dialog": false
+    },
+    "S4_cut": {
+      "menu": null,
+      "clipboard": {
+        "mode": "cut",
+        "path": "00_INBOX/équipe 000-00/Revue architecture 00005.md"
+      },
+      "dimmed": [
+        {
+          "path": "00_INBOX/équipe 000-00/Revue architecture 00005.md",
+          "opacity": "0.5"
+        }
+      ],
+      "active": "MEETINGS/Architecture plan 00341.md",
+      "tab": "Architecture plan 00341",
+      "deleted": null,
+      "expanded": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "LLM",
+        "MEETINGS"
+      ],
+      "stored": [
+        "LLM",
+        "MEETINGS"
+      ],
+      "toast": "",
+      "dialog": false
+    },
+    "S4_dest": {
+      "dest": "01_WORK",
+      "source": "00_INBOX/équipe 000-00/Revue architecture 00005.md"
+    },
+    "S4_menu": {
+      "menu": [
+        "Nouvelle note",
+        "Nouveau dossier",
+        "Couper",
+        "Coller",
+        "Renommer",
+        "Copier le chemin",
+        "Copier le chemin relatif",
+        "Afficher dans l'Explorateur"
+      ],
+      "clipboard": {
+        "mode": "cut",
+        "path": "00_INBOX/équipe 000-00/Revue architecture 00005.md"
+      },
+      "dimmed": [
+        {
+          "path": "00_INBOX/équipe 000-00/Revue architecture 00005.md",
+          "opacity": "0.5"
+        }
+      ],
+      "active": "MEETINGS/Architecture plan 00341.md",
+      "tab": "Architecture plan 00341",
+      "deleted": null,
+      "expanded": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "LLM",
+        "MEETINGS"
+      ],
+      "stored": [
+        "LLM",
+        "MEETINGS"
+      ],
+      "toast": "",
+      "dialog": false
+    },
+    "S4_finish": {
+      "preview": "Renommer ou déplacer « Revue architecture 00005.md » ?0 note sera modifiée (0 lien).Certains liens ou canevas ne pourront pas suivre :Canevas qui pointent vers un fichier déplacé (jamais modifiés) :01_WORK/Canvas dense.canvas (3)Appliquer quand mêmeAnnuler",
+      "running": false
+    },
+    "S4_after": {
+      "menu": null,
+      "clipboard": null,
+      "dimmed": [],
+      "active": "MEETINGS/Architecture plan 00341.md",
+      "tab": "Architecture plan 00341",
+      "deleted": null,
+      "expanded": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "LLM",
+        "MEETINGS"
+      ],
+      "stored": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "LLM",
+        "MEETINGS"
+      ],
+      "toast": "Fait : 0 lien mis à jour.",
+      "dialog": false
+    },
+    "S4_diff": {
+      "added": [
+        "01_WORK\\Revue architecture 00005.md"
+      ],
+      "removed": [
+        "00_INBOX\\équipe 000-00\\Revue architecture 00005.md"
+      ],
+      "changed": [],
+      "files": 5031
+    },
+    "S4_undo": {
+      "moved": true,
+      "edited": 0,
+      "skipped": 0
+    },
+    "S4_undoDiffBytes": {
+      "added": [],
+      "removed": [],
+      "changed": [],
+      "files": 5031
+    },
+    "S4_afterUndo": {
+      "menu": null,
+      "clipboard": null,
+      "dimmed": [],
+      "active": "MEETINGS/Architecture plan 00341.md",
+      "tab": "Architecture plan 00341",
+      "deleted": null,
+      "expanded": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "LLM",
+        "MEETINGS"
+      ],
+      "stored": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "LLM",
+        "MEETINGS"
+      ],
+      "toast": "",
+      "dialog": false
+    },
+    "S5_cut": {
+      "menu": null,
+      "clipboard": {
+        "mode": "cut",
+        "path": "01_WORK/roadmap 000-01"
+      },
+      "dimmed": [
+        {
+          "path": "01_WORK/roadmap 000-01",
+          "opacity": "0.5"
+        }
+      ],
+      "active": "MEETINGS/Architecture plan 00341.md",
+      "tab": "Architecture plan 00341",
+      "deleted": null,
+      "expanded": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "01_WORK",
+        "01_WORK/roadmap 000-01",
+        "01_WORK/roadmap 000-01/format 000-05",
+        "LLM",
+        "MEETINGS"
+      ],
+      "stored": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "LLM",
+        "MEETINGS"
+      ],
+      "toast": "",
+      "dialog": false
+    },
+    "S5_menu": {
+      "menu": [
+        "Couper",
+        "Coller",
+        "Renommer",
+        "Copier le chemin",
+        "Copier le chemin relatif",
+        "Afficher dans l'Explorateur"
+      ],
+      "clipboard": {
+        "mode": "cut",
+        "path": "01_WORK/roadmap 000-01"
+      },
+      "dimmed": [],
+      "active": "MEETINGS/Architecture plan 00341.md",
+      "tab": "Architecture plan 00341",
+      "deleted": null,
+      "expanded": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "01_WORK",
+        "01_WORK/roadmap 000-01",
+        "01_WORK/roadmap 000-01/format 000-05",
+        "LLM",
+        "MEETINGS"
+      ],
+      "stored": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "LLM",
+        "MEETINGS"
+      ],
+      "toast": "",
+      "dialog": false
+    },
+    "S5_finish": {
+      "preview": "Renommer ou déplacer « roadmap 000-01 » ?20 notes seront modifiées (20 liens).Certains liens ou canevas ne pourront pas suivre :Canevas qui pointent vers un fichier déplacé (jamais modifiés) :01_WORK/Canvas dense.canvas (6)01_WORK/Canvas simple.canvas (1)Appliquer quand mêmeAnnuler",
+      "running": false
+    },
+    "S5_after": {
+      "menu": null,
+      "clipboard": null,
+      "dimmed": [],
+      "active": "MEETINGS/Architecture plan 00341.md",
+      "tab": "Architecture plan 00341",
+      "deleted": null,
+      "expanded": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "01_WORK",
+        "LLM",
+        "MEETINGS",
+        "roadmap 000-01",
+        "roadmap 000-01/format 000-05"
+      ],
+      "stored": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "01_WORK",
+        "LLM",
+        "MEETINGS",
+        "roadmap 000-01",
+        "roadmap 000-01/format 000-05"
+      ],
+      "toast": "Fait : 20 liens mis à jour.",
+      "dialog": false
+    },
+    "S5_row": 59,
+    "S5_diff": {
+      "added": [
+        "roadmap 000-01\\",
+        "roadmap 000-01\\Atelier chantier 00030.md",
+        "roadmap 000-01\\Bilan outil 00016.md",
+        "roadmap 000-01\\Décision cadre 00188.md",
+        "roadmap 000-01\\Hypothèse décision 00130.md",
+        "roadmap 000-01\\Note équipe 00148.md",
+        "roadmap 000-01\\Outil projet 00320.md",
+        "roadmap 000-01\\Revue étude 00066.md",
+        "roadmap 000-01\\Risque périmètre 00440.md",
+        "roadmap 000-01\\Synthèse architecture 00168.md",
+        "roadmap 000-01\\carte 000-48\\",
+        "roadmap 000-01\\carte 000-48\\Audit synthèse 00060.md",
+        "roadmap 000-01\\carte 000-48\\Backlog données 00414.excalidraw.md",
+        "roadmap 000-01\\carte 000-48\\Cadre backlog 00462.md",
+        "roadmap 000-01\\carte 000-48\\Chantier décision 00059.md",
+        "roadmap 000-01\\carte 000-48\\Doc chantier 000-0021.canvas",
+        "roadmap 000-01\\carte 000-48\\Décision budget 00051.md",
+        "roadmap 000-01\\carte 000-48\\Note stratégie 00251.md",
+        "roadmap 000-01\\carte 000-48\\Risque bilan 00113.md",
+        "roadmap 000-01\\carte 000-48\\Synthèse revue 00101.md",
+        "roadmap 000-01\\carte 000-48\\livrable 000-77\\",
+        "roadmap 000-01\\carte 000-48\\livrable 000-77\\Atelier idée 00451.md",
+        "roadmap 000-01\\carte 000-48\\livrable 000-77\\Audit projet 00448.md",
+        "roadmap 000-01\\carte 000-48\\livrable 000-77\\Audit stratégie 00431.md",
+        "roadmap 000-01\\carte 000-48\\livrable 000-77\\Backlog livrable 00389.md",
+        "roadmap 000-01\\carte 000-48\\livrable 000-77\\Doc format 000-0361.canvas",
+        "roadmap 000-01\\carte 000-48\\livrable 000-77\\Hypothèse note 00212.md",
+        "roadmap 000-01\\carte 000-48\\livrable 000-77\\Risque format 00365.md",
+        "roadmap 000-01\\carte 000-48\\livrable 000-77\\Séance réunion 00225.md",
+        "roadmap 000-01\\carte 000-48\\livrable 000-77\\Équipe modèle 00298.md",
+        "roadmap 000-01\\carte 000-48\\livrable 000-77\\Étude données 00071.md",
+        "roadmap 000-01\\format 000-05\\",
+        "roadmap 000-01\\format 000-05\\Arbitrage audit 00153.md",
+        "roadmap 000-01\\format 000-05\\Backlog livrable 00031.md",
+        "roadmap 000-01\\format 000-05\\Backlog qualité 00105.md",
+        "roadmap 000-01\\format 000-05\\Cadre outil 00191.md",
+        "roadmap 000-01\\format 000-05\\Doc budget 000-0031.docx",
+        "roadmap 000-01\\format 000-05\\Idée bilan 00209.md",
+        "roadmap 000-01\\format 000-05\\Note livrable 00384.md",
+        "roadmap 000-01\\format 000-05\\Outil risque 00405.md",
+        "roadmap 000-01\\format 000-05\\Plan décision 00068.md",
+        "roadmap 000-01\\format 000-05\\Synthèse risque 00086.md",
+        "roadmap 000-01\\format 000-05\\Étude risque 00407.md",
+        "roadmap 000-01\\réunion 000-57\\",
+        "roadmap 000-01\\réunion 000-57\\Audit qualité 00268.md",
+        "roadmap 000-01\\réunion 000-57\\Livrable stratégie 00346.md",
+        "roadmap 000-01\\réunion 000-57\\Outil plan 00363.md",
+        "roadmap 000-01\\réunion 000-57\\Réunion réunion 00403.excalidraw.md",
+        "roadmap 000-01\\réunion 000-57\\Veille qualité 00206.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\Backlog périmètre 00258.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\Format idée 00221.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\Livrable plan 00143.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\Modèle livrable 00351.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\Périmètre modèle 00347.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\Périmètre séance 00453.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\Qualité architecture 00286.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\Qualité hypothèse 00383.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\Scénario architecture 00408.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\Stratégie outil 00373.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\Synthèse outil 00078.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\Synthèse périmètre 00418.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\Backlog risque 00197.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\Bilan séance 00478.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\Carte périmètre 00041.excalidraw.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\Doc étude 000-0412.docx",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\Format processus 00159.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\Hypothèse backlog 00126.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\Hypothèse modèle 00108.md",
+        "roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\Réunion décision 00439.md",
+        "roadmap 000-01\\équipe 000-03\\",
+        "roadmap 000-01\\équipe 000-03\\Arbitrage cadre 00223.md",
+        "roadmap 000-01\\équipe 000-03\\Arbitrage chantier 00433.md",
+        "roadmap 000-01\\équipe 000-03\\Chantier arbitrage 00287.md",
+        "roadmap 000-01\\équipe 000-03\\Format processus 00115.excalidraw.md",
+        "roadmap 000-01\\équipe 000-03\\Qualité budget 00023.md",
+        "roadmap 000-01\\équipe 000-03\\Roadmap veille 00340.md",
+        "roadmap 000-01\\équipe 000-03\\Stratégie cadre 00063.md",
+        "roadmap 000-01\\équipe 000-03\\Séance atelier 00360.md",
+        "roadmap 000-01\\équipe 000-03\\Séance bilan 00092.md",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\Doc note 000-0082.gdoc",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\Doc équipe 000-0321.canvas",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\Risque scénario 00378.md",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\Scénario séance 00054.md",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\Stratégie données 00079.md",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\Backlog carte 00386.md",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\Budget hypothèse 00002.md",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\Note risque 00167.md",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\Outil format 00290.md",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\Plan synthèse 00385.md",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\Qualité séance 00088.md",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\Roadmap idée 00353.md",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\Scénario idée 00237.md",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\séance 000-41\\",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\séance 000-41\\Hypothèse projet 00001.md",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\séance 000-41\\Modèle note 00314.md",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\séance 000-41\\Note outil 00443.md",
+        "roadmap 000-01\\équipe 000-03\\plan 000-14\\séance 000-41\\Risque backlog 00345.md",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\Arbitrage architecture 00152.md",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\Budget backlog 00165.md",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\Idée outil 00058.md",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\Revue client 00055.md",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\Revue scénario 00382.md",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\Roadmap décision 00236.md",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\Roadmap processus 00082.md",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\Réunion arbitrage 00302.md",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\Arbitrage budget 00367.md",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\Architecture format 00296.md",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\Données audit 00350.md",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\Décision stratégie 00396.md",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\Note synthèse 00048.md",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\Périmètre client 00070.md",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\Stratégie note 00315.md",
+        "roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\Étude décision 00393.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\Chantier outil 00411.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\Données atelier 00077.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\Livrable qualité 00208.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\Arbitrage chantier 00364.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\Données veille 00186.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\Livrable décision 00368.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\Livrable équipe 00454.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\Projet carte 00109.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\Périmètre note 00278.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\Périmètre processus 00198.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\Revue bilan 00325.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\__Scénario réunion 00289.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Atelier note 00357.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Format livrable 00015.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Idée séance 00400.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Qualité plan 00359.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Revue architecture 00301.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Revue étude 00062.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Réunion bilan 00412.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Scénario projet 00117.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Synthèse données 00269.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\Audit budget 00121.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\Audit projet 00275.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\Backlog hypothèse 00415.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\Modèle hypothèse 00344.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\Outil revue 00381.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\Processus audit 00369.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\Processus roadmap 00053.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\Séance carte 00154.md",
+        "roadmap 000-01\\équipe 000-03\\scénario 000-11\\Étude bilan 00279.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\Audit stratégie 00475.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\Doc architecture 000-0388.pdf",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\Doc chantier 000-0194.pdf",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\Données périmètre 00163.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\Hypothèse synthèse 00252.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\Réunion plan 00091.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\__Roadmap stratégie 00259.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Backlog veille 00442.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Bilan étude 00477.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Cadre client 00343.excalidraw.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Cadre idée 00426.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Hypothèse veille 00303.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Modèle projet 00129.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Modèle veille 00267.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Outil budget 00463.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Périmètre hypothèse 00447.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Veille plan 00166.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\__Atelier veille 00336.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Équipe risque 00037.excalidraw.md",
+        "roadmap 000-01\\équipe 000-03\\étude 000-50\\Équipe plan 00322.md"
+      ],
+      "removed": [
+        "01_WORK\\roadmap 000-01\\",
+        "01_WORK\\roadmap 000-01\\Atelier chantier 00030.md",
+        "01_WORK\\roadmap 000-01\\Bilan outil 00016.md",
+        "01_WORK\\roadmap 000-01\\Décision cadre 00188.md",
+        "01_WORK\\roadmap 000-01\\Hypothèse décision 00130.md",
+        "01_WORK\\roadmap 000-01\\Note équipe 00148.md",
+        "01_WORK\\roadmap 000-01\\Outil projet 00320.md",
+        "01_WORK\\roadmap 000-01\\Revue étude 00066.md",
+        "01_WORK\\roadmap 000-01\\Risque périmètre 00440.md",
+        "01_WORK\\roadmap 000-01\\Synthèse architecture 00168.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\Audit synthèse 00060.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\Backlog données 00414.excalidraw.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\Cadre backlog 00462.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\Chantier décision 00059.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\Doc chantier 000-0021.canvas",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\Décision budget 00051.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\Note stratégie 00251.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\Risque bilan 00113.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\Synthèse revue 00101.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\livrable 000-77\\",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\livrable 000-77\\Atelier idée 00451.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\livrable 000-77\\Audit projet 00448.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\livrable 000-77\\Audit stratégie 00431.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\livrable 000-77\\Backlog livrable 00389.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\livrable 000-77\\Doc format 000-0361.canvas",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\livrable 000-77\\Hypothèse note 00212.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\livrable 000-77\\Risque format 00365.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\livrable 000-77\\Séance réunion 00225.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\livrable 000-77\\Équipe modèle 00298.md",
+        "01_WORK\\roadmap 000-01\\carte 000-48\\livrable 000-77\\Étude données 00071.md",
+        "01_WORK\\roadmap 000-01\\format 000-05\\",
+        "01_WORK\\roadmap 000-01\\format 000-05\\Arbitrage audit 00153.md",
+        "01_WORK\\roadmap 000-01\\format 000-05\\Backlog livrable 00031.md",
+        "01_WORK\\roadmap 000-01\\format 000-05\\Backlog qualité 00105.md",
+        "01_WORK\\roadmap 000-01\\format 000-05\\Cadre outil 00191.md",
+        "01_WORK\\roadmap 000-01\\format 000-05\\Doc budget 000-0031.docx",
+        "01_WORK\\roadmap 000-01\\format 000-05\\Idée bilan 00209.md",
+        "01_WORK\\roadmap 000-01\\format 000-05\\Note livrable 00384.md",
+        "01_WORK\\roadmap 000-01\\format 000-05\\Outil risque 00405.md",
+        "01_WORK\\roadmap 000-01\\format 000-05\\Plan décision 00068.md",
+        "01_WORK\\roadmap 000-01\\format 000-05\\Synthèse risque 00086.md",
+        "01_WORK\\roadmap 000-01\\format 000-05\\Étude risque 00407.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\Audit qualité 00268.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\Livrable stratégie 00346.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\Outil plan 00363.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\Réunion réunion 00403.excalidraw.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\Veille qualité 00206.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\Backlog périmètre 00258.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\Format idée 00221.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\Livrable plan 00143.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\Modèle livrable 00351.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\Périmètre modèle 00347.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\Périmètre séance 00453.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\Qualité architecture 00286.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\Qualité hypothèse 00383.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\Scénario architecture 00408.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\Stratégie outil 00373.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\Synthèse outil 00078.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\Synthèse périmètre 00418.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\Backlog risque 00197.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\Bilan séance 00478.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\Carte périmètre 00041.excalidraw.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\Doc étude 000-0412.docx",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\Format processus 00159.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\Hypothèse backlog 00126.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\Hypothèse modèle 00108.md",
+        "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\carte 000-74\\Réunion décision 00439.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\Arbitrage cadre 00223.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\Arbitrage chantier 00433.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\Chantier arbitrage 00287.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\Format processus 00115.excalidraw.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\Qualité budget 00023.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\Roadmap veille 00340.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\Stratégie cadre 00063.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\Séance atelier 00360.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\Séance bilan 00092.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\Doc note 000-0082.gdoc",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\Doc équipe 000-0321.canvas",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\Risque scénario 00378.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\Scénario séance 00054.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\Stratégie données 00079.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\Backlog carte 00386.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\Budget hypothèse 00002.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\Note risque 00167.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\Outil format 00290.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\Plan synthèse 00385.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\Qualité séance 00088.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\Roadmap idée 00353.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\processus 000-31\\Scénario idée 00237.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\séance 000-41\\",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\séance 000-41\\Hypothèse projet 00001.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\séance 000-41\\Modèle note 00314.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\séance 000-41\\Note outil 00443.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\plan 000-14\\séance 000-41\\Risque backlog 00345.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\Arbitrage architecture 00152.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\Budget backlog 00165.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\Idée outil 00058.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\Revue client 00055.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\Revue scénario 00382.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\Roadmap décision 00236.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\Roadmap processus 00082.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\Réunion arbitrage 00302.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\Arbitrage budget 00367.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\Architecture format 00296.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\Données audit 00350.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\Décision stratégie 00396.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\Note synthèse 00048.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\Périmètre client 00070.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\Stratégie note 00315.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\périmètre 000-26\\projet 000-39\\Étude décision 00393.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\Chantier outil 00411.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\Données atelier 00077.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\Livrable qualité 00208.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\Arbitrage chantier 00364.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\Données veille 00186.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\Livrable décision 00368.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\Livrable équipe 00454.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\Projet carte 00109.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\Périmètre note 00278.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\Périmètre processus 00198.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\Revue bilan 00325.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-25\\__Scénario réunion 00289.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Atelier note 00357.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Format livrable 00015.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Idée séance 00400.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Qualité plan 00359.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Revue architecture 00301.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Revue étude 00062.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Réunion bilan 00412.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Scénario projet 00117.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\format 000-56\\Synthèse données 00269.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\Audit budget 00121.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\Audit projet 00275.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\Backlog hypothèse 00415.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\Modèle hypothèse 00344.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\Outil revue 00381.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\Processus audit 00369.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\Processus roadmap 00053.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\plan 000-67\\Séance carte 00154.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\scénario 000-11\\Étude bilan 00279.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\Audit stratégie 00475.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\Doc architecture 000-0388.pdf",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\Doc chantier 000-0194.pdf",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\Données périmètre 00163.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\Hypothèse synthèse 00252.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\Réunion plan 00091.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\__Roadmap stratégie 00259.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Backlog veille 00442.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Bilan étude 00477.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Cadre client 00343.excalidraw.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Cadre idée 00426.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Hypothèse veille 00303.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Modèle projet 00129.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Modèle veille 00267.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Outil budget 00463.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Périmètre hypothèse 00447.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Veille plan 00166.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\__Atelier veille 00336.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\séance 000-59\\Équipe risque 00037.excalidraw.md",
+        "01_WORK\\roadmap 000-01\\équipe 000-03\\étude 000-50\\Équipe plan 00322.md"
+      ],
+      "changed": [],
+      "files": 5031
+    },
+    "S5_undo": {
+      "moved": true,
+      "edited": 20,
+      "skipped": 0
+    },
+    "S5_undoDiffBytes": {
+      "added": [],
+      "removed": [],
+      "changed": [],
+      "files": 5031
+    },
+    "S5_afterUndo": {
+      "menu": null,
+      "clipboard": null,
+      "dimmed": [],
+      "active": "MEETINGS/Architecture plan 00341.md",
+      "tab": "Architecture plan 00341",
+      "deleted": null,
+      "expanded": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "01_WORK",
+        "01_WORK/roadmap 000-01",
+        "01_WORK/roadmap 000-01/format 000-05",
+        "LLM",
+        "MEETINGS"
+      ],
+      "stored": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "01_WORK",
+        "01_WORK/roadmap 000-01",
+        "01_WORK/roadmap 000-01/format 000-05",
+        "LLM",
+        "MEETINGS"
+      ],
+      "toast": "",
+      "dialog": false
+    },
+    "S6_own": "00_INBOX/équipe 000-00",
+    "S6_own_after": {
+      "menu": null,
+      "clipboard": {
+        "mode": "cut",
+        "path": "00_INBOX/équipe 000-00/Revue architecture 00005.md"
+      },
+      "dimmed": [
+        {
+          "path": "00_INBOX/équipe 000-00/Revue architecture 00005.md",
+          "opacity": "0.5"
+        }
+      ],
+      "active": "MEETINGS/Architecture plan 00341.md",
+      "tab": "Architecture plan 00341",
+      "deleted": null,
+      "expanded": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "01_WORK",
+        "01_WORK/roadmap 000-01",
+        "01_WORK/roadmap 000-01/format 000-05",
+        "LLM",
+        "MEETINGS"
+      ],
+      "stored": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "01_WORK",
+        "01_WORK/roadmap 000-01",
+        "01_WORK/roadmap 000-01/format 000-05",
+        "LLM",
+        "MEETINGS"
+      ],
+      "toast": "",
+      "dialog": false
+    },
+    "S6_own_commands": 0,
+    "S6_own_diff": {
+      "added": [],
+      "removed": [],
+      "changed": [],
+      "files": 5031
+    },
+    "S6_taken_listed": 24,
+    "S6_taken_finish": {
+      "preview": null,
+      "running": false
+    },
+    "S6_taken_after": {
+      "menu": null,
+      "clipboard": {
+        "mode": "cut",
+        "path": "00_INBOX/équipe 000-00/Revue architecture 00005.md"
+      },
+      "dimmed": [
+        {
+          "path": "00_INBOX/équipe 000-00/Revue architecture 00005.md",
+          "opacity": "0.5"
+        }
+      ],
+      "active": "MEETINGS/Architecture plan 00341.md",
+      "tab": "Architecture plan 00341",
+      "deleted": null,
+      "expanded": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "01_WORK",
+        "01_WORK/roadmap 000-01",
+        "01_WORK/roadmap 000-01/format 000-05",
+        "LLM",
+        "MEETINGS"
+      ],
+      "stored": [
+        "00_INBOX",
+        "00_INBOX/équipe 000-00",
+        "01_WORK",
+        "01_WORK/roadmap 000-01",
+        "01_WORK/roadmap 000-01/format 000-05",
+        "LLM",
+        "MEETINGS"
+      ],
+      "toast": "Ce nom est déjà pris dans le dossier de destination.",
+      "dialog": false
+    },
+    "S6_taken_diff": {
+      "added": [],
+      "removed": [],
+      "changed": [],
+      "files": 5032
+    },
+    "ops": [
+      {
+        "op": "plan",
+        "source": "LLM/Modèle hypothèse 00026.md",
+        "dest": "LLM/Modele renomme menu.md",
+        "movedFiles": 1,
+        "editedNotes": 6,
+        "rewrittenLinks": 10,
+        "warnings": []
+      },
+      {
+        "op": "apply",
+        "moved": true,
+        "edited": 6,
+        "skipped": 0
+      },
+      {
+        "op": "plan",
+        "source": "LLM/Modèle hypothèse 00026.md",
+        "dest": "LLM/MODÈLE HYPOTHÈSE 00026.md",
+        "movedFiles": 1,
+        "editedNotes": 0,
+        "rewrittenLinks": 0,
+        "warnings": []
+      },
+      {
+        "op": "apply",
+        "moved": true,
+        "edited": 0,
+        "skipped": 0
+      },
+      {
+        "op": "plan",
+        "source": "MEETINGS",
+        "dest": "Meetings",
+        "movedFiles": 73,
+        "editedNotes": 0,
+        "rewrittenLinks": 0,
+        "warnings": [
+          "canvas"
+        ]
+      },
+      {
+        "op": "apply",
+        "moved": true,
+        "edited": 0,
+        "skipped": 0
+      },
+      {
+        "op": "plan",
+        "source": "00_INBOX/équipe 000-00/Revue architecture 00005.md",
+        "dest": "01_WORK/Revue architecture 00005.md",
+        "movedFiles": 1,
+        "editedNotes": 0,
+        "rewrittenLinks": 0,
+        "warnings": [
+          "canvas"
+        ]
+      },
+      {
+        "op": "apply",
+        "moved": true,
+        "edited": 0,
+        "skipped": 0
+      },
+      {
+        "op": "plan",
+        "source": "01_WORK/roadmap 000-01",
+        "dest": "roadmap 000-01",
+        "movedFiles": 156,
+        "editedNotes": 20,
+        "rewrittenLinks": 20,
+        "warnings": [
+          "canvas",
+          "canvas"
+        ]
+      },
+      {
+        "op": "apply",
+        "moved": true,
+        "edited": 20,
+        "skipped": 0
+      },
+      {
+        "op": "plan",
+        "error": "exists"
+      }
+    ],
+    "csp": "[]",
+    "closed": "True True"
+  },
+  "errors": [],
+  "exe": "<test-area>\\bin\\rocksy.exe",
+  "pids": [
+    18544
+  ],
+  "csp": null,
+  "ourPidsStillAlive": []
+}

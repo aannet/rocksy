@@ -52,7 +52,7 @@ interface Script {
   skipped: ("undo" | "close")[];
   journal: ("undo" | "dismiss" | "later")[];
   /** Runs while the preview is shown: between the plan and the apply. */
-  onPreview?: () => void;
+  onPreview?: () => void | Promise<void>;
 }
 
 async function setup(extra: Record<string, string> = {}) {
@@ -112,7 +112,7 @@ async function setup(extra: Record<string, string> = {}) {
     toast: (m) => toasts.push(m),
     confirmWarnings: async (plan) => {
       asked.preview.push(plan);
-      script.onPreview?.();
+      await script.onPreview?.();
       return script.preview.shift() ?? false;
     },
     showSkipped: async (result) => {
@@ -300,6 +300,35 @@ describe("rename and move: the sequence", () => {
     expect(t.text("Projets/Feuille.md")).toBe(FILES["Projets/Plan.md"]);
     // Links were not rewritten (the apply stopped before): the dialog said so.
     expect(t.text("Accueil.md")).toBe(FILES["Accueil.md"]);
+  });
+
+  it("never replaces unsaved text when it reloads a rewritten or restored note: the document goes to the external conflict (RN-18)", async () => {
+    const t = await setup();
+    // A document opened while the preview is shown (the operation did not hold it), typed into before the apply.
+    t.control.moveWarnings = [{ kind: "canvas_unchecked", path: null, count: 1 }];
+    t.script.preview.push(true);
+    let late: Doc | null = null;
+    t.script.onPreview = async () => {
+      late = await t.open("Accueil.md");
+      t.type(late, "\ntapé pendant l'aperçu");
+    };
+    expect((await t.ops.rename(t.abs("Projets/Plan.md"), "Feuille.md"))?.moved).toBe(true);
+    const home = late as unknown as Doc;
+    expect(t.text("Accueil.md")).toContain("[[Feuille]]");
+    expect(home.text.toString()).toContain("tapé pendant l'aperçu");
+    expect(home.conflict).toBe("external");
+    await settled();
+    // An undo whose save of a restored note failed (file locked): the restored note is not reloaded over the text.
+    home.conflict = null;
+    await t.sync.reload(home);
+    t.type(home, "\nencore");
+    t.control.failSaves = [{ kind: "io", message: "locked" }];
+    const undone = await t.ops.undo();
+    expect(undone?.edited).toContain(t.abs("Accueil.md"));
+    expect(t.text("Accueil.md")).toBe(FILES["Accueil.md"]);
+    expect(home.text.toString()).toContain("encore");
+    expect(home.conflict).toBe("external");
+    expect(home.suspended).toBe(false);
   });
 
   it("lists the notes not updated and can undo from there", async () => {

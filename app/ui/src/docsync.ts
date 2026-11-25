@@ -259,6 +259,24 @@ export class DocSync<D extends SyncDoc> {
     return !this.unsaved(doc);
   }
 
+  /**
+   * Step 5 of a file operation, for a document whose file the operation rewrote or restored: reloads it without the
+   * "reloaded" toast (through `reload`, given by the caller), unless it holds unsaved text (opened or loaded during the
+   * operation, or a save that failed before an undo): that text is never replaced, the document goes to the `external`
+   * conflict instead (RN-18 of docs/specs/link-update.md). True when the document now shows the disk content.
+   */
+  async reloadRewritten(doc: D, reload: (doc: D) => Promise<unknown> = (d) => this.reload(d)): Promise<boolean> {
+    await this.settle(doc);
+    if (this.unsaved(doc)) {
+      if (!doc.conflict) doc.conflict = "external";
+      this.cancelTimer(doc);
+      this.host.refresh(doc);
+      return false;
+    }
+    await reload(doc);
+    return !this.unsaved(doc) && !doc.conflict;
+  }
+
   /** The operation is over: saving works again, an external change seen meanwhile is handled, unsaved text is saved later. */
   resume(doc: D): void {
     if (!doc.suspended) return;

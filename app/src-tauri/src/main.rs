@@ -21,7 +21,10 @@
 //! no other lock is held during their disk work.
 //!
 //! Lock order (when two are held): `switch` > `policy` > `index_job` >
-//! `tree` > the others, which are never held together.
+//! `tree` > the others, which are never held together. The save lock of
+//! `moves` (`MoveService::save_guard`) is taken first by `save_file`, before
+//! any other; an apply or an undo takes it for writing after `ops` and the
+//! gate, and waits on no save while it holds it.
 //!
 //! `open_vault` and `build_tags` of the same vault may arrive in any order
 //! (the page sends both at once): the index is reconciled with the listing
@@ -389,6 +392,10 @@ fn save_file(
     expected_mtime_ms: Option<u64>,
 ) -> ApiResult<core::SaveResult> {
     guarded("save_file", || {
+        // Waits for a rename, move or undo that is running, then checks and
+        // writes with no operation in between (RN-19). Taken before any other
+        // lock; an apply holds it for writing without waiting on a save.
+        let _no_move = state.moves.save_guard();
         lock(&state.policy).check_write(&path, PathOrigin::Page)?;
         let abs = absolute_string(Path::new(&path)).unwrap_or_else(|_| path.clone());
         // A path the app has just moved away is not recreated by a late

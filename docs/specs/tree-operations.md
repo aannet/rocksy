@@ -162,7 +162,7 @@ Shared by every operation that moves, rewrites or trashes an existing file (F, G
 2. For every open document of the vault: wait for the save in flight (`DocSync.settle`); if it is unsaved and not in conflict, save it normally (with its mtime check, never forced) and wait; then wait for the save in flight again and cancel its timer (`DocSync.cancelTimer`). This order matters: a finishing save can schedule a forced `io` retry (`app/ui/src/docsync.ts`, finding 8 of the handoff).
 3. Suspend saving for those documents: `DocSync.save` and `scheduleAutosave` do nothing for a suspended document until it is resumed.
 4. After the backend says which files the operation touches (`MovePlan.touched`, or the trashed item and its descendants), any open document among them that is still unsaved or in conflict aborts the operation before any disk change, with a message naming it.
-5. When the operation ends, in success or failure: retarget (below), reload from disk the open documents whose files were rewritten (without the "reloaded" toast), restore each editor's own read-only state, resume saving.
+5. When the operation ends, in success or failure: retarget (below), reload from disk the open documents whose files were rewritten (without the "reloaded" toast), restore each editor's own read-only state, resume saving. A document that holds unsaved text at that moment (opened or loaded during the operation, so never locked; or whose save failed before an undo, which has no step 4) is never replaced by that reload: it goes to the `external` conflict, so the user chooses between the disk and the text typed.
 
 ### Retargeting the interface and the shell
 

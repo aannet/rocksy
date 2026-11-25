@@ -238,6 +238,48 @@ fn an_undo_that_cannot_put_the_item_back_is_an_error_and_changes_nothing() {
     assert!(j.can_undo);
 }
 
+/// Hook that lets the test in when the undo starts, then takes its time.
+struct SlowUndo<'a>(&'a std::sync::Barrier);
+impl Hooks for SlowUndo<'_> {
+    fn before_step(&mut self, step: Step) -> Result<()> {
+        if step == Step::UndoStart {
+            self.0.wait();
+            std::thread::sleep(Duration::from_millis(300));
+        }
+        Ok(())
+    }
+}
+
+/// RN-19: an apply waits for a save in progress, a save waits for a running
+/// undo (the same lock is held by both runs).
+#[test]
+fn a_save_waits_for_a_running_apply_or_undo() {
+    let v = vault(&[("a/Note.md", "x"), ("b/x.md", "[[Note]]")]);
+    let plan = v.svc.plan(&v.mv(), &v.rename("a/Note.md", "New.md")).unwrap();
+    std::thread::scope(|s| {
+        let save = v.svc.save_guard();
+        let apply = s.spawn(|| v.svc.apply(&v.mv(), &plan.plan_id, &mut Seen::default()).result.map(|r| r.moved));
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(v.root.join("a/Note.md").exists(), "nothing moves while a save runs");
+        assert_eq!(v.read("b/x.md"), "[[Note]]");
+        drop(save);
+        assert!(apply.join().unwrap().unwrap());
+    });
+    assert_eq!(v.read("b/x.md"), "[[New]]");
+    let barrier = std::sync::Barrier::new(2);
+    std::thread::scope(|s| {
+        let undo = s.spawn(|| v.svc.undo(&v.mv(), &v.roots, &mut SlowUndo(&barrier)).result.map(|r| r.moved));
+        barrier.wait();
+        let started = Instant::now();
+        let save = v.svc.save_guard();
+        assert!(started.elapsed() >= Duration::from_millis(250), "the save waited for the undo");
+        assert!(v.root.join("a/Note.md").exists() && !v.root.join("a/New.md").exists(), "the undo ended first");
+        assert_eq!(v.read("b/x.md"), "[[Note]]");
+        drop(save);
+        assert!(undo.join().unwrap().unwrap());
+    });
+}
+
 #[test]
 fn journal_commands_act_only_on_the_open_vault() {
     let v = vault(&[("a.md", "")]);

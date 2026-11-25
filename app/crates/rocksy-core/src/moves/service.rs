@@ -15,7 +15,12 @@
 //! * a gate that a plan, an apply and an undo hold for their whole run, and
 //!   that the index worker takes before each reconciliation, so that no
 //!   reconciliation starts while the vault is being changed (and none runs
-//!   while a plan reads the index).
+//!   while a plan reads the index);
+//! * a lock that an apply and an undo hold for writing during their disk
+//!   work and that each `save_file` of the shell holds for reading
+//!   ([`MoveService::save_guard`]), so that no save lands between the last
+//!   check and the rename of a note the operation writes, nor between its
+//!   tombstone check and a move (RN-19).
 //!
 //! Each plan, apply and undo builds its [`VaultGuard`] from a listing made
 //! for it, never from the tree the shell knows: a change the watcher has not
@@ -33,7 +38,7 @@ use crate::tree::{list_tree, Tree};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, TryLockError};
+use std::sync::{Mutex, MutexGuard, RwLock, RwLockReadGuard, RwLockWriteGuard, TryLockError};
 use std::time::{Duration, Instant};
 
 /// Most warnings a [`MovePlan`] carries.
@@ -291,6 +296,7 @@ pub struct MoveService {
     plan: Mutex<Option<Plan>>,
     synced: Mutex<Option<String>>,
     gate: Mutex<()>,
+    writes: RwLock<()>,
 }
 
 impl MoveService {
@@ -362,6 +368,17 @@ impl MoveService {
         }
     }
 
+    /// For `save_file`: held for the whole save, its tombstone check
+    /// included. Waits for an apply or an undo that is running (RN-19).
+    pub fn save_guard(&self) -> RwLockReadGuard<'_, ()> {
+        self.writes.read().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// For an apply or an undo: no save runs while the vault is changed.
+    fn write_guard(&self) -> RwLockWriteGuard<'_, ()> {
+        self.writes.write().unwrap_or_else(|e| e.into_inner())
+    }
+
     fn take_plan(&self) -> Option<Plan> {
         lock(&self.plan).take()
     }
@@ -426,6 +443,7 @@ impl MoveService {
             Err(e) => return Ran::refused(e),
         };
         let id = plan.id().to_string();
+        let _writes = self.write_guard();
         match apply(plan, v.index, &guard, v.ops_dir, hooks) {
             Ok(outcome) => self.ran(v, &outcome, Ok(ApplyResult::from(&outcome))),
             Err(e) => {
@@ -480,6 +498,7 @@ impl MoveService {
             Ok(g) => g,
             Err(e) => return Ran::refused(e),
         };
+        let _writes = self.write_guard();
         match undo(v.ops_dir, &guard, hooks) {
             Ok(outcome) => {
                 let result = match outcome.error.clone() {

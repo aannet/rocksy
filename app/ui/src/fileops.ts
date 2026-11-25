@@ -243,7 +243,8 @@ export class FileOps<D extends SyncDoc> {
         this.host.toast(moveErrorMessage(toApiError(e)));
         return null;
       }
-      const blocking = held.docs.find((d) => (this.host.sync.unsaved(d) || !!d.conflict) && this.isTouched(d.path, plan));
+      // Every open document, also one opened while the plan was made (not held, so maybe typed into).
+      const blocking = this.host.docs().find((d) => (this.host.sync.unsaved(d) || !!d.conflict) && this.isTouched(d.path, plan));
       if (blocking) {
         this.host.toast(t("file-ops.moveUnsaved", { name: blocking.name }));
         return null;
@@ -364,12 +365,16 @@ export class FileOps<D extends SyncDoc> {
     return movedPath(path, plan.source, plan.source) != null || plan.touched.some((p) => samePath(p, path));
   }
 
-  /** Step 5: retarget what moved, reload the rewritten (or restored) open notes quietly. */
+  /**
+   * Step 5: retarget what moved, reload the rewritten (or restored) open notes quietly. A document holding unsaved text
+   * (one the operation did not hold, or whose save failed before an undo) is not reloaded: it goes to the `external`
+   * conflict (RN-18).
+   */
   private async settle(result: ApplyResult): Promise<void> {
     if (result.moved) this.retarget(result.source, result.dest);
     for (const path of result.edited) {
       const doc = this.host.docs().find((d) => samePath(d.path, path));
-      if (doc && doc.loaded) await this.host.reloadQuietly(doc);
+      if (doc && doc.loaded) await this.host.sync.reloadRewritten(doc, (d) => this.host.reloadQuietly(d));
     }
   }
 
