@@ -29,6 +29,7 @@ import {
 } from "./editor/editor";
 import type { ImageRef, LinkRef } from "./editor/livepreview";
 import { iconSvg } from "./icons";
+import { chooseLanguage, formatNumber, LANGUAGES, markedLang, t, tn } from "./i18n";
 import type { Sidebar, SidebarTab } from "./sidebar";
 import { setTermsEffect, termsField } from "./editor/termhl";
 import type { PickerItem } from "./picker";
@@ -152,9 +153,9 @@ class Pane {
       const d = this.tabs[i];
       const cls = "tab" + (d === this.active ? " is-active" : "") + (d.dirty ? " is-dirty" : "") + (d.conflict ? " is-conflict" : "");
       const badge =
-        (d.outside ? `<span class="tab-badge" title="Fichier hors vault">${iconSvg("external", 12)}</span>` : "") +
-        (d.readOnly && d.kind === "md" ? `<span class="tab-badge is-readonly" title="Lecture seule">${iconSvg("lock", 12)}</span>` : "");
-      html += `<div class="${cls}" data-i="${i}" title="${escapeAttr(d.path)}">${badge}<span class="tab-name">${escapeText(d.name)}</span><button class="tab-close" tabindex="-1" title="Fermer">${iconSvg("x", 13)}</button></div>`;
+        (d.outside ? `<span class="tab-badge" title="${escapeAttr(t("app.tabOutside"))}">${iconSvg("external", 12)}</span>` : "") +
+        (d.readOnly && d.kind === "md" ? `<span class="tab-badge is-readonly" title="${escapeAttr(t("app.readOnly"))}">${iconSvg("lock", 12)}</span>` : "");
+      html += `<div class="${cls}" data-i="${i}" title="${escapeAttr(d.path)}">${badge}<span class="tab-name">${escapeText(d.name)}</span><button class="tab-close" tabindex="-1" title="${escapeAttr(t("app.tabClose"))}">${iconSvg("x", 13)}</button></div>`;
     }
     // Saves repaint the tabs often: leave the DOM alone when nothing changed (a click in progress keeps its target).
     if (html !== this.tabsHtml) {
@@ -174,19 +175,16 @@ class Pane {
       // The file is gone (deleted or moved by another tool): never recreate it silently at the old place.
       const editable = d.kind === "md" && !d.readOnly;
       html =
-        `<span class="banner-text">Ce fichier a été supprimé ou déplacé sur le disque.${editable && d.dirty ? " Vos modifications ne sont pas enregistrées." : ""}</span>` +
-        (editable ? `<button data-act="recreate">Enregistrer quand même à cet emplacement</button>` : "") +
-        `<button class="primary" data-act="close">Fermer l'onglet</button>`;
+        `<span class="banner-text">${escapeText(t("app.bannerDeleted"))}${editable && d.dirty ? " " + escapeText(t("app.bannerUnsaved")) : ""}</span>` +
+        (editable ? `<button data-act="recreate">${escapeText(t("app.bannerRecreate"))}</button>` : "") +
+        `<button class="primary" data-act="close">${escapeText(t("app.bannerCloseTab"))}</button>`;
     } else if (d && d.conflict) {
-      const msg =
-        d.conflict === "save"
-          ? "Enregistrement refusé : ce fichier a changé sur le disque depuis son ouverture."
-          : "Ce fichier a été modifié sur le disque alors que vous avez des changements non enregistrés.";
-      html = `<span class="banner-text">${msg}</span><button data-act="reload">Recharger depuis le disque</button><button class="primary" data-act="overwrite">Écraser avec ma version</button>`;
+      const msg = d.conflict === "save" ? t("app.bannerSaveConflict") : t("app.bannerExternalConflict");
+      html = `<span class="banner-text">${escapeText(msg)}</span><button data-act="reload">${escapeText(t("app.bannerReload"))}</button><button class="primary" data-act="overwrite">${escapeText(t("app.bannerOverwrite"))}</button>`;
     } else if (d && d.error && d.loaded) {
       // A failed save stays shown until a save succeeds; `io` failures are retried automatically.
-      const tail = d.saveError === "io" ? " Nouvel essai automatique tant que le document reste modifié." : "";
-      html = `<span class="banner-text">${escapeText(d.error)}${tail}</span>` + (d.saveError ? `<button data-act="retry">Réessayer maintenant</button>` : `<button data-act="dismiss">Fermer</button>`);
+      const tail = d.saveError === "io" ? " " + escapeText(t("app.bannerRetrying")) : "";
+      html = `<span class="banner-text">${escapeText(d.error)}${tail}</span>` + (d.saveError ? `<button data-act="retry">${escapeText(t("app.bannerRetry"))}</button>` : `<button data-act="dismiss">${escapeText(t("app.bannerDismiss"))}</button>`);
     }
     if (html !== this.bannerHtml) {
       this.bannerHtml = html;
@@ -238,7 +236,7 @@ class Pane {
       return;
     }
     if (d.error && !d.loaded) {
-      this.showEmpty(`<h2>Impossible d'ouvrir ce fichier</h2><div>${escapeText(d.error)}</div><div>${escapeText(d.path)}</div>`, true);
+      this.showEmpty(`<h2>${escapeText(t("app.cannotOpen"))}</h2><div>${escapeText(d.error)}</div><div>${escapeText(d.path)}</div>`, true);
       return;
     }
     if (!d.loaded) {
@@ -498,7 +496,7 @@ export class App implements EditorHost {
     if (!doc) {
       doc = this.addTab(path, opts.pane ?? this.focused);
       if (!doc) {
-        this.toast(`Type de fichier non pris en charge : ${basename(path)}`);
+        this.toast(t("app.unsupportedType", { name: basename(path) }));
         return null;
       }
       this.queueSession();
@@ -512,7 +510,7 @@ export class App implements EditorHost {
           else if (opts.heading) {
             const line = findHeadingLine(view.state.doc, opts.heading);
             if (line >= 0) revealLines(view, line, line);
-            else this.toast(`Titre introuvable : ${opts.heading}`);
+            else this.toast(t("app.headingNotFound", { heading: opts.heading }));
           }
         }
       }
@@ -608,15 +606,15 @@ export class App implements EditorHost {
     if (this.autosave) await this.sync.flush(doc);
     else await this.sync.settle(doc);
     if (this.sync.unsaved(doc)) {
-      const why = doc.conflict === "deleted" ? "Le fichier a été supprimé ou déplacé sur le disque." : doc.conflict ? "Le fichier a changé sur le disque (conflit)." : doc.saveError ? (doc.error ?? "L'enregistrement a échoué.") : "L'enregistrement automatique est désactivé.";
+      const why = doc.conflict === "deleted" ? t("dialog.whyDeleted") : doc.conflict ? t("dialog.whyConflict") : doc.saveError ? (doc.error ?? t("dialog.whyFailed")) : t("dialog.whyAutosaveOff");
       const canSave = !doc.conflict;
       const choice = await askChoice({
-        title: `« ${doc.name} » a des modifications non enregistrées`,
+        title: t("dialog.unsavedTitle", { name: doc.name }),
         lines: [why],
         buttons: [
-          { id: "cancel", label: "Annuler" },
-          { id: "discard", label: "Fermer sans enregistrer", kind: "danger" },
-          ...(canSave ? [{ id: "save", label: "Enregistrer et fermer", kind: "primary" as const }] : []),
+          { id: "cancel", label: t("dialog.cancel") },
+          { id: "discard", label: t("dialog.discardClose"), kind: "danger" },
+          ...(canSave ? [{ id: "save", label: t("dialog.saveClose"), kind: "primary" as const }] : []),
         ],
         cancelId: "cancel",
       });
@@ -624,7 +622,7 @@ export class App implements EditorHost {
       if (choice === "save") {
         await this.sync.save(doc);
         if (this.sync.unsaved(doc)) {
-          this.toast(`« ${doc.name} » n'a pas pu être enregistré : l'onglet reste ouvert`);
+          this.toast(t("dialog.tabKept", { name: doc.name }));
           return;
         }
       }
@@ -695,8 +693,9 @@ export class App implements EditorHost {
   }
 
   welcomeHtml(): string {
-    const vault = this.vaultRoot ? "" : `<button data-cmd="vault.add">Ajouter un vault</button>`;
-    return `<h2>Rocksy</h2><div class="row"><kbd>Ctrl</kbd>+<kbd>O</kbd> ouvrir une note</div><div class="row"><kbd>Ctrl</kbd>+<kbd>P</kbd> palette de commandes</div><div>ou glissez un fichier <b>.md</b> dans la fenêtre</div><div class="row"><button data-cmd="file.open">Ouvrir un fichier…</button>${vault}</div>`;
+    const vault = this.vaultRoot ? "" : `<button data-cmd="vault.add">${escapeText(t("app.welcomeAddVault"))}</button>`;
+    const drop = escapeText(t("app.welcomeDrop")).replace("{ext}", "<b>.md</b>");
+    return `<h2>Rocksy</h2><div class="row"><kbd>Ctrl</kbd>+<kbd>O</kbd> ${escapeText(t("app.welcomeOpenNote"))}</div><div class="row"><kbd>Ctrl</kbd>+<kbd>P</kbd> ${escapeText(t("app.welcomePalette"))}</div><div>${drop}</div><div class="row"><button data-cmd="file.open">${escapeText(t("app.welcomeOpenFile"))}</button>${vault}</div>`;
   }
 
   // ------------------------------------------------------------ saving
@@ -760,27 +759,33 @@ export class App implements EditorHost {
         ask: (issues, canSave) => this.askBeforeQuit(issues, canSave),
       });
     } catch (e) {
-      this.toast(`Fermeture impossible : ${toApiError(e).message}`);
+      this.toast(t("app.closeFailed", { message: toApiError(e).message }));
       return "cancelled";
     }
   }
 
   private async askBeforeQuit(issues: CloseIssue<Doc>[], canSave: boolean): Promise<"save" | "discard" | "cancel"> {
-    const label = (i: CloseIssue<Doc>) =>
-      `${i.doc.name} — ${i.reason === "conflict" ? (i.doc.conflict === "deleted" ? "fichier supprimé ou déplacé sur le disque" : "conflit avec la version du disque") : i.reason === "failed" ? (i.doc.error ?? "échec de l'enregistrement") : "modifications non enregistrées (enregistrement automatique désactivé)"}`;
+    const reason = (i: CloseIssue<Doc>) =>
+      i.reason === "conflict"
+        ? i.doc.conflict === "deleted"
+          ? t("dialog.issueDeleted")
+          : t("dialog.issueConflict")
+        : i.reason === "failed"
+          ? (i.doc.error ?? t("dialog.issueFailed"))
+          : t("dialog.issueManual");
     const onlyConflicts = !canSave;
     const choice = await askChoice({
-      title: issues.length > 1 ? `${issues.length} documents ne sont pas enregistrés` : "Un document n'est pas enregistré",
+      title: tn("dialog.quitTitle", issues.length),
       lines: [
         onlyConflicts
-          ? "Ces documents sont en conflit avec le disque : ils ne peuvent pas être enregistrés automatiquement. Annulez pour choisir dans le bandeau de chaque document, ou quittez sans les enregistrer."
-          : "Quitter maintenant perdrait ces modifications." + (issues.some((i) => i.reason === "conflict") ? " Les documents en conflit ne seront pas écrasés par « Enregistrer et quitter »." : ""),
+          ? t("dialog.quitOnlyConflicts")
+          : t("dialog.quitLoses") + (issues.some((i) => i.reason === "conflict") ? " " + t("dialog.quitKeepsConflicts") : ""),
       ],
-      items: issues.map(label),
+      items: issues.map((i) => t("dialog.issue", { name: i.doc.name, reason: reason(i) })),
       buttons: [
-        { id: "cancel", label: "Annuler" },
-        { id: "discard", label: "Quitter sans enregistrer", kind: "danger" },
-        ...(canSave ? [{ id: "save", label: "Enregistrer et quitter", kind: "primary" as const }] : []),
+        { id: "cancel", label: t("dialog.cancel") },
+        { id: "discard", label: t("dialog.discardQuit"), kind: "danger" },
+        ...(canSave ? [{ id: "save", label: t("dialog.saveQuit"), kind: "primary" as const }] : []),
       ],
       cancelId: "cancel",
     });
@@ -853,7 +858,7 @@ export class App implements EditorHost {
       // A `file:` URL to a local path is a local link (network ones were refused above).
       if (/^file:/i.test(href)) href = stripFileScheme(href) ?? href;
       if (/^[a-z][a-z0-9+.-]*:/i.test(href) && !/^[a-zA-Z]:[\\/]/.test(href)) {
-        this.backend.openExternal(href).catch((e) => this.toast(`Lien non ouvert : ${toApiError(e).message || href}`));
+        this.backend.openExternal(href).catch((e) => this.toast(t("links.notOpened", { detail: toApiError(e).message || href })));
         return;
       }
       const [file, anchor] = href.split("#");
@@ -865,7 +870,7 @@ export class App implements EditorHost {
   }
 
   private toastNetwork(target: string): void {
-    this.toast(`Lien vers un chemin réseau : non ouvert (${target.slice(0, 120)})`);
+    this.toast(t("links.networkRefused", { target: target.slice(0, 120) }));
   }
 
   private openTarget(target: string, heading: string | null, fromPath: string): void {
@@ -881,14 +886,14 @@ export class App implements EditorHost {
     if (this.index && this.vaultRoot && rel != null) {
       const hit = resolveLink(target, rel, this.index);
       if (hit) void this.openPath(joinAbs(this.vaultRoot, hit), { heading });
-      else this.toast(`Note introuvable : ${target}`);
+      else this.toast(t("links.noteNotFound", { target }));
       return;
     }
     // Outside a vault: resolve relative to the file.
     const abs = isAbsolute(target) ? target : joinAbs(dirname(fromPath), /\.[a-z0-9]{1,8}$/i.test(target) ? target : target + ".md");
     void this.openPath(abs, { heading }).then((d) => {
       if (d && d.error && !d.loaded) {
-        this.toast(`Lien non ouvert : ${d.error}`);
+        this.toast(t("links.notOpened", { detail: d.error }));
         void this.closeDoc(d);
       }
     });
@@ -912,7 +917,7 @@ export class App implements EditorHost {
       open: (rel: string) => {
         const abs = this.canvasFile(doc, rel);
         if (abs) void this.openPath(abs);
-        else this.toast(`Fichier du canvas introuvable dans ${this.vaultRoot && !doc.outside ? "le vault" : "son dossier"} : ${rel.slice(0, 120)}`);
+        else this.toast(t(this.vaultRoot && !doc.outside ? "canvas.fileMissingVault" : "canvas.fileMissingFolder", { file: rel.slice(0, 120) }));
       },
       readText: (rel: string) => {
         const abs = this.canvasFile(doc, rel);
@@ -1051,10 +1056,10 @@ export class App implements EditorHost {
       this.metrics.treeReadyMs = Math.round(performance.now());
       void this.backend.logTiming("tree-ready", Date.now() - this.info.processStartMs);
       const failed = await building;
-      if (failed && this.vaultRoot && samePath(this.vaultRoot, path)) this.toast(`Index du vault indisponible : ${failed.message}`);
+      if (failed && this.vaultRoot && samePath(this.vaultRoot, path)) this.toast(t("app.indexUnavailable", { message: failed.message }));
     } catch (e) {
       if (this.vaultRoot && samePath(this.vaultRoot, path)) {
-        this.toast(`Impossible d'ouvrir le vault : ${toApiError(e).message}`);
+        this.toast(t("app.openVaultFailed", { message: toApiError(e).message }));
         this.vaultRoot = null;
         this.reserveSidebar();
         this.refreshOutside();
@@ -1145,7 +1150,7 @@ export class App implements EditorHost {
       this.sidebarOpen = true;
       await this.openVault(dir);
     } catch (e) {
-      this.toast(`Ajout du vault impossible : ${toApiError(e).message}`);
+      this.toast(t("app.addVaultFailed", { message: toApiError(e).message }));
     }
   }
 
@@ -1153,7 +1158,7 @@ export class App implements EditorHost {
     // Close first: `remove_vault` also deletes the derived data of the vault.
     if (this.vaultRoot && samePath(this.vaultRoot, path)) this.closeVault();
     this.vaults = await this.backend.removeVault(path);
-    this.toast("Vault retiré de la liste (aucun fichier modifié)");
+    this.toast(t("app.vaultRemoved"));
   }
 
   async openFileDialog(): Promise<void> {
@@ -1190,7 +1195,7 @@ export class App implements EditorHost {
     }));
     const iconOf = (rel: string) => (isImagePath(rel) ? "image" : rel.endsWith(".canvas") ? "canvas" : "file");
     openPicker({
-      placeholder: root ? "Ouvrir une note…" : "Aucun vault ouvert : onglets ouverts, ou Entrée pour choisir un fichier",
+      placeholder: root ? t("picker.quickPlaceholder") : t("picker.quickPlaceholderNoVault"),
       split: true,
       search: (q) => {
         if (!q.trim()) {
@@ -1207,9 +1212,9 @@ export class App implements EditorHost {
         this.metrics.quickOpenItems = all.length;
         return hits.map((h) => ({ ...h, item: { ...h.item, icon: iconOf(h.item.rel), run: () => void this.openPath(joinAbs(root!, h.item.rel)) } }));
       },
-      emptyText: root ? "Aucun fichier ne correspond" : "Aucun vault ouvert",
+      emptyText: root ? t("picker.quickEmpty") : t("picker.noVault"),
       onEmptyEnter: root ? undefined : () => void this.openFileDialog(),
-      footer: root ? `${all.length.toLocaleString("fr-FR")} fichiers` : "",
+      footer: root ? tn("picker.fileCount", all.length) : "",
       onClose: () => {
         this.pickerOpen = false;
         this.focused.focusEditor();
@@ -1224,9 +1229,9 @@ export class App implements EditorHost {
     const { openPicker } = await this.picker();
     const items: PickerItem[] = this.commands.map((c) => ({ ...makeItem(c.title), icon: "command", detail: c.keys, run: c.run }));
     openPicker({
-      placeholder: "Exécuter une commande…",
+      placeholder: t("picker.palettePlaceholder"),
       search: (q) => fuzzySearch(q, items, 50),
-      emptyText: "Aucune commande",
+      emptyText: t("picker.paletteEmpty"),
       onClose: () => {
         this.pickerOpen = false;
         this.focused.focusEditor();
@@ -1241,19 +1246,42 @@ export class App implements EditorHost {
     const items: PickerItem[] = this.vaults.map((v) => ({
       ...makeItem(v.name),
       icon: "vault",
-      detail: v.path + (this.vaultRoot && samePath(v.path, this.vaultRoot) ? "  (ouvert)" : ""),
+      detail: this.vaultRoot && samePath(v.path, this.vaultRoot) ? t("app.vaultCurrent", { path: v.path }) : v.path,
       run: () => void this.openVaultFromUi(v.path),
     }));
-    items.push({ ...makeItem("Ajouter un vault…"), icon: "plus", run: () => void this.addVault() });
+    items.push({ ...makeItem(t("app.cmdVaultAdd")), icon: "plus", run: () => void this.addVault() });
     if (this.vaultRoot) {
       const cur = this.vaultRoot;
-      items.push({ ...makeItem("Fermer le vault (éditeur seul)"), icon: "x", run: () => this.closeVault() });
-      items.push({ ...makeItem("Retirer ce vault de la liste"), icon: "x", detail: "ne supprime aucun fichier", run: () => void this.removeVault(cur) });
+      items.push({ ...makeItem(t("app.vaultCloseItem")), icon: "x", run: () => this.closeVault() });
+      items.push({ ...makeItem(t("app.vaultRemoveItem")), icon: "x", detail: t("app.vaultRemoveDetail"), run: () => void this.removeVault(cur) });
     }
     openPicker({
-      placeholder: "Choisir un vault…",
+      placeholder: t("app.vaultPlaceholder"),
       search: (q) => fuzzySearch(q, items, 50),
-      emptyText: "Aucun vault",
+      emptyText: t("picker.vaultEmpty"),
+      onClose: () => {
+        this.pickerOpen = false;
+        this.focused.focusEditor();
+      },
+    });
+  }
+
+  /** Language selector (`view.language`): the choice applies at the next start, the page is never reloaded. */
+  async chooseUiLanguage(): Promise<void> {
+    if (this.pickerOpen) return;
+    this.pickerOpen = true;
+    const { openPicker } = await this.picker();
+    const marked = markedLang();
+    const items: PickerItem[] = LANGUAGES.map((l) => ({
+      ...makeItem(l.name),
+      icon: "command",
+      detail: l.code === marked ? t("app.languageMarked") : "",
+      run: () => chooseLanguage(l.code, (m) => this.toast(m)),
+    }));
+    openPicker({
+      placeholder: t("app.languagePlaceholder"),
+      search: (q) => fuzzySearch(q, items, 10),
+      emptyText: t("app.languageEmpty"),
       onClose: () => {
         this.pickerOpen = false;
         this.focused.focusEditor();
@@ -1270,25 +1298,26 @@ export class App implements EditorHost {
 
   private buildCommands(): void {
     const c = (id: string, title: string, run: () => void, keys?: string) => this.commands.push({ id, title, run, keys });
-    c("file.quickopen", "Ouvrir une note (sélecteur rapide)", () => void this.quickOpen(), "Ctrl+O");
-    c("file.open", "Ouvrir un fichier Markdown…", () => void this.openFileDialog());
-    c("file.save", "Enregistrer", () => this.saveActive(), "Ctrl+S");
-    c("file.autosave", "Activer / désactiver l'enregistrement automatique", () => this.toggleAutosave());
-    c("tab.close", "Fermer l'onglet", () => this.activeDoc() && void this.closeDoc(this.activeDoc()!), "Ctrl+W");
-    c("tab.next", "Onglet suivant", () => this.cycleTab(1), "Ctrl+Tab");
-    c("pane.split", "Fractionner à droite / changer de volet", () => this.splitRight(), "Ctrl+\\");
-    c("vault.add", "Ajouter un vault…", () => void this.addVault());
-    c("vault.choose", "Changer de vault…", () => void this.chooseVault());
-    c("vault.close", "Fermer le vault", () => this.closeVault());
-    c("view.sidebar", "Afficher / masquer le panneau latéral", () => this.toggleSidebar());
-    c("view.files", "Afficher l'arbre des fichiers", () => void this.showSidebar("files"));
-    c("view.tags", "Afficher les tags", () => void this.showSidebar("tags"));
-    c("view.search", "Rechercher dans le vault", () => void this.showSidebar("search"), "Ctrl+Maj+F");
-    c("view.links", "Afficher les liens de la note (entrants et sortants)", () => void this.showSidebar("links"));
-    c("links.unresolved", "Liens non résolus", () => void this.showUnresolved());
-    c("search.clear", "Effacer le surlignage de recherche", () => this.setSearchTerms([]));
-    c("view.preview", "Basculer Live Preview / mode source", () => this.togglePreview(), "Ctrl+E");
-    c("edit.find", "Rechercher dans la note", () => this.findInNote(), "Ctrl+F");
+    c("file.quickopen", t("app.cmdQuickOpen"), () => void this.quickOpen(), "Ctrl+O");
+    c("file.open", t("app.cmdFileOpen"), () => void this.openFileDialog());
+    c("file.save", t("app.cmdSave"), () => this.saveActive(), "Ctrl+S");
+    c("file.autosave", t("app.cmdAutosave"), () => this.toggleAutosave());
+    c("tab.close", t("app.cmdTabClose"), () => this.activeDoc() && void this.closeDoc(this.activeDoc()!), "Ctrl+W");
+    c("tab.next", t("app.cmdTabNext"), () => this.cycleTab(1), "Ctrl+Tab");
+    c("pane.split", t("app.cmdSplit"), () => this.splitRight(), "Ctrl+\\");
+    c("vault.add", t("app.cmdVaultAdd"), () => void this.addVault());
+    c("vault.choose", t("app.cmdVaultChoose"), () => void this.chooseVault());
+    c("vault.close", t("app.cmdVaultClose"), () => this.closeVault());
+    c("view.sidebar", t("sidebar.cmdToggle"), () => this.toggleSidebar());
+    c("view.files", t("sidebar.cmdFiles"), () => void this.showSidebar("files"));
+    c("view.tags", t("sidebar.cmdTags"), () => void this.showSidebar("tags"));
+    c("view.search", t("search.cmdShow"), () => void this.showSidebar("search"), t("search.shortcut"));
+    c("view.links", t("links.cmdShow"), () => void this.showSidebar("links"));
+    c("links.unresolved", t("links.cmdUnresolved"), () => void this.showUnresolved());
+    c("search.clear", t("search.cmdClear"), () => this.setSearchTerms([]));
+    c("view.preview", t("editor.cmdPreview"), () => this.togglePreview(), "Ctrl+E");
+    c("edit.find", t("editor.cmdFind"), () => this.findInNote(), "Ctrl+F");
+    c("view.language", t("app.cmdLanguage"), () => void this.chooseUiLanguage());
     document.addEventListener("click", (e) => {
       const id = (e.target as HTMLElement).dataset?.cmd;
       if (id) this.runCommand(id);
@@ -1303,29 +1332,27 @@ export class App implements EditorHost {
     const d = this.activeDoc();
     if (!d) return;
     if (d.kind !== "md") {
-      this.toast("Lecture seule : ce type de fichier ne s'enregistre pas dans Rocksy");
+      this.toast(t("app.saveNotWritableType"));
       return;
     }
     if (d.readOnly) {
-      this.toast(`Lecture seule : ${this.readOnlyReason(d)}`);
+      this.toast(this.readOnlyMessage(d));
       return;
     }
     if (d.conflict === "deleted") {
-      this.toast("Fichier supprimé ou déplacé sur le disque : choisissez dans le bandeau");
+      this.toast(t("app.saveDeleted"));
       return;
     }
     if (d.conflict) {
-      this.toast("Conflit : choisissez « Recharger » ou « Écraser » dans le bandeau");
+      this.toast(t("app.saveConflictHint"));
       return;
     }
     void this.save(d);
   }
 
   /** Why a read-only document cannot be saved (`FileContent.readOnly`). */
-  readOnlyReason(d: Doc): string {
-    return isMarkdownPath(d.path)
-      ? "fichier atteint par un lien depuis une note hors vault (Rocksy n'écrit que dans un vault ou dans un fichier ouvert par vous)"
-      : "Rocksy n'enregistre que les fichiers .md et .markdown";
+  readOnlyMessage(d: Doc): string {
+    return isMarkdownPath(d.path) ? t("app.readOnlyOutside") : t("app.readOnlyExtension");
   }
 
   toggleAutosave(): void {
@@ -1338,7 +1365,7 @@ export class App implements EditorHost {
       for (const d of this.docs()) if (!d.saveError) this.sync.cancelTimer(d);
     }
     this.updateStatus();
-    this.toast(this.autosave ? "Enregistrement automatique activé" : "Enregistrement automatique désactivé");
+    this.toast(this.autosave ? t("app.autosaveOn") : t("app.autosaveOff"));
   }
 
   private cycleTab(dir: number): void {
@@ -1394,17 +1421,18 @@ export class App implements EditorHost {
       rb.appendChild(b);
       return b;
     };
-    btn("rb-sidebar", "sidebar", "Panneau latéral", () => this.toggleSidebar());
-    btn("rb-files", "files", "Fichiers", () => void this.showSidebar("files"));
-    btn("rb-search", "search", "Rechercher dans le vault (Ctrl+Maj+F)", () => void this.showSidebar("search"));
-    btn("rb-tags", "tag", "Tags", () => void this.showSidebar("tags"));
-    btn("rb-links", "link", "Liens de la note", () => void this.showSidebar("links"));
-    btn("rb-open", "quick", "Ouvrir une note (Ctrl+O)", () => void this.quickOpen());
-    btn("rb-palette", "command", "Palette de commandes (Ctrl+P)", () => void this.palette());
+    rb.setAttribute("aria-label", t("app.ribbonLabel"));
+    btn("rb-sidebar", "sidebar", t("sidebar.ribbonToggle"), () => this.toggleSidebar());
+    btn("rb-files", "files", t("sidebar.files"), () => void this.showSidebar("files"));
+    btn("rb-search", "search", t("search.ribbon", { keys: t("search.shortcut") }), () => void this.showSidebar("search"));
+    btn("rb-tags", "tag", t("sidebar.tags"), () => void this.showSidebar("tags"));
+    btn("rb-links", "link", t("links.title"), () => void this.showSidebar("links"));
+    btn("rb-open", "quick", t("picker.ribbonQuickOpen"), () => void this.quickOpen());
+    btn("rb-palette", "command", t("picker.ribbonPalette"), () => void this.palette());
     const sp = document.createElement("div");
     sp.className = "spacer";
     rb.appendChild(sp);
-    btn("rb-vault", "vault", "Vaults", () => void this.chooseVault());
+    btn("rb-vault", "vault", t("app.ribbonVaults"), () => void this.chooseVault());
     document.getElementById("rb-sidebar")?.classList.toggle("is-on", !this.sidebarEl.hidden);
   }
 
@@ -1417,11 +1445,11 @@ export class App implements EditorHost {
     spacer.className = "st-spacer";
     s.save.className = "st-save";
     s.auto.className = "st-auto";
-    s.auto.title = "Enregistrement automatique (2 s après la dernière frappe)";
+    s.auto.title = t("app.autoTitle");
     s.auto.addEventListener("click", () => this.toggleAutosave());
-    s.mode.title = "Basculer Live Preview / source (Ctrl+E)";
+    s.mode.title = t("app.modeTitle");
     s.mode.addEventListener("click", () => this.togglePreview());
-    s.vault.title = "Changer de vault";
+    s.vault.title = t("app.vaultTitle");
     s.vault.addEventListener("click", () => void this.chooseVault());
     bar.append(s.path, s.toast, spacer, s.tags, s.words, s.save, s.auto, s.mode, s.vault);
   }
@@ -1441,30 +1469,30 @@ export class App implements EditorHost {
     const d = this.activeDoc();
     const el = this.st.save;
     if (!d || d.kind !== "md" || !d.loaded) {
-      el.textContent = d && d.kind !== "md" ? "Lecture seule" : "";
+      el.textContent = d && d.kind !== "md" ? t("app.readOnly") : "";
       el.className = "st-save";
       el.title = "";
       return;
     }
     const [text, cls] =
       d.conflict === "deleted"
-        ? ["Fichier supprimé", "is-conflict"]
+        ? [t("app.stateDeleted"), "is-conflict"]
         : d.conflict
-          ? ["Conflit", "is-conflict"]
+          ? [t("app.stateConflict"), "is-conflict"]
           : d.readOnly
-            ? ["Lecture seule", "is-readonly"]
+            ? [t("app.readOnly"), "is-readonly"]
             : d.saving
-              ? ["Enregistrement…", "is-dirty"]
+              ? [t("app.stateSaving"), "is-dirty"]
               : d.saveError === "io"
-                ? ["Échec de l'enregistrement · nouvel essai", "is-conflict"]
+                ? [t("app.stateRetrying"), "is-conflict"]
                 : d.error
-                  ? ["Erreur d'enregistrement", "is-conflict"]
+                  ? [t("app.stateError"), "is-conflict"]
                   : d.dirty
-                    ? ["Modifié", "is-dirty"]
-                    : ["Enregistré", "is-saved"];
+                    ? [t("app.stateDirty"), "is-dirty"]
+                    : [t("app.stateSaved"), "is-saved"];
     el.textContent = text;
     el.className = "st-save " + cls;
-    el.title = d.readOnly ? `Lecture seule : ${this.readOnlyReason(d)}` : d.error ? d.error : d.eolMixed ? "Fins de ligne mixtes : conservées telles quelles" : "";
+    el.title = d.readOnly ? this.readOnlyMessage(d) : d.error ? d.error : d.eolMixed ? t("app.mixedEol") : "";
   }
 
   updateStatus(): void {
@@ -1481,13 +1509,13 @@ export class App implements EditorHost {
       let words = 0;
       const re = /[\p{L}\p{N}][\p{L}\p{N}'’_-]*/gu;
       while (re.exec(text)) words++;
-      s.words.textContent = `${words.toLocaleString("fr-FR")} mots · ${text.length.toLocaleString("fr-FR")} car.`;
+      s.words.textContent = `${tn("app.words", words)} · ${tn("app.chars", text.length)}`;
     } else s.words.textContent = "";
     this.updateSaveState();
-    s.auto.textContent = this.autosave ? "Auto ✓" : "Auto ✗";
+    s.auto.textContent = this.autosave ? t("app.autoStateOn") : t("app.autoStateOff");
     s.auto.className = "st-auto" + (this.autosave ? " is-on" : "");
-    s.mode.textContent = isPreviewOn() ? "Live Preview" : "Source";
-    const v = this.vaultRoot ? (this.vaults.find((x) => samePath(x.path, this.vaultRoot!))?.name ?? basename(this.vaultRoot)) : "Aucun vault";
+    s.mode.textContent = isPreviewOn() ? t("app.modePreview") : t("app.modeSource");
+    const v = this.vaultRoot ? (this.vaults.find((x) => samePath(x.path, this.vaultRoot!))?.name ?? basename(this.vaultRoot)) : t("app.noVault");
     s.vault.textContent = v;
     this.updateTagsStatus();
   }
@@ -1497,21 +1525,28 @@ export class App implements EditorHost {
     const p = this.tagsProgress;
     const el = this.st.tags;
     const info = this.indexInfo;
-    const n = (x: number) => x.toLocaleString("fr-FR");
     if (!this.vaultRoot) {
       el.textContent = "";
       el.title = "";
     } else if (p) {
-      el.textContent = `Index : ${n(p.done)} / ${n(p.total)} notes`;
-      el.title = "Lecture des notes nouvelles ou modifiées";
+      el.textContent = tn("app.indexProgress", p.total, { done: p.done, total: p.total });
+      el.title = t("app.indexProgressTitle");
     } else if (!info) {
-      el.textContent = this.tagsInfo ? "Index : tags ✓ · liens et recherche…" : this.tree ? "Index : en préparation…" : "";
-      el.title = "Tags, liens et recherche plein texte du vault";
+      el.textContent = this.tagsInfo ? t("app.indexLinksPending") : this.tree ? t("app.indexPreparing") : "";
+      el.title = t("app.indexTitle");
     } else {
       const pending = info.pending ?? 0;
-      el.textContent = pending ? `Index : ${n(pending)} note${pending > 1 ? "s" : ""} à relire…` : info.searchReady ? (info.fromCache ? "Index : vérification…" : "Index ✓") : "Index : tags ✓ liens ✓ · recherche…";
-      const retry = pending ? `${n(pending)} note${pending > 1 ? "s n'ont pas pu être lues" : " n'a pas pu être lue"} (fichier occupé ou indisponible) : nouvelle tentative automatique · ` : "";
-      el.title = `${retry}${n(info.files)} notes · ${n(info.tags)} tags · ${n(info.links)} liens (${n(info.unresolvedLinks)} non résolus) · recherche : ${info.searchReady ? n(info.searchDocs) + " notes" : "en préparation"}`;
+      el.textContent = pending ? tn("app.indexPending", pending) : info.searchReady ? (info.fromCache ? t("app.indexChecking") : t("app.indexDone")) : t("app.indexSearchPending");
+      const retry = pending ? `${tn("app.indexRetry", pending)} · ` : "";
+      el.title =
+        retry +
+        t("app.indexSummary", {
+          notes: tn("app.countNotes", info.files),
+          tags: tn("app.countTags", info.tags),
+          links: tn("app.countLinks", info.links),
+          unresolved: tn("app.countUnresolved", info.unresolvedLinks),
+          search: info.searchReady ? tn("app.countNotes", info.searchDocs) : t("app.indexSearchPreparing"),
+        });
     }
   }
 
@@ -1574,7 +1609,7 @@ export class App implements EditorHost {
     let last: Doc | null = null;
     for (const p of paths) {
       if (!this.kindOf(p)) {
-        this.toast(`Type de fichier non pris en charge : ${basename(p)}`);
+        this.toast(t("app.unsupportedType", { name: basename(p) }));
         continue;
       }
       last = this.addTab(p) ?? last;
@@ -1615,7 +1650,7 @@ export class App implements EditorHost {
   /** Palette-like list of link targets that do not exist in the vault; picking one opens its first source. */
   async showUnresolved(): Promise<void> {
     if (!this.vaultRoot) {
-      this.toast("Aucun vault ouvert");
+      this.toast(t("links.pickerNoVault"));
       return;
     }
     if (this.pickerOpen) return;
@@ -1625,20 +1660,20 @@ export class App implements EditorHost {
     try {
       list = await this.backend.unresolvedLinks(UNRESOLVED_LIMIT);
     } catch (e) {
-      this.toast(`Liens non résolus indisponibles : ${toApiError(e).message}`);
+      this.toast(t("links.pickerFailed", { message: toApiError(e).message }));
     }
     const { openPicker } = await this.picker();
     const items: PickerItem[] = list.map((u) => ({
       ...makeItem(u.target),
       icon: "unlink",
-      detail: `${u.count} lien${u.count > 1 ? "s" : ""} · ${u.sources.length ? (toRel(root, u.sources[0]) ?? u.sources[0]).replace(/\.md$/i, "") : ""}${u.sources.length > 1 ? ` (+${u.sources.length - 1})` : ""}`,
+      detail: `${tn("links.count", u.count)} · ${u.sources.length ? (toRel(root, u.sources[0]) ?? u.sources[0]).replace(/\.md$/i, "") : ""}${u.sources.length > 1 ? ` (+${formatNumber(u.sources.length - 1)})` : ""}`,
       run: () => void this.openUnresolvedSource(u.target, u.sources[0]),
     }));
     openPicker({
-      placeholder: `Liens non résolus (${list.length >= UNRESOLVED_LIMIT ? "les " + UNRESOLVED_LIMIT.toLocaleString("fr-FR") + " cibles les plus citées" : list.length.toLocaleString("fr-FR") + " cibles"})…`,
+      placeholder: list.length >= UNRESOLVED_LIMIT ? t("links.pickerPlaceholderTop", { count: UNRESOLVED_LIMIT }) : tn("links.pickerPlaceholder", list.length),
       search: (q) => fuzzySearch(q, items, 100),
-      emptyText: this.indexInfo ? "Aucun lien non résolu" : "Index en préparation…",
-      footer: "Entrée : ouvrir la première note source",
+      emptyText: this.indexInfo ? t("links.pickerEmpty") : t("links.preparing"),
+      footer: t("links.pickerFooter"),
       onClose: () => {
         this.pickerOpen = false;
         this.focused.focusEditor();

@@ -4,10 +4,11 @@ Runs on Windows against Microsoft Edge headless. Plays a JSON scenario:
   python drive.py scenario.json [--out DIR] [--dist URL] [--port N]
   Real app (scenarios with an "app" key): [--exe rocksy.exe] [--it TEST_DIR] [--vaults REFERENCE_VAULTS_DIR]
   The app always runs as an isolated instance (ROCKSY_DATA_DIR under the test folder); the default exe is the
-  work-in-progress build (the "wip" folder of the test area), never the one the user runs.
+  work-in-progress build (the "wip" folder of the test area), never the one the user runs. The scenario setting
+  `app.lang` ("fr" by default, or "en") pins the system language of the WebView.
 
 Step kinds (one key per step object):
-  {"nav": "{DIST}?tree=1000"}            navigate, wait for load
+  {"nav": "{DIST}?tree=1000"}            navigate, wait for load (`lang=fr` is added unless the URL has `lang`)
   {"wait": "js expression", "timeout": 10000}
   {"eval": "js (may return a promise)", "save": "name"}
   {"type": "text", "delay": 5}           real key events, one per character
@@ -241,12 +242,22 @@ def kill(proc):
         time.sleep(0.1)
 
 
+def with_lang(url):
+    """Browser bench: the system language and the kept Edge profile vary, so the mock is told the language
+    (`lang=fr` unless the scenario asks for another one in its URL)."""
+    base, mark, fragment = url.partition("#")
+    if "?lang=" in base or "&lang=" in base:
+        return url
+    return base + ("&" if "?" in base else "?") + "lang=fr" + mark + fragment
+
+
 def launch_app(app, port, extra_args=None, debug=True):
     env = dict(os.environ)
-    if debug:
-        env["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = f"--remote-debugging-port={port}"
-    else:
-        env.pop("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", None)
+    # An isolated profile has no stored choice: the app follows the system language, pinned here (`app.lang`).
+    app_lang = app.get("lang", "fr")
+    browser = ["--remote-debugging-port=%d" % port] if debug else []
+    browser.append("--lang=%s" % app_lang)
+    env["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = " ".join(browser)
     data = app["dataDir"]
     assert data.lower().startswith(IT.lower()), "ROCKSY_DATA_DIR must be under the test folder"
     env["ROCKSY_DATA_DIR"] = data
@@ -495,7 +506,7 @@ def main():
         for n, step in enumerate(scenario["steps"]):
             try:
                 if "nav" in step:
-                    cdp.call("Page.navigate", url=step["nav"].replace("{DIST}", dist))
+                    cdp.call("Page.navigate", url=with_lang(step["nav"].replace("{DIST}", dist)) if "{DIST}" in step["nav"] else step["nav"])
                     time.sleep(0.05)
                 elif "wait" in step:
                     deadline = time.time() + step.get("timeout", 15000) / 1000

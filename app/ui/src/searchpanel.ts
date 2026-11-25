@@ -4,9 +4,14 @@ import type { SearchResult } from "./types";
 import { basename, dirname, toRel } from "./paths";
 import { escapeHtml, highlightTerms, segmentsHtml } from "./excerpt";
 import { iconSvg } from "./icons";
+import { formatNumber, t, tn, type TextKey } from "./i18n";
 
 const DEBOUNCE_MS = 80;
 const LIMIT = 50;
+
+const tx = (key: TextKey) => escapeHtml(t(key));
+const message = (key: TextKey, wait = false) => `<div class="search-msg${wait ? " is-wait" : ""}">${tx(key)}</div>`;
+const help = (key: TextKey, syntax: TextKey) => `<div>${tx(key).replace("{syntax}", () => `<code>${tx(syntax)}</code>`)}</div>`;
 
 interface Row {
   path: string;
@@ -38,15 +43,15 @@ export class SearchPanel {
     box.className = "tags-search";
     box.innerHTML = iconSvg("search", 14);
     this.input.type = "text";
-    this.input.placeholder = "Rechercher dans le vault…";
+    this.input.placeholder = t("search.placeholder");
     this.input.spellcheck = false;
-    this.input.title = 'Syntaxe : mots (tous requis), "expression exacte", -mot, path:dossier, tag:projet/alpha';
+    this.input.title = t("search.syntax");
     box.appendChild(this.input);
     const opts = document.createElement("label");
     opts.className = "search-opts";
     this.hl.type = "checkbox";
     this.hl.checked = this.pref();
-    opts.append(this.hl, " Surligner les termes dans la note");
+    opts.append(this.hl, " " + t("search.highlight"));
     this.info.className = "search-info";
     this.list.className = "search-list";
     this.body.append(box, opts, this.info, this.list);
@@ -149,7 +154,7 @@ export class SearchPanel {
       if (req !== this.req) return;
       this.rows = [];
       this.info.textContent = "";
-      this.list.innerHTML = `<div class="search-msg">Recherche impossible : ${escapeHtml(String((e as { message?: string })?.message ?? e))}</div>`;
+      this.list.innerHTML = `<div class="search-msg">${escapeHtml(t("search.failed", { message: String((e as { message?: string })?.message ?? e) }))}</div>`;
       return;
     }
     if (req !== this.req) return; // a newer query was sent meanwhile
@@ -172,25 +177,27 @@ export class SearchPanel {
     const root = this.app.vaultRoot;
     if (!root) {
       this.info.textContent = "";
-      this.list.innerHTML = `<div class="search-msg">Aucun vault ouvert : la recherche porte sur les notes d'un vault.</div>`;
+      this.list.innerHTML = message("search.noVault");
       return;
     }
     if (!res) {
       this.info.textContent = "";
-      const prep = this.app.searchReady ? "" : `<div class="search-msg is-wait">Index de recherche en préparation…</div>`;
-      this.list.innerHTML = `${prep}<div class="search-help"><div>Tous les mots sont requis ; le dernier mot est un début de mot.</div><div><code>"expression exacte"</code></div><div><code>-mot</code> pour exclure</div><div><code>path:dossier</code> pour restreindre aux chemins</div><div><code>tag:projet/alpha</code> pour restreindre à un tag</div></div>`;
+      const prep = this.app.searchReady ? "" : message("search.preparing", true);
+      this.list.innerHTML = `${prep}<div class="search-help"><div>${tx("search.helpAll")}</div><div><code>${tx("search.helpPhrase")}</code></div>${help("search.helpExclude", "search.helpExcludeSyntax")}${help("search.helpPath", "search.helpPathSyntax")}${help("search.helpTag", "search.helpTagSyntax")}</div>`;
       return;
     }
     if (!res.searchReady) {
       this.info.textContent = "";
-      this.list.innerHTML = `<div class="search-msg is-wait">Index de recherche en préparation… La recherche se lancera dès qu'il sera prêt.</div>`;
+      this.list.innerHTML = message("search.preparingWait", true);
       return;
     }
     const shown = res.hits.length;
     const n = res.total;
-    this.info.textContent = `${n.toLocaleString("fr-FR")} fichier${n > 1 ? "s" : ""} · ${(res.ms < 10 ? Math.round(res.ms * 10) / 10 : Math.round(res.ms)).toLocaleString("fr-FR")} ms${n > shown ? ` · ${shown} premiers affichés` : ""}`;
+    const info = [tn("search.fileCount", n), t("search.duration", { ms: res.ms < 10 ? Math.round(res.ms * 10) / 10 : Math.round(res.ms) })];
+    if (n > shown) info.push(tn("search.shownCount", shown));
+    this.info.textContent = info.join(" · ");
     if (!shown) {
-      this.list.innerHTML = `<div class="search-msg">Aucun résultat pour « ${escapeHtml(res.query)} »</div>`;
+      this.list.innerHTML = `<div class="search-msg">${escapeHtml(t("search.noResult", { query: res.query }))}</div>`;
       return;
     }
     let html = "";
@@ -200,10 +207,10 @@ export class SearchPanel {
       const dir = dirname(rel);
       const first = hit.matches[0];
       const r = this.rows.push({ path: hit.path, line: first ? first.line : 0, col: first ? first.col : 0, len: first ? (first.len ?? 0) : 0 }) - 1;
-      html += `<div class="sr-file" data-r="${r}" title="${escapeHtml(rel)}"><span class="sr-name${hit.nameMatch ? " is-name" : ""}">${escapeHtml(name)}</span>${hit.matchCount ? `<span class="sr-count">${hit.matchCount.toLocaleString("fr-FR")}</span>` : ""}${dir ? `<div class="sr-dir">${escapeHtml(dir)}</div>` : ""}</div>`;
+      html += `<div class="sr-file" data-r="${r}" title="${escapeHtml(rel)}"><span class="sr-name${hit.nameMatch ? " is-name" : ""}">${escapeHtml(name)}</span>${hit.matchCount ? `<span class="sr-count">${formatNumber(hit.matchCount)}</span>` : ""}${dir ? `<div class="sr-dir">${escapeHtml(dir)}</div>` : ""}</div>`;
       for (const m of hit.matches.slice(0, 3)) {
         const i = this.rows.push({ path: hit.path, line: m.line, col: m.col, len: m.len ?? 0 }) - 1;
-        html += `<div class="sr-match" data-r="${i}"><span class="sr-line">${m.line + 1}</span><span class="sr-text">${segmentsHtml(m.excerpt, m.ranges)}</span></div>`;
+        html += `<div class="sr-match" data-r="${i}"><span class="sr-line">${formatNumber(m.line + 1)}</span><span class="sr-text">${segmentsHtml(m.excerpt, m.ranges)}</span></div>`;
       }
     }
     this.list.innerHTML = html;

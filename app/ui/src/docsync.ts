@@ -6,6 +6,7 @@ import type { Backend } from "./backend";
 import { toApiError } from "./backend";
 import type { ApiError, ApiErrorKind } from "./types";
 import { decodeText, encodeText, type Eol, type MixedEol } from "./eol";
+import { t } from "./i18n";
 
 /** `save`: refused because the file changed on disk; `external`: changed on disk while modified here; `deleted`: gone from disk. */
 export type Conflict = null | "save" | "external" | "deleted";
@@ -65,21 +66,22 @@ export function retryDelay(attempt: number): number {
 export function openErrorMessage(err: ApiError): string {
   const detail = err.message ? ` (${err.message})` : "";
   if (err.kind === "invalid") {
-    if (err.code === "too_large") return `Fichier trop volumineux : Rocksy n'ouvre pas les fichiers de plus de 50 Mo${detail}`;
-    if (err.code === "network_path") return `Chemin réseau refusé : ce fichier n'est pas chargé${detail}`;
-    if (err.code === "not_allowed") return `Ouverture refusée : ce fichier n'est ni dans un vault enregistré, ni un fichier que vous avez ouvert, ni à côté d'un tel fichier${detail}`;
-    return `Ouverture refusée${detail}`;
+    if (err.code === "too_large") return t("sync.openTooLarge") + detail;
+    if (err.code === "network_path") return t("sync.openNetwork") + detail;
+    if (err.code === "not_allowed") return t("sync.openNotAllowed") + detail;
+    return t("sync.openRefused") + detail;
   }
-  if (err.kind === "not_found") return `Fichier introuvable${detail}`;
-  if (err.kind === "not_utf8") return `Ce fichier n'est pas en UTF-8 : il n'est pas ouvert (aucune conversion silencieuse)${detail}`;
-  return err.message || "Erreur de lecture";
+  if (err.kind === "not_found") return t("sync.openNotFound") + detail;
+  if (err.kind === "not_utf8") return t("sync.openNotUtf8") + detail;
+  return t("sync.openFailed") + detail;
 }
 
 export function saveErrorMessage(err: ApiError): string {
-  if (err.code === "read_only") return `Enregistrement refusé : ce fichier est en lecture seule (${err.message})`;
-  if (err.code === "not_allowed" || err.code === "network_path") return `Enregistrement refusé : ce fichier n'est ni dans un vault enregistré, ni un fichier que vous avez ouvert (${err.message})`;
-  if (err.kind === "invalid") return `Enregistrement refusé : ${err.message}`;
-  return `Échec de l'enregistrement : ${err.message}`;
+  const args = { message: err.message };
+  if (err.code === "read_only") return t("sync.saveReadOnly", args);
+  if (err.code === "not_allowed" || err.code === "network_path") return t("sync.saveNotAllowed", args);
+  if (err.kind === "invalid") return t("sync.saveRefused", args);
+  return t("sync.saveFailed", args);
 }
 
 export type CloseChoice = "save" | "discard" | "cancel";
@@ -232,7 +234,7 @@ export class DocSync<D extends SyncDoc> {
       if (err.kind === "not_found") {
         doc.conflict = "deleted";
         this.cancelTimer(doc);
-      } else doc.error = `Rechargement impossible : ${err.message}`;
+      } else doc.error = t("sync.reloadFailed", { message: err.message });
       this.host.refresh(doc);
       return false;
     }
@@ -257,7 +259,7 @@ export class DocSync<D extends SyncDoc> {
     if (mtimeMs === doc.mtimeMs && doc.conflict !== "deleted") return;
     if (!doc.dirty) {
       void this.reload(doc).then((shown) => {
-        if (shown) this.host.toast(`« ${doc.name} » rechargé (modifié sur le disque)`);
+        if (shown) this.host.toast(t("sync.reloaded", { name: doc.name }));
       });
     } else {
       doc.conflict = "external";

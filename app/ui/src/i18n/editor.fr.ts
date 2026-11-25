@@ -1,0 +1,38 @@
+import type { Entry } from "./types";
+
+const fr = {
+  "editor.cmdPreview": "Basculer Live Preview / mode source",
+  "editor.cmdFind": "Rechercher dans la note",
+  "editor.imageRemote": "Image distante non chargée : {src}",
+  "editor.imageNetwork": "Image : chemin réseau non chargé : {src}",
+  "editor.imageMissing": "Image introuvable : {src}",
+  "editor.imageUnreadable": "Image illisible : {src}",
+  "editor.fold": "Replier",
+  "editor.unfold": "Déplier",
+  "editor.properties": "Propriétés",
+  "editor.unfoldProperties": "Déplier les propriétés",
+  "editor.mermaidRendering": "Rendu du diagramme…",
+  "editor.mermaidInvalid": "Diagramme Mermaid invalide : {message}",
+  "editor.mermaidInvalidAt": "Diagramme Mermaid invalide (ligne {line}, colonne {column}) : {message}",
+  "editor.cmFind": "Rechercher",
+  "editor.cmReplace": "Remplacer",
+  "editor.cmNext": "suivant",
+  "editor.cmPrevious": "précédent",
+  "editor.cmAll": "tout",
+  "editor.cmMatchCase": "casse",
+  "editor.cmRegexp": "regex",
+  "editor.cmByWord": "mot entier",
+  "editor.cmReplaceAction": "remplacer",
+  "editor.cmReplaceAll": "tout remplacer",
+  "editor.cmClose": "fermer",
+  "editor.cmCurrentMatch": "occurrence courante",
+  "editor.cmReplacedMatches": "$ occurrences remplacées",
+  "editor.cmReplacedOnLine": "occurrence remplacée ligne $",
+  "editor.cmOnLine": "ligne",
+  "editor.cmGoToLine": "Aller à la ligne",
+  "editor.cmGo": "aller",
+  "editor.cmCompletions": "Suggestions",
+  "editor.cmSelectionDeleted": "Sélection supprimée",
+} satisfies Record<`editor.${string}`, Entry>;
+
+export default fr;

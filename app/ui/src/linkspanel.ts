@@ -5,6 +5,9 @@ import type { LinkRef, OutLink } from "./types";
 import { basename, dirname, toRel } from "./paths";
 import { escapeHtml, groupByPath, segmentsHtml } from "./excerpt";
 import { iconSvg } from "./icons";
+import { formatNumber, t, tn, type TextKey } from "./i18n";
+
+const tx = (key: TextKey) => escapeHtml(t(key));
 
 export class LinksPanel {
   readonly body = document.createElement("div");
@@ -35,8 +38,8 @@ export class LinksPanel {
     }
     this.content.addEventListener("mousedown", (e) => e.preventDefault());
     this.content.addEventListener("click", (e) => {
-      const t = e.target as HTMLElement;
-      const sec = t.closest(".links-sec") as HTMLElement | null;
+      const el = e.target as HTMLElement;
+      const sec = el.closest(".links-sec") as HTMLElement | null;
       if (sec) {
         const k = sec.dataset.sec as "in" | "out";
         this.folded[k] = !this.folded[k];
@@ -48,17 +51,17 @@ export class LinksPanel {
         this.render();
         return;
       }
-      const b = t.closest("[data-b]") as HTMLElement | null;
+      const b = el.closest("[data-b]") as HTMLElement | null;
       if (b) {
         const ref = this.back[Number(b.dataset.b)];
         if (ref) void this.app.openAt(ref.path, ref.line, ref.col);
         return;
       }
-      const o = t.closest("[data-o]") as HTMLElement | null;
+      const o = el.closest("[data-o]") as HTMLElement | null;
       if (o) {
         const link = this.out[Number(o.dataset.o)];
         if (link?.resolved) void this.app.openPath(link.resolved, { heading: link.heading });
-        else if (link) this.app.toast(`Note introuvable : ${link.target}`);
+        else if (link) this.app.toast(t("links.noteNotFound", { target: link.target }));
       }
     });
   }
@@ -94,7 +97,7 @@ export class LinksPanel {
     if (!root || !doc || doc.outside) {
       this.req++;
       this.content.classList.remove("is-loading");
-      return this.message(!root ? "Aucun vault ouvert : les liens sont calculés dans un vault." : !doc ? "Aucune note active." : "Fichier hors vault : ses liens ne sont pas indexés.");
+      return this.message(tx(!root ? "links.noVault" : !doc ? "links.noNote" : "links.outside"));
     }
     const info = this.app.indexInfo;
     const key = `${root}\n${doc.path}\n${info ? info.linksGeneration : "-"}`;
@@ -118,7 +121,7 @@ export class LinksPanel {
       this.render();
     } catch (e) {
       if (req !== this.req) return;
-      this.message(`Liens indisponibles : ${escapeHtml(String((e as { message?: string })?.message ?? e))}`);
+      this.message(escapeHtml(t("links.unavailable", { message: String((e as { message?: string })?.message ?? e) })));
     } finally {
       if (req === this.req) this.content.classList.remove("is-loading");
     }
@@ -134,28 +137,28 @@ export class LinksPanel {
     this.shownSig = sig;
     const rel = (p: string) => toRel(root, p) ?? p;
     const unresolved = this.out.filter((o) => !o.resolved).length;
-    let html = `<div class="links-sec${this.folded.in ? "" : " is-open"}" data-sec="in"><span class="chev">${iconSvg("chevron", 14)}</span><span>Liens entrants</span><span class="tc">${this.back.length}</span></div>`;
+    let html = `<div class="links-sec${this.folded.in ? "" : " is-open"}" data-sec="in"><span class="chev">${iconSvg("chevron", 14)}</span><span>${tx("links.incoming")}</span><span class="tc">${formatNumber(this.back.length)}</span></div>`;
     if (!this.folded.in) {
-      if (!this.back.length) html += `<div class="links-empty">${preparing ? "Index en préparation…" : "Aucune note ne pointe vers celle-ci."}</div>`;
+      if (!this.back.length) html += `<div class="links-empty">${tx(preparing ? "links.preparing" : "links.noIncoming")}</div>`;
       let i = 0;
       for (const g of groupByPath(this.back)) {
         const r = rel(g.path);
         const dir = dirname(r);
-        html += `<div class="sr-file" data-b="${i}" title="${escapeHtml(r)}"><span class="sr-name">${escapeHtml(basename(r).replace(/\.md$/i, ""))}</span><span class="sr-count">${g.items.length}</span>${dir ? `<div class="sr-dir">${escapeHtml(dir)}</div>` : ""}</div>`;
+        html += `<div class="sr-file" data-b="${i}" title="${escapeHtml(r)}"><span class="sr-name">${escapeHtml(basename(r).replace(/\.md$/i, ""))}</span><span class="sr-count">${formatNumber(g.items.length)}</span>${dir ? `<div class="sr-dir">${escapeHtml(dir)}</div>` : ""}</div>`;
         for (const ref of g.items) {
-          html += `<div class="sr-match" data-b="${i}"><span class="sr-line">${ref.line + 1}</span><span class="sr-text">${segmentsHtml(ref.excerpt, ref.ranges)}${ref.kind === "embed" ? ' <span class="lk-kind">embed</span>' : ""}</span></div>`;
+          html += `<div class="sr-match" data-b="${i}"><span class="sr-line">${formatNumber(ref.line + 1)}</span><span class="sr-text">${segmentsHtml(ref.excerpt, ref.ranges)}${ref.kind === "embed" ? ` <span class="lk-kind">${tx("links.embed")}</span>` : ""}</span></div>`;
           i++;
         }
       }
     }
     if (doc?.kind === "md") {
-      html += `<div class="links-sec${this.folded.out ? "" : " is-open"}" data-sec="out"><span class="chev">${iconSvg("chevron", 14)}</span><span>Liens sortants</span>${unresolved ? `<span class="lk-missing">${unresolved} non résolu${unresolved > 1 ? "s" : ""}</span>` : ""}<span class="tc">${this.out.length}</span></div>`;
+      html += `<div class="links-sec${this.folded.out ? "" : " is-open"}" data-sec="out"><span class="chev">${iconSvg("chevron", 14)}</span><span>${tx("links.outgoing")}</span>${unresolved ? `<span class="lk-missing">${escapeHtml(tn("links.unresolvedCount", unresolved))}</span>` : ""}<span class="tc">${formatNumber(this.out.length)}</span></div>`;
       if (!this.folded.out) {
-        if (!this.out.length) html += `<div class="links-empty">${preparing ? "Index en préparation…" : "Cette note ne contient aucun lien."}</div>`;
+        if (!this.out.length) html += `<div class="links-empty">${tx(preparing ? "links.preparing" : "links.noOutgoing")}</div>`;
         this.out.forEach((o, i) => {
           const label = o.target + (o.heading ? " > " + o.heading : "");
-          const where = o.resolved ? dirname(rel(o.resolved)) : "non résolu";
-          html += `<div class="lk-out${o.resolved ? "" : " is-missing"}" data-o="${i}" title="${escapeHtml(o.resolved ? rel(o.resolved) : "Cible introuvable dans le vault")}"><span class="lk-ico">${iconSvg(o.kind === "embed" ? "image" : o.resolved ? "link" : "unlink", 13)}</span><span class="lk-label">${escapeHtml(label)}${o.alias ? `<span class="lk-alias"> · ${escapeHtml(o.alias)}</span>` : ""}</span><span class="lk-where">${escapeHtml(where)}</span></div>`;
+          const where = o.resolved ? dirname(rel(o.resolved)) : t("links.unresolved");
+          html += `<div class="lk-out${o.resolved ? "" : " is-missing"}" data-o="${i}" title="${escapeHtml(o.resolved ? rel(o.resolved) : t("links.targetMissing"))}"><span class="lk-ico">${iconSvg(o.kind === "embed" ? "image" : o.resolved ? "link" : "unlink", 13)}</span><span class="lk-label">${escapeHtml(label)}${o.alias ? `<span class="lk-alias"> · ${escapeHtml(o.alias)}</span>` : ""}</span><span class="lk-where">${escapeHtml(where)}</span></div>`;
         });
       }
     }

@@ -1,0 +1,41 @@
+{
+  "scenario": "i18n-en",
+  "saved": {
+    "attachMs": 1124,
+    "firstLaunch": "{\"navigatorLanguage\":\"en-US\",\"languages\":[\"en-US\",\"en\"],\"htmlLang\":\"en\",\"stored\":null,\"ribbon\":[\"Sidebar\",\"Files\",\"Search the vault (Ctrl+Shift+F)\",\"Tags\",\"Links of the note\",\"Open a note (Ctrl+O)\",\"Command palette (Ctrl+P)\",\"Vaults\"],\"status\":\"Auto ✓Live PreviewNo vault\"}",
+    "entries": 3,
+    "en_status": "Alpha.mdIndex ✓12 words · 81 charsSavedAuto ✓Live Previewv-i18n || C:\\Users\\<user>\\rocksy-test\\wt-lot-a\\it\\v-i18n\\Alpha.md",
+    "en_search": "Highlight terms in the note\n1 file · 1.9 ms\nBeta\n1\n3\nBack to [[Alpha]]. plan",
+    "en_links": "Alpha\nINCOMING LINKS\n1\nBeta\n1\n3\nBack to [[Alpha]]. plan\nOUTGOING LINKS\n1 unresolved\n2\nBeta\nMissing\nunresolved",
+    "en_tags": "v-i18n\nVault\nThis file\n2 tags · 2 occurrences · 3 notes — up to date: 3 reread, 0 removed (133 ms)\n#demo\n2\n#one\n1\n#demo\n2 fragments\n# Alpha A [[Beta]] link, a [[Missing]] one and #demo/one.\nAlpha\nfrontmatter\nA [[Beta]] link, a [[Missing]] one and #demo/one.\nAlpha\nl. 7",
+    "en_treeFoot": "3 files\nup to date",
+    "en_findPanel": "[\"Find\",\"next\",\"previous\",\"all\",\"match case\",null,\"regexp\",null,\"by word\",null,\"Replace\",\"replace\",\"replace all\",\"×\"]",
+    "en_palette": "Open a note (quick switcher) / Open a Markdown file… / Save / Turn autosave on / off / Close tab / Next tab / Split right / switch pane / Add a vault… / Switch vault… / Close vault / Show / hide the sidebar / Show the file tree / Show tags / Search the vault / Show the links of the note (incoming and outgoing) / Unresolved links / Clear search highlighting / Toggle Live Preview / source mode / Find in note / Change language (langue)… || ↑ ↓ navigate\nEnter open\nEsc close",
+    "en_errors": "{\"notUtf8\":\"This file is not UTF-8: it is not opened (no silent conversion) (C:\\\\Users\\\\<user>\\\\rocksy-test\\\\wt-lot-a\\\\it\\\\v-i18n\\\\Latin1.md is not valid UTF-8 (first invalid byte at offset 3))\",\"refusedOrMissing\":\"Opening refused: this file is not in a registered vault, not a file you opened, and not next to such a file (path not allowed (outside the registered vaults and the files opened by the user): C:\\\\Users\\\\<user>\\\\rocksy-test\\\\wt-lot-a\\\\it\\\\outside-i18n\\\\nope\\\\x.md)\",\"shown\":\"This file cannot be opened\\nOpening refused: this file is not in a registered vault, not a file you opened, and not next to such a file (path not allowed (outside the registered vaults and the files opened by the user): C:\\\\Users\\\\<user>\\\\rocksy-test\\\\wt-lot-a\\\\it\\\\outside-i18n\\\\nope\\\\x.md)\\nC:\\\\Users\\\\<user>\\\\rocksy-test\\\\wt-lot-a\\\\it\\\\outside-i18n\\\\nope\\\\x.md\"}",
+    "en_tabs": [
+      "Alpha"
+    ],
+    "en_banner": "This file was modified on disk while you have unsaved changes.\nReload from disk\nOverwrite with my version",
+    "dirtyBefore": true,
+    "toFrench_selector": "[\"Français | \",\"English | ✓ current choice\"]",
+    "toFrench_after": "{\"toast\":\"La nouvelle langue s'appliquera au prochain démarrage\",\"stored\":\"fr\",\"htmlLang\":\"en\",\"samePage\":true}",
+    "documentUntouched": true,
+    "en_quitDialog": "One document is not saved\n\nThese documents conflict with the disk: they cannot be saved automatically. Cancel to choose in the banner of each document, or quit without saving them.\n\nAlpha — conflict with the version on disk\nCancel\nQuit without saving",
+    "exitMs": 445,
+    "vaultDiffAfterQuit": {
+      "added": [],
+      "removed": [],
+      "changed": [],
+      "files": 3
+    },
+    "secondLaunch": "{\"navigatorLanguage\":\"en-US\",\"languages\":[\"en-US\",\"en\"],\"htmlLang\":\"fr\",\"stored\":\"fr\",\"ribbon\":[\"Panneau latéral\",\"Fichiers\",\"Rechercher dans le vault (Ctrl+Maj+F)\",\"Tags\",\"Liens de la note\",\"Ouvrir une note (Ctrl+O)\",\"Palette de commandes (Ctrl+P)\",\"Vaults\"],\"status\":\"Alpha.mdIndex ✓3 mots · 24 car.EnregistréAuto ✗Live Previewv-i18n\"}"
+  },
+  "errors": [],
+  "exe": "C:\\Users\\<user>\\rocksy-test\\wt-lot-a\\exe\\rocksy.exe",
+  "pids": [
+    13296,
+    39044
+  ],
+  "csp": [],
+  "ourPidsStillAlive": []
+}

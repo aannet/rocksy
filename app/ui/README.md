@@ -26,6 +26,7 @@ Sous Tauri, l'interface utilise l'API globale (`withGlobalTauri`) : `window.__TA
 | `src/eol.ts` | Fins de ligne et BOM : fichier homogène réécrit tel quel ; fichier mixte conservé ligne par ligne (lignes inchangées en tête et en queue : fin d'origine ; lignes modifiées ou ajoutées : fin majoritaire) |
 | `src/dialog.ts` | Dialogue de l'application (fermeture avec modifications non enregistrées) ; jamais `window.confirm` |
 | `src/vaultevents.ts` | Filtre des événements d'index par vault |
+| `src/i18n/` | Langues de l'interface (français, anglais) : un catalogue par fonction et par langue, `index.ts` pour le choix, la recherche, les pluriels et les nombres (voir « Langues ») |
 | `src/editor/mdlang.ts` | Grammaire : `@lezer/markdown` + GFM + frontmatter, wikilinks, embeds, `==surligné==`, tags |
 | `src/editor/livepreview.ts` | Live Preview : décorations en ligne limitées au viewport (plugin de vue) et blocs (tableaux, frontmatter et callouts repliés, Mermaid) dans un champ d'état |
 | `src/editor/syntax.ts` | Logique pure du Live Preview (callouts, tableaux, Markdown en ligne des cellules, listes) |
@@ -46,7 +47,11 @@ Choix à connaître :
 - Un fichier passé en ligne de commande s'ouvre seul : le vault de la session n'est pas chargé (il reste noté dans la session et se charge si l'on active un de ses onglets).
 - Les images distantes (`http…`) ne sont pas chargées : aucun appel réseau.
 - Le correcteur orthographique du WebView est désactivé dans l'éditeur.
-- Préférences d'interface (largeur du panneau, repli des dossiers, enregistrement automatique) dans `localStorage`, jamais dans le vault.
+- Préférences d'interface (largeur du panneau, repli des dossiers, enregistrement automatique, langue `rocksy.lang`) dans `localStorage`, jamais dans le vault.
+
+## Langues
+
+Règles : `../../docs/specs/i18n.md`. Pour ajouter une chaîne : l'écrire dans `src/i18n/<fonction>.fr.ts` (clé `fonction.element`) puis dans `<fonction>.en.ts` (un oubli fait échouer `npm run build`), et la lire avec `t(clé, { nom })`, ou `tn(clé, nombre)` pour une chaîne comptée (formes `one` et `other`). Les nombres passent par `formatNumber`. Dans du HTML, la chaîne est échappée. Aucune chaîne n'est lue au niveau d'un module. Les phrases CodeMirror sont dans le catalogue `editor`, reliées par `PHRASE_KEYS` (`src/editor/extras.ts`). La langue choisie (`rocksy.lang`) s'applique au démarrage suivant ; commande de palette `view.language`. Les tests partent en français (`tests/setup.ts`).
 
 ## Raccourcis
 
@@ -72,12 +77,15 @@ Il n'y a pas de navigateur sous WSL. `tools/run.sh <scénario>…` copie `dist/`
 | `readonly` | Lecture seule (`FileContent.readOnly`), chemin refusé, fichier trop gros, liens et images en chemin réseau |
 | `reload` | Frappe pendant un rechargement, fichier supprimé, `tree-updated` sans changement de chemins, événements d'un autre vault, panneau des liens et `linksGeneration`, filtre des tags en cache, écouteurs du canvas, `close_vault`, `firstFile` |
 | `security` | Canvas hostile, cellule de tableau pathologique |
+| `i18n` | Les deux langues : textes de l'interface en anglais (aucun français hors contenu), sélecteur, application au démarrage suivant sans rechargement |
 
 App réelle (WebView2 + cœur Rust) : `tools/run-app.sh <scénario>…` joue les scénarios de `tools/app/` (`it-*` pour la 0.1, `is-*` pour la recherche et les liens, `a5-*` pour les correctifs d'audit de la 0.2.1) avec un profil `ROCKSY_DATA_DIR` neuf sous le dossier d'essai ; résultats dans `...\ui\shots-app\`. L'exe joué est par défaut celui de `rocksy-test\wip` (jamais celui de `bin`, qu'Alec utilise). Variables (chemins Windows) : `ROCKSY_EXE` (exe à essayer), `ROCKSY_IT` (dossier d'essai : profils et copies de travail, par défaut `rocksy-test\it`), `ROCKSY_VAULTS` (dossier visé par `T.ref()` : y mettre des copies pour ne jamais ouvrir les vaults de référence). À la fin de chaque scénario, le pilote relève les violations de la politique de sécurité du contenu (`window.rocksyCsp`, aucune attendue ; `"allowCspLog": true` dans un scénario qui injecte volontairement du contenu hostile), les erreurs de console et les requêtes sorties de l'application.
 
+Langue : le réglage de scénario `app.lang` (`fr` par défaut, ou `en`) fixe la langue système de la WebView (`--lang`) ; `i18n-en` et `i18n-fr` vérifient les deux langues, la détection et le changement.
+
 Ce que ces scénarios ne couvrent pas, parce qu'un profil isolé est sa propre instance et que l'ajout de vault y est libre : le second lancement absorbé par l'instance en cours, le refus d'`add_vault` pour un dossier non choisi dans le dialogue (couvert par les tests du cœur et du backend simulé), les dialogues natifs, le glisser-déposer. Les fichiers hors vault qu'un scénario doit modifier sont passés en arguments de ligne de commande (`app.args`) : un fichier voisin ouvert par son chemin est en lecture seule.
 
-Paramètres d'URL du backend simulé : `tree=<entrées>`, `start=session|arg|fresh|novault`, `open=<chemin relatif au vault>`, `delay=<facteur>`, `bigkb=<Ko>`, `searchdelay=<ms>` (délai avant `searchReady`), `firstfile=0` (pas de `StartupInfo.firstFile`). Dans la console : `rocksy` (l'app), `rocksyMock` (journal des appels, `touch(path, texte)` pour simuler une modification externe, `remove(path)` une suppression, `setFile(path, texte, taille?)`, `textOf(path)`, `allowOpened(path)`, `failSaves` (erreurs injectées), `saveDelayMs`, `readDelayMs`, `emit(événement, charge)`, par exemple `emit('close-requested', null)`).
+Paramètres d'URL du backend simulé : `lang=fr|en` (écrit `rocksy.lang` à la création du backend ; le pilote ajoute `lang=fr` à toute navigation `{DIST}` sans `lang`), `tree=<entrées>`, `start=session|arg|fresh|novault`, `open=<chemin relatif au vault>`, `delay=<facteur>`, `bigkb=<Ko>`, `searchdelay=<ms>` (délai avant `searchReady`), `firstfile=0` (pas de `StartupInfo.firstFile`). Dans la console : `rocksy` (l'app), `rocksyMock` (journal des appels, `touch(path, texte)` pour simuler une modification externe, `remove(path)` une suppression, `setFile(path, texte, taille?)`, `textOf(path)`, `allowOpened(path)`, `failSaves` (erreurs injectées), `saveDelayMs`, `readDelayMs`, `emit(événement, charge)`, par exemple `emit('close-requested', null)`).
 
 Le backend simulé applique le contrat, refus compris : chemins hors des vaults enregistrés et des fichiers ouverts explicitement (`invalid`), `readOnly`, enregistrement des seuls `.md` / `.markdown`, 50 Mio, `limit` plafonné à 1000, `vault` dans les événements d'index, ordre de `tags_list` identique à celui du cœur.
 
