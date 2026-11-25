@@ -1,0 +1,32 @@
+{
+  "scenario": "d-lotd-0-base",
+  "saved": {
+    "copy": {
+      "robocopy": 1
+    },
+    "attachMs": 1252,
+    "firstIndexWaitMs": 16899,
+    "events": "[{\"n\":\"tags-ready\",\"t\":16803,\"fromCache\":false,\"files\":9762,\"reread\":9762,\"removed\":0,\"ms\":16650},{\"n\":\"index-ready\",\"t\":16875,\"fromCache\":false,\"files\":9762,\"links\":19262,\"unresolvedLinks\":399,\"searchReady\":true,\"searchDocs\":9762,\"reread\":9762,\"removed\":0,\"pending\":0,\"ms\":16650}]",
+    "lotdLinks": "{\"lectureOut\":[],\"sourceOut\":[[\"Lecture.markdown\",\"Lecture.markdown\"],[\"Lecture\",null],[\"nulle/part/Cible D\",\"Cible D.md\"],[\"Lecture.markdown\",\"Lecture.markdown\"],[\"./Cible D\",\"Cible D.md\"]],\"cibleBack\":[[\"Source D.md\",\"link\",0,33],[\"Source D.md\",\"link\",0,81]],\"imageBack\":[],\"lectureBack\":[[\"Source D.md\",0,0],[\"Source D.md\",0,56]],\"tags\":[],\"search\":[],\"index\":{\"files\":9762,\"links\":19262,\"unresolved\":399}}",
+    "listings": [
+      {
+        "by": "open",
+        "ms": 129,
+        "name": "vault-listing",
+        "sinceProcessStartMs": 1248
+      }
+    ],
+    "closed": {
+      "closeRequested": true,
+      "exited": true,
+      "exitMs": 88
+    }
+  },
+  "errors": [],
+  "exe": "<test area>\\wt-lot-d\\bin-base\\rocksy.exe",
+  "pids": [
+    29416
+  ],
+  "csp": null,
+  "ourPidsStillAlive": []
+}

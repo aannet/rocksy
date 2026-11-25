@@ -1,6 +1,7 @@
 {
  "app": {
   "dataDir": "{IT}\\data-lotd",
+  "fresh": false,
   "args": []
  },
  "steps": [
