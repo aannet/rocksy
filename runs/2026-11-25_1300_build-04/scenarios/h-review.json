@@ -1,0 +1,773 @@
+{
+ "app": {
+  "dataDir": "{IT}\\data-h-review",
+  "args": []
+ },
+ "before": [
+  {
+   "py": "rmtree",
+   "path": "{IT}\\hr"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\hr\\Alpha.md",
+   "text": "# Alpha\n\nligne un\n\nfin\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\hr\\Autre.md",
+   "text": "# Autre\n\n[[Alpha]]\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\hr\\Neuve.md",
+   "text": "# Neuve\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\hr\\Tierce.md",
+   "text": "# Tierce\n"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\hr",
+   "save": "v0",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\hr",
+   "save": "v0b",
+   "folders": true
+  }
+ ],
+ "steps": [
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 20000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "T.addVault(T.it('hr'))",
+   "save": "treeEntries"
+  },
+  {
+   "wait": "rocksy.indexEvents.some(e=>!e.fromCache&&e.searchReady)",
+   "timeout": 60000
+  },
+  {
+   "eval": "(()=>{window.__calls=[];window.__delay=0;const b=rocksy.backend;for(const n of ['planMove','applyPlan']){const f=b[n];b[n]=async(...x)=>{__calls.push(n);if(n==='applyPlan'&&__delay)await new Promise(r=>setTimeout(r,__delay));return f(...x)}}window.H={in:()=>rocksy.focused.view&&rocksy.focused.view.dom.querySelector('.cm-title-input'),st(){const v=rocksy.focused.view,i=H.in(),a=document.activeElement,d=rocksy.activeDoc();return JSON.stringify({active:d&&d.name,tabs:[...document.querySelectorAll('.tab .tab-name')].map(e=>e.textContent),title:i&&i.value,focus:a===i?'title':v&&a===v.contentDOM?'editor':a.tagName+'.'+a.className,focusValue:a&&a.value,hasFocus:document.hasFocus(),text:v&&v.state.doc.toString(),sel:v&&[v.state.selection.main.anchor,v.state.selection.main.head],toast:document.querySelector('.st-toast').textContent,calls:__calls.slice(),running:!!rocksy.fileOps.running})}};return 1})()"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "eval": "(async()=>{await T.open(T.vault('Autre.md'));await T.open(T.vault('Alpha.md'));return 1})()"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "T.open(T.vault('Alpha.md')).then(()=>1)"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "(()=>{__calls.length=0;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "click": ".cm-title-input"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "key": "a",
+   "mods": "ctrl"
+  },
+  {
+   "type": "Titre saisi O1",
+   "delay": 15
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "H.st()",
+   "save": "O1_openTab_typing"
+  },
+  {
+   "eval": "rocksy.openFiles([T.vault('Autre.md')]).then(()=>1)",
+   "save": "O1_openTab_opened"
+  },
+  {
+   "sleep": 2000
+  },
+  {
+   "eval": "H.st()",
+   "save": "O1_openTab_after"
+  },
+  {
+   "eval": "T.open(T.vault('Alpha.md')).then(()=>1)"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "H.st()",
+   "save": "O1_openTab_backOnAlpha"
+  },
+  {
+   "eval": "T.open(T.vault('Alpha.md')).then(()=>1)"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "(()=>{__calls.length=0;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "click": ".cm-title-input"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "key": "a",
+   "mods": "ctrl"
+  },
+  {
+   "type": "Titre saisi O2",
+   "delay": 15
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "H.st()",
+   "save": "O2_newTab_typing"
+  },
+  {
+   "eval": "rocksy.openFiles([T.vault('Neuve.md')]).then(()=>1)",
+   "save": "O2_newTab_opened"
+  },
+  {
+   "sleep": 2000
+  },
+  {
+   "eval": "H.st()",
+   "save": "O2_newTab_after"
+  },
+  {
+   "eval": "T.open(T.vault('Alpha.md')).then(()=>1)"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "H.st()",
+   "save": "O2_newTab_backOnAlpha"
+  },
+  {
+   "eval": "T.open(T.vault('Alpha.md')).then(()=>1)"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "(()=>{__calls.length=0;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "click": ".cm-title-input"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "key": "a",
+   "mods": "ctrl"
+  },
+  {
+   "type": "Titre saisi O3",
+   "delay": 15
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "H.st()",
+   "save": "O3_sameNote_typing"
+  },
+  {
+   "eval": "rocksy.openFiles([T.vault('Alpha.md')]).then(()=>1)",
+   "save": "O3_sameNote_opened"
+  },
+  {
+   "sleep": 2000
+  },
+  {
+   "eval": "H.st()",
+   "save": "O3_sameNote_after"
+  },
+  {
+   "eval": "T.open(T.vault('Alpha.md')).then(()=>1)"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "H.st()",
+   "save": "O3_sameNote_backOnAlpha"
+  },
+  {
+   "eval": "T.open(T.vault('Alpha.md')).then(()=>1)"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "(()=>{__calls.length=0;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "click": ".cm-title-input"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "key": "a",
+   "mods": "ctrl"
+  },
+  {
+   "type": "Titre saisi O4",
+   "delay": 15
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "H.st()",
+   "save": "O4_several_typing"
+  },
+  {
+   "eval": "rocksy.openFiles([T.vault('Autre.md'),T.vault('Tierce.md')]).then(()=>1)",
+   "save": "O4_several_opened"
+  },
+  {
+   "sleep": 2000
+  },
+  {
+   "eval": "H.st()",
+   "save": "O4_several_after"
+  },
+  {
+   "eval": "T.open(T.vault('Alpha.md')).then(()=>1)"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "H.st()",
+   "save": "O4_several_backOnAlpha"
+  },
+  {
+   "sleep": 3000
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\hr",
+   "save": "o1",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "o1",
+   "save": "outsideOpen_diff"
+  },
+  {
+   "eval": "T.open(T.vault('Alpha.md')).then(()=>1)"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "(()=>{__calls.length=0;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "click": ".cm-title-input"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "key": "a",
+   "mods": "ctrl"
+  },
+  {
+   "type": "Titre temoin",
+   "delay": 15
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "rocksy.openPath(T.vault('Autre.md')).then(()=>1)"
+  },
+  {
+   "sleep": 3000
+  },
+  {
+   "eval": "H.st()",
+   "save": "O0_control_after"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\hr",
+   "save": "c1",
+   "folders": true
+  },
+  {
+   "py": "diff",
+   "a": "v0b",
+   "b": "c1",
+   "save": "O0_control_diff"
+  },
+  {
+   "eval": "(async()=>{const r=await rocksy.fileOps.undo();return r?JSON.stringify({moved:r.moved,edited:r.edited.length,skipped:r.skipped.length}):null})()",
+   "save": "O0_undo"
+  },
+  {
+   "wait": "!rocksy.fileOps.running",
+   "timeout": 30000
+  },
+  {
+   "sleep": 3000
+  },
+  {
+   "eval": "T.open(T.vault('Alpha.md')).then(()=>{__delay=4000;return 1})"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "(()=>{const v=rocksy.focused.view;v.focus();v.dispatch({selection:{anchor:2,head:5}});return 1})()"
+  },
+  {
+   "eval": "(()=>{__calls.length=0;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "click": ".cm-title-input"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "key": "a",
+   "mods": "ctrl"
+  },
+  {
+   "type": "Lent zero",
+   "delay": 15
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "eval": "H.st()",
+   "save": "S0_control_during"
+  },
+  {
+   "wait": "__calls.includes('applyPlan') && !rocksy.fileOps.running && rocksy.activeDoc().path.endsWith(\"Lent zero.md\")",
+   "timeout": 30000
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "eval": "H.st()",
+   "save": "S0_control_after"
+  },
+  {
+   "type": " suite",
+   "delay": 20
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "eval": "H.st()",
+   "save": "S0_control_afterMoreTyping"
+  },
+  {
+   "eval": "(()=>{__delay=0;return 1})()"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\hr",
+   "save": "S0_control",
+   "folders": true
+  },
+  {
+   "py": "diff",
+   "a": "v0b",
+   "b": "S0_control",
+   "save": "S0_control_diff"
+  },
+  {
+   "eval": "(async()=>{const r=await rocksy.fileOps.undo();return r?JSON.stringify({moved:r.moved,edited:r.edited.length,skipped:r.skipped.length}):null})()",
+   "save": "S0_undo"
+  },
+  {
+   "wait": "!rocksy.fileOps.running",
+   "timeout": 30000
+  },
+  {
+   "sleep": 3000
+  },
+  {
+   "eval": "T.open(T.vault('Alpha.md')).then(()=>{__delay=4000;return 1})"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "(()=>{const v=rocksy.focused.view;v.focus();v.dispatch({selection:{anchor:2,head:5}});return 1})()"
+  },
+  {
+   "eval": "(()=>{__calls.length=0;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "click": ".cm-title-input"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "key": "a",
+   "mods": "ctrl"
+  },
+  {
+   "type": "Lent un",
+   "delay": 15
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "key": "F",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "type": "cherche",
+   "delay": 30
+  },
+  {
+   "eval": "H.st()",
+   "save": "S1_vaultSearch_during"
+  },
+  {
+   "wait": "__calls.includes('applyPlan') && !rocksy.fileOps.running && rocksy.activeDoc().path.endsWith(\"Lent un.md\")",
+   "timeout": 30000
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "eval": "H.st()",
+   "save": "S1_vaultSearch_after"
+  },
+  {
+   "type": " suite",
+   "delay": 20
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "eval": "H.st()",
+   "save": "S1_vaultSearch_afterMoreTyping"
+  },
+  {
+   "eval": "(()=>{__delay=0;return 1})()"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\hr",
+   "save": "S1_vaultSearch",
+   "folders": true
+  },
+  {
+   "py": "diff",
+   "a": "v0b",
+   "b": "S1_vaultSearch",
+   "save": "S1_vaultSearch_diff"
+  },
+  {
+   "eval": "(async()=>{const r=await rocksy.fileOps.undo();return r?JSON.stringify({moved:r.moved,edited:r.edited.length,skipped:r.skipped.length}):null})()",
+   "save": "S1_undo"
+  },
+  {
+   "wait": "!rocksy.fileOps.running",
+   "timeout": 30000
+  },
+  {
+   "sleep": 3000
+  },
+  {
+   "eval": "rocksy.showSidebar('files').then(()=>1)"
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "eval": "T.open(T.vault('Alpha.md')).then(()=>{__delay=4000;return 1})"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "(()=>{const v=rocksy.focused.view;v.focus();v.dispatch({selection:{anchor:2,head:5}});return 1})()"
+  },
+  {
+   "eval": "(()=>{__calls.length=0;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "click": ".cm-title-input"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "key": "a",
+   "mods": "ctrl"
+  },
+  {
+   "type": "Lent deux",
+   "delay": 15
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "key": "H",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "type": "autr",
+   "delay": 30
+  },
+  {
+   "eval": "H.st()",
+   "save": "S2_treeFilter_during"
+  },
+  {
+   "wait": "__calls.includes('applyPlan') && !rocksy.fileOps.running && rocksy.activeDoc().path.endsWith(\"Lent deux.md\")",
+   "timeout": 30000
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "eval": "H.st()",
+   "save": "S2_treeFilter_after"
+  },
+  {
+   "type": " suite",
+   "delay": 20
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "eval": "H.st()",
+   "save": "S2_treeFilter_afterMoreTyping"
+  },
+  {
+   "eval": "(()=>{__delay=0;return 1})()"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\hr",
+   "save": "S2_treeFilter",
+   "folders": true
+  },
+  {
+   "py": "diff",
+   "a": "v0b",
+   "b": "S2_treeFilter",
+   "save": "S2_treeFilter_diff"
+  },
+  {
+   "eval": "(async()=>{const r=await rocksy.fileOps.undo();return r?JSON.stringify({moved:r.moved,edited:r.edited.length,skipped:r.skipped.length}):null})()",
+   "save": "S2_undo"
+  },
+  {
+   "wait": "!rocksy.fileOps.running",
+   "timeout": 30000
+  },
+  {
+   "sleep": 3000
+  },
+  {
+   "eval": "(()=>{const i=document.activeElement;return 1})()"
+  },
+  {
+   "eval": "T.open(T.vault('Alpha.md')).then(()=>{__delay=4000;return 1})"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "(()=>{const v=rocksy.focused.view;v.focus();v.dispatch({selection:{anchor:2,head:5}});return 1})()"
+  },
+  {
+   "eval": "(()=>{__calls.length=0;rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "click": ".cm-title-input"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "key": "a",
+   "mods": "ctrl"
+  },
+  {
+   "type": "Lent trois",
+   "delay": 15
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "click": ".cm-line:last-child"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "type": "XYZ",
+   "delay": 30
+  },
+  {
+   "eval": "H.st()",
+   "save": "S3_noteText_during"
+  },
+  {
+   "wait": "__calls.includes('applyPlan') && !rocksy.fileOps.running && rocksy.activeDoc().path.endsWith(\"Lent trois.md\")",
+   "timeout": 30000
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "eval": "H.st()",
+   "save": "S3_noteText_after"
+  },
+  {
+   "type": " suite",
+   "delay": 20
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "eval": "H.st()",
+   "save": "S3_noteText_afterMoreTyping"
+  },
+  {
+   "eval": "(()=>{__delay=0;return 1})()"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\hr",
+   "save": "S3_noteText",
+   "folders": true
+  },
+  {
+   "py": "diff",
+   "a": "v0b",
+   "b": "S3_noteText",
+   "save": "S3_noteText_diff"
+  },
+  {
+   "py": "readtext",
+   "path": "{IT}\\hr\\Lent trois.md",
+   "save": "S3_fileText"
+  },
+  {
+   "eval": "(async()=>{const r=await rocksy.fileOps.undo();return r?JSON.stringify({moved:r.moved,edited:r.edited.length,skipped:r.skipped.length}):null})()",
+   "save": "S3_undo"
+  },
+  {
+   "wait": "!rocksy.fileOps.running",
+   "timeout": 30000
+  },
+  {
+   "sleep": 3000
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\hr",
+   "save": "end",
+   "folders": true
+  },
+  {
+   "py": "diff",
+   "a": "v0b",
+   "b": "end",
+   "save": "end_diff"
+  },
+  {
+   "py": "readtext",
+   "path": "{IT}\\hr\\Alpha.md",
+   "save": "end_alpha"
+  },
+  {
+   "eval": "JSON.stringify(window.rocksyCsp||[])",
+   "save": "csp"
+  },
+  {
+   "py": "closetimed",
+   "waitMs": 15000,
+   "save": "closed"
+  }
+ ]
+}

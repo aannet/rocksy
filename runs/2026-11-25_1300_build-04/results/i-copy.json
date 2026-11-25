@@ -1,0 +1,675 @@
+{
+ "scenario": "i-copy",
+ "saved": {
+  "attachMs": 647,
+  "treeEntries": 14,
+  "S1_menu": {
+   "menu": [
+    "Couper",
+    "Copier",
+    "Renommer",
+    "Dupliquer",
+    "Copier le chemin",
+    "Copier le chemin relatif",
+    "Afficher dans l'Explorateur"
+   ],
+   "clipboard": null,
+   "rows": [
+    "Cible",
+    "Dossier",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note.md",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "",
+   "dialog": null
+  },
+  "S1": 16,
+  "S1_state": {
+   "menu": null,
+   "clipboard": null,
+   "rows": [
+    "Cible",
+    "Dossier",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note 1.md",
+    "Note.md",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "",
+   "dialog": null
+  },
+  "S2": 1017,
+  "S2_state": {
+   "menu": null,
+   "clipboard": null,
+   "rows": [
+    "Cible",
+    "Dossier",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Note.md",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "",
+   "dialog": null
+  },
+  "S3_copied": {
+   "menu": null,
+   "clipboard": {
+    "mode": "copy",
+    "path": "Note.md"
+   },
+   "rows": [
+    "Cible",
+    "Dossier",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Note.md",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "",
+   "dialog": null
+  },
+  "S3_menu": {
+   "menu": [
+    "Nouvelle note",
+    "Nouveau dossier",
+    "Couper",
+    "Copier",
+    "Coller",
+    "Renommer",
+    "Dupliquer",
+    "Copier le chemin",
+    "Copier le chemin relatif",
+    "Afficher dans l'Explorateur"
+   ],
+   "clipboard": {
+    "mode": "copy",
+    "path": "Note.md"
+   },
+   "rows": [
+    "Cible",
+    "Dossier",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Note.md",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "",
+   "dialog": null
+  },
+  "S3": 18,
+  "S3_state": {
+   "menu": null,
+   "clipboard": {
+    "mode": "copy",
+    "path": "Note.md"
+   },
+   "rows": [
+    "Cible",
+    "Cible/keep.md",
+    "Cible/Note.md",
+    "Dossier",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Note.md",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "",
+   "dialog": null
+  },
+  "S4": 1006,
+  "S4_state": {
+   "menu": null,
+   "clipboard": {
+    "mode": "copy",
+    "path": "Note.md"
+   },
+   "rows": [
+    "Cible",
+    "Cible/keep.md",
+    "Cible/Note 1.md",
+    "Cible/Note.md",
+    "Dossier",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Note.md",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "",
+   "dialog": null
+  },
+  "S5_menu": {
+   "menu": [
+    "Nouvelle note",
+    "Nouveau dossier",
+    "Couper",
+    "Copier",
+    "Coller",
+    "Renommer",
+    "Dupliquer",
+    "Copier le chemin",
+    "Copier le chemin relatif",
+    "Afficher dans l'Explorateur"
+   ],
+   "clipboard": {
+    "mode": "copy",
+    "path": "Note.md"
+   },
+   "rows": [
+    "Cible",
+    "Cible/keep.md",
+    "Cible/Note 1.md",
+    "Cible/Note.md",
+    "Dossier",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Note.md",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "",
+   "dialog": null
+  },
+  "S5": 31,
+  "S5_state": {
+   "menu": null,
+   "clipboard": {
+    "mode": "copy",
+    "path": "Note.md"
+   },
+   "rows": [
+    "Cible",
+    "Cible/keep.md",
+    "Cible/Note 1.md",
+    "Cible/Note.md",
+    "Dossier",
+    "Dossier 1",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Note.md",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "",
+   "dialog": null
+  },
+  "S6": 1006,
+  "S6_state": {
+   "menu": null,
+   "clipboard": {
+    "mode": "copy",
+    "path": "Note.md"
+   },
+   "rows": [
+    "Cible",
+    "Cible/keep.md",
+    "Cible/Note 1.md",
+    "Cible/Note.md",
+    "Dossier",
+    "Dossier 1",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Note.md",
+    "Plan 1.canvas",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "",
+   "dialog": null
+  },
+  "S7": 16,
+  "S7_state": {
+   "menu": null,
+   "clipboard": {
+    "mode": "copy",
+    "path": "Plan.canvas"
+   },
+   "rows": [
+    "Cible",
+    "Cible/keep.md",
+    "Cible/Note 1.md",
+    "Cible/Note.md",
+    "Cible/Plan.canvas",
+    "Dossier",
+    "Dossier 1",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Note.md",
+    "Plan 1.canvas",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "",
+   "dialog": null
+  },
+  "S8": 718,
+  "S8_state": {
+   "menu": null,
+   "clipboard": {
+    "mode": "copy",
+    "path": "Dossier"
+   },
+   "rows": [
+    "Cible",
+    "Cible/Dossier",
+    "Cible/keep.md",
+    "Cible/Note 1.md",
+    "Cible/Note.md",
+    "Cible/Plan.canvas",
+    "Dossier",
+    "Dossier 1",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Note.md",
+    "Plan 1.canvas",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "",
+   "dialog": null
+  },
+  "S9_menu": {
+   "menu": [
+    "Nouvelle note",
+    "Nouveau dossier",
+    "Coller",
+    "Copier le chemin",
+    "Afficher dans l'Explorateur"
+   ],
+   "clipboard": {
+    "mode": "copy",
+    "path": "Dossier"
+   },
+   "rows": [
+    "Cible",
+    "Dossier",
+    "Dossier 1",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Note.md",
+    "Plan 1.canvas",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "",
+   "dialog": null
+  },
+  "S9": 276,
+  "S9_state": {
+   "menu": null,
+   "clipboard": {
+    "mode": "copy",
+    "path": "Dossier"
+   },
+   "rows": [
+    "Cible",
+    "Dossier",
+    "Dossier 1",
+    "Dossier 2",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Note.md",
+    "Plan 1.canvas",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "",
+   "dialog": null
+  },
+  "copies_diff": {
+   "added": [
+    "Cible\\Dossier\\",
+    "Cible\\Dossier\\a.md",
+    "Cible\\Dossier\\image.bin",
+    "Cible\\Dossier\\sub\\",
+    "Cible\\Dossier\\sub\\b.md",
+    "Cible\\Note 1.md",
+    "Cible\\Note.md",
+    "Cible\\Plan.canvas",
+    "Dossier 1\\",
+    "Dossier 1\\a.md",
+    "Dossier 1\\image.bin",
+    "Dossier 1\\sub\\",
+    "Dossier 1\\sub\\b.md",
+    "Dossier 2\\",
+    "Dossier 2\\a.md",
+    "Dossier 2\\image.bin",
+    "Dossier 2\\sub\\",
+    "Dossier 2\\sub\\b.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Plan 1.canvas"
+   ],
+   "removed": [],
+   "changed": [],
+   "files": 44
+  },
+  "R1_into_itself": {
+   "menu": null,
+   "clipboard": {
+    "mode": "copy",
+    "path": "Dossier"
+   },
+   "rows": [
+    "Cible",
+    "Dossier",
+    "Dossier/sub",
+    "Dossier/a.md",
+    "Dossier/image.bin",
+    "Dossier 1",
+    "Dossier 2",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Note.md",
+    "Plan 1.canvas",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "Impossible de copier un dossier dans lui-même ou dans un de ses sous-dossiers.",
+   "dialog": null
+  },
+  "R2_junction": {
+   "menu": null,
+   "clipboard": {
+    "mode": "copy",
+    "path": "Dossier"
+   },
+   "rows": [
+    "Cible",
+    "Dossier",
+    "Dossier/sub",
+    "Dossier/a.md",
+    "Dossier/image.bin",
+    "Dossier 1",
+    "Dossier 2",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Note.md",
+    "Plan 1.canvas",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "Rocksy n'agit pas sur cet élément (élément masqué, lien, hors du vault ouvert ou liste pas encore à jour).",
+   "dialog": null
+  },
+  "R3_nested_vault": {
+   "menu": null,
+   "clipboard": {
+    "mode": "copy",
+    "path": "Dossier"
+   },
+   "rows": [
+    "Cible",
+    "Dossier",
+    "Dossier/sub",
+    "Dossier/a.md",
+    "Dossier/image.bin",
+    "Dossier 1",
+    "Dossier 2",
+    "Imbrique",
+    "Piege",
+    "Autre.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Note.md",
+    "Plan 1.canvas",
+    "Plan.canvas"
+   ],
+   "active": null,
+   "toast": "Rocksy n'agit pas sur cet élément (élément masqué, lien, hors du vault ouvert ou liste pas encore à jour).",
+   "dialog": null
+  },
+  "R4_commands": {
+   "exists": "exists",
+   "existsCase": "invalid_name",
+   "extension": "invalid_name",
+   "reserved": "invalid_name",
+   "forbidden": "invalid_name",
+   "dotName": "invalid_name",
+   "rootSource": "protected",
+   "obsidianSource": "protected",
+   "obsidianDest": "protected",
+   "outside": "protected",
+   "throughJunction": "protected",
+   "junctionDest": "protected",
+   "intoFile": "invalid_target",
+   "intoItself": "invalid_target",
+   "missing": "protected"
+  },
+  "refusals_diff": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 44
+  },
+  "total_diff": {
+   "added": [
+    "Cible\\Dossier\\",
+    "Cible\\Dossier\\a.md",
+    "Cible\\Dossier\\image.bin",
+    "Cible\\Dossier\\sub\\",
+    "Cible\\Dossier\\sub\\b.md",
+    "Cible\\Note 1.md",
+    "Cible\\Note.md",
+    "Cible\\Plan.canvas",
+    "Dossier 1\\",
+    "Dossier 1\\a.md",
+    "Dossier 1\\image.bin",
+    "Dossier 1\\sub\\",
+    "Dossier 1\\sub\\b.md",
+    "Dossier 2\\",
+    "Dossier 2\\a.md",
+    "Dossier 2\\image.bin",
+    "Dossier 2\\sub\\",
+    "Dossier 2\\sub\\b.md",
+    "Note 1.md",
+    "Note 2.md",
+    "Plan 1.canvas"
+   ],
+   "removed": [],
+   "changed": [],
+   "files": 44
+  },
+  "outside_diff": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 1
+  },
+  "ops": [
+   {
+    "source": "Note.md",
+    "into": "",
+    "name": "Note 1.md",
+    "result": {
+     "path": "Note 1.md",
+     "files": 1,
+     "folders": 0,
+     "skipped": 0,
+     "complete": true
+    }
+   },
+   {
+    "source": "Note.md",
+    "into": "",
+    "name": "Note 2.md",
+    "result": {
+     "path": "Note 2.md",
+     "files": 1,
+     "folders": 0,
+     "skipped": 0,
+     "complete": true
+    }
+   },
+   {
+    "source": "Note.md",
+    "into": "Cible",
+    "name": "Note.md",
+    "result": {
+     "path": "Cible/Note.md",
+     "files": 1,
+     "folders": 0,
+     "skipped": 0,
+     "complete": true
+    }
+   },
+   {
+    "source": "Note.md",
+    "into": "Cible",
+    "name": "Note 1.md",
+    "result": {
+     "path": "Cible/Note 1.md",
+     "files": 1,
+     "folders": 0,
+     "skipped": 0,
+     "complete": true
+    }
+   },
+   {
+    "source": "Dossier",
+    "into": "",
+    "name": "Dossier 1",
+    "result": {
+     "path": "Dossier 1",
+     "files": 3,
+     "folders": 2,
+     "skipped": 2,
+     "complete": true
+    }
+   },
+   {
+    "source": "Plan.canvas",
+    "into": "",
+    "name": "Plan 1.canvas",
+    "result": {
+     "path": "Plan 1.canvas",
+     "files": 1,
+     "folders": 0,
+     "skipped": 0,
+     "complete": true
+    }
+   },
+   {
+    "source": "Plan.canvas",
+    "into": "Cible",
+    "name": "Plan.canvas",
+    "result": {
+     "path": "Cible/Plan.canvas",
+     "files": 1,
+     "folders": 0,
+     "skipped": 0,
+     "complete": true
+    }
+   },
+   {
+    "source": "Dossier",
+    "into": "Cible",
+    "name": "Dossier",
+    "result": {
+     "path": "Cible/Dossier",
+     "files": 3,
+     "folders": 2,
+     "skipped": 2,
+     "complete": true
+    }
+   },
+   {
+    "source": "Dossier",
+    "into": "",
+    "name": "Dossier 2",
+    "result": {
+     "path": "Dossier 2",
+     "files": 3,
+     "folders": 2,
+     "skipped": 2,
+     "complete": true
+    }
+   },
+   {
+    "source": "Dossier",
+    "into": "Dossier/sub",
+    "name": "Dossier",
+    "error": "invalid_target",
+    "message": "the destination is the source or inside it: Dossier/sub"
+   },
+   {
+    "source": "Piege",
+    "into": "",
+    "name": "Piege 1",
+    "error": "protected",
+    "message": "the folder holds a link or a junction: <test-area>\\it\\ic\\Piege\\lien"
+   },
+   {
+    "source": "Imbrique",
+    "into": "",
+    "name": "Imbrique 1",
+    "error": "protected",
+    "message": "the folder holds a vault configuration (.obsidian): <test-area>\\it\\ic\\Imbrique\\.obsidian"
+   }
+  ],
+  "csp": "[]",
+  "closed": "True True"
+ },
+ "errors": [],
+ "exe": "<night>/0.4\\rocksy.exe",
+ "pids": [
+  17112
+ ],
+ "csp": null,
+ "ourPidsStillAlive": []
+}

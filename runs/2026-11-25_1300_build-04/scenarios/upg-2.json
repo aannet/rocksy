@@ -1,0 +1,99 @@
+{
+ "app": {
+  "dataDir": "{IT}\\data-upg",
+  "fresh": false,
+  "args": []
+ },
+ "before": [
+  {
+   "py": "hash",
+   "dir": "{IT}\\upg",
+   "save": "h0",
+   "folders": true,
+   "mtimes": true
+  }
+ ],
+ "steps": [
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 20000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "wait": "rocksy.vaultRoot",
+   "timeout": 20000,
+   "save": "restoreMs"
+  },
+  {
+   "wait": "rocksy.indexEvents.some(e=>e.searchReady)",
+   "timeout": 90000
+  },
+  {
+   "sleep": 6000
+  },
+  {
+   "eval": "JSON.stringify(rocksy.indexEvents.map(e=>({atMs:e.atMs,fromCache:e.fromCache,files:e.files,links:e.links,unresolvedLinks:e.unresolvedLinks,searchReady:e.searchReady,reread:e.reread,removed:e.removed,pending:e.pending,ms:e.ms})))",
+   "save": "events"
+  },
+  {
+   "eval": "JSON.stringify({root:rocksy.vaultRoot&&rocksy.vaultRoot.split('\\\\').pop(),vaults:(rocksy.vaults||[]).length,active:rocksy.activeDoc()&&rocksy.activeDoc().name,tabs:[...document.querySelectorAll('.tab .tab-name')].map(e=>e.textContent),autosave:rocksy.autosave,lang:document.documentElement.lang,storage:Object.fromEntries(Object.entries(localStorage).sort()),ribbon:[...document.querySelectorAll('#ribbon button')].map(b=>b.title),status:document.getElementById('statusbar').textContent,rpHidden:(document.querySelector('.rp-title')||{}).textContent,treeRows:document.querySelectorAll('.tree-row').length})",
+   "save": "state"
+  },
+  {
+   "eval": "(async()=>{const n=T.vault('LLM','Modèle hypothèse 00026.md');const back=await T.inv('backlinks',{path:n});const tags=await T.inv('tags_list',{query:''});const s=await T.inv('search',{query:'réunion',limit:50});return JSON.stringify({treeEntries:rocksy.tree.entries.length,backlinks:back.length,tags:tags.length,searchHits:s.hits.length,index:rocksy.indexInfo&&{files:rocksy.indexInfo.files,links:rocksy.indexInfo.links,unresolved:rocksy.indexInfo.unresolvedLinks,searchReady:rocksy.indexInfo.searchReady}})})()",
+   "save": "probe"
+  },
+  {
+   "eval": "T.inv('file_op_journal',{vault:rocksy.vaultRoot}).then(j=>JSON.stringify(j))",
+   "save": "journal"
+  },
+  {
+   "shot": "upg-new.png"
+  },
+  {
+   "eval": "JSON.stringify(window.rocksyCsp||[])",
+   "save": "csp"
+  },
+  {
+   "py": "closetimed",
+   "waitMs": 15000,
+   "save": "closed"
+  },
+  {
+   "py": "listdir",
+   "path": "{IT}\\data-upg",
+   "save": "dataDir"
+  },
+  {
+   "py": "listdir",
+   "path": "{IT}\\data-upg\\tags",
+   "save": "tagsDir"
+  },
+  {
+   "py": "tagsversion",
+   "path": "{IT}\\data-upg\\tags",
+   "save": "tagsHeader"
+  },
+  {
+   "py": "readtext",
+   "path": "{IT}\\data-upg\\session.json",
+   "max": 3000,
+   "save": "sessionJson"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\upg",
+   "save": "h1",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "h0",
+   "b": "h1",
+   "save": "vaultDiff"
+  }
+ ]
+}

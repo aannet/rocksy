@@ -1,0 +1,45 @@
+{
+ "scenario": "right-panel",
+ "saved": {
+  "attachMs": 691,
+  "entries": 1051,
+  "closedAtStart": "{\"panel\":true,\"hidden\":true,\"stored\":null,\"chunk\":[],\"linksRequests\":0}",
+  "shortcutToContentMs": 32,
+  "opened": "{\"focus\":\"cm-content cm-lineWrapping\",\"snap\":{\"title\":\"Alpha\",\"none\":false,\"outline\":[4,\"Alpha\",\"Setext\",\"Twice\",\"Twice\"],\"properties\":[1,\"titleAlphaaliasesA\"],\"tags\":[1,\"#demo/one1\"],\"linksIn\":[2,\"Beta1\",\"3Back to [[Alpha]].\"],\"linksOut\":[2,\"Beta\",\"Missingnon résolu\"],\"info\":[1,\"Chemin<test-area>\\\\it\\\\v-rp\\\\Alpha.mdDans le vaultAlpha.mdMots19Caractères153Modifié le25 nov. 2026, 13:15\"]},\"rows\":[\"Alpha\",\"Setext\",\"Twice\",\"Twice\"],\"status\":\"19 mots · 153 car.\",\"chunk\":1}",
+  "outlineClicks": "{\"second\":[22,\"## Twice\"],\"setext\":[11,\"Setext\"],\"focus\":\"cm-content cm-lineWrapping\"}",
+  "mouseClickRow": "{\"line\":[7,\"# Alpha\"],\"focus\":\"cm-content cm-lineWrapping\"}",
+  "unsaved": "{\"rows\":[\"Alpha\",\"Setext\",\"Twice\",\"Twice\",\"Typed heading #newtag\"],\"tags\":[\"#demo/one1\",\"#newtag1\"],\"info\":[\"Chemin<test-area>\\\\it\\\\v-rp\\\\Alpha.md\",\"Dans le vaultAlpha.md\",\"Mots22\",\"Caractères178\",\"Modifié le25 nov. 2026, 13:15\"],\"status\":\"22 mots · 178 car.\",\"dirty\":true}",
+  "afterSave": "{\"mtime\":1795608955662,\"info\":[\"Chemin<test-area>\\\\it\\\\v-rp\\\\Alpha.md\",\"Dans le vaultAlpha.md\",\"Mots22\",\"Caractères178\",\"Modifié le25 nov. 2026, 13:15\"],\"linksRequests\":1}",
+  "tagClickVault": "{\"mode\":[\"Vault\"],\"head\":[\"#demo/one1 fragment\"]}",
+  "outsideFile": "{\"s\":{\"title\":\"other\",\"none\":false,\"outline\":[1,\"Outside\"],\"properties\":[1,\"Aucune propriété (pas de frontmatter).\"],\"tags\":[1,\"#out/tag1\"],\"linksIn\":[1,\"Fichier hors vault : ses liens ne sont pas indexés.\"],\"linksOut\":[1,\"Fichier hors vault : ses liens ne sont pas indexés.\"],\"info\":[1,\"Chemin<test-area>\\\\it\\\\outside-rp\\\\other.mdMots3Caractères20Modifié le25 nov. 2026, 13:15\"]},\"mode\":[\"Ce fichier\"],\"head\":[\"#out/tag1 fragment\"]}",
+  "canvasAndImage": "{\"canvas\":{\"title\":\"Canvas simple.canvas\",\"none\":false,\"outline\":[1,\"Pas de plan pour ce type de fichier.\"],\"properties\":\"absent\",\"tags\":\"absent\",\"linksIn\":[1,\"Aucune note ne pointe vers celle-ci.\"],\"linksOut\":\"absent\",\"info\":[1,\"Chemin<test-area>\\\\it\\\\v-rp\\\\01_WORK\\\\Canvas simple.canvasDans le vault01_WORK/Canvas simple.canvasModifié le13 nov. 2026, 21:00\"]},\"image\":{\"title\":\"Pasted image 0000000.png\",\"none\":false,\"outline\":[1,\"Pas de plan pour ce type de fichier.\"],\"properties\":\"absent\",\"tags\":\"absent\",\"linksIn\":[1,\"Aucune note ne pointe vers celle-ci.\"],\"linksOut\":\"absent\",\"info\":[1,\"Chemin<test-area>\\\\it\\\\v-rp\\\\_ASSETS\\\\Pasted image 0000000.pngDans le vault_ASSETS/Pasted image 0000000.png\"]}}",
+  "largeNoteOutline": "[{\"openMs\":31,\"outlineCompleteMs\":160,\"extractMs\":3.4,\"slices\":4,\"rows\":216,\"chars\":309938},{\"openMs\":22,\"outlineCompleteMs\":134,\"extractMs\":2.6,\"slices\":4,\"rows\":216,\"chars\":309938},{\"openMs\":19,\"outlineCompleteMs\":131,\"extractMs\":3.4,\"slices\":4,\"rows\":216,\"chars\":309938}]",
+  "largeNoteClickAndTags": "{\"clickMs\":18,\"line\":[4358,\"## 2024-08-01 (jeudi)\"],\"text\":\"2024-08-01 (jeudi)\",\"tagsRoundTripMs\":[7.5,6.2,10,7.3,7.4]}",
+  "panes": "{\"empty\":{\"title\":\"\",\"none\":true,\"outline\":\"absent\",\"properties\":\"absent\",\"tags\":\"absent\",\"linksIn\":\"absent\",\"linksOut\":\"absent\",\"info\":\"absent\"},\"split\":{\"title\":\"\",\"none\":true,\"outline\":\"absent\",\"properties\":\"absent\",\"tags\":\"absent\",\"linksIn\":\"absent\",\"linksOut\":\"absent\",\"info\":\"absent\"},\"back\":\"Beta\",\"afterRemoval\":\"Beta\",\"panes\":1}",
+  "beforeRestart": "{\"width\":360,\"csp\":[]}",
+  "closedBeforeRestart": "True True",
+  "restartMs": 540,
+  "afterRestart": "{\"width\":360,\"propsFolded\":true,\"title\":\"Alpha\",\"chunkStart\":[266],\"editorReadyMs\":214,\"editorPaintedMs\":259,\"rows\":5}",
+  "closeBeforeRestart": 1,
+  "closedBeforeRestart2": "True True",
+  "closedAfterRestart": "{\"panel\":true,\"hidden\":true,\"chunk\":[],\"requests\":0,\"csp\":[]}",
+  "closed": "True True",
+  "vaultDiff": {
+   "added": [],
+   "removed": [],
+   "changed": [
+    "Alpha.md"
+   ],
+   "files": 4660
+  }
+ },
+ "errors": [],
+ "exe": "<night>/0.4\\rocksy.exe",
+ "pids": [
+  10684,
+  11016,
+  30180
+ ],
+ "csp": null,
+ "ourPidsStillAlive": []
+}
