@@ -64,7 +64,7 @@ const en: Translation<typeof fr> = {
   "app.autoTitle": "Autosave (2 s after the last keystroke)",
   "app.autoStateOn": "Auto ✓",
   "app.autoStateOff": "Auto ✗",
-  "app.modeTitle": "Toggle Live Preview / source (Ctrl+E)",
+  "app.modeTitle": "Toggle Live Preview / source ({keys})",
   "app.modePreview": "Live Preview",
   "app.modeSource": "Source",
   "app.vaultTitle": "Switch vault",

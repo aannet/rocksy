@@ -18,9 +18,15 @@ export interface DialogOptions {
 
 let open = 0;
 
-/** True while a dialog is shown: global shortcuts are suspended. */
+/** True while a dialog or another modal view is shown: global shortcuts are suspended. */
 export function dialogOpen(): boolean {
   return open > 0;
+}
+
+/** For a modal view that is not a dialog (the shortcut list): suspends global shortcuts until the returned call. */
+export function holdModal(): () => void {
+  open++;
+  return () => void open--;
 }
 
 /** Shows the dialog and resolves with the id of the chosen button. All listeners live on the dialog itself and go with it. */

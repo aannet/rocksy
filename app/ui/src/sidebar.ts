@@ -5,6 +5,7 @@ import { basename, extname, joinAbs, toRel } from "./paths";
 import { buildTagTree, countTags, filterTagLibrary, filterTags, tagMatches, type TagNode } from "./tagtree";
 import { iconSvg } from "./icons";
 import { formatNumber, t, tn, type TextKey } from "./i18n";
+import { shortcutText } from "./shortcuts";
 import { SearchPanel } from "./searchpanel";
 import { LinksPanel } from "./linkspanel";
 
@@ -131,7 +132,7 @@ export class Sidebar {
     };
     this.tabBtns = {
       files: mk("files", "files", t("sidebar.files")),
-      search: mk("search", "search", t("sidebar.searchTab", { keys: t("search.shortcut") })),
+      search: mk("search", "search", t("sidebar.searchTab", { keys: shortcutText("view.search") })),
       tags: mk("tags", "tag", t("sidebar.tags")),
       links: mk("links", "link", t("links.title")),
     };
