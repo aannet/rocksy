@@ -2,10 +2,13 @@
 import type {
   ApiError,
   BackendEvents,
+  ApplyResult,
   CreatedEntry,
   FileContent,
+  FileOpJournal,
   Fragment,
   LinkRef,
+  MovePlan,
   OutLink,
   SearchResult,
   UnresolvedLink,
@@ -30,6 +33,16 @@ export interface Backend {
   revealPath(path: string): Promise<void>;
   /** The backend puts the absolute or vault-relative path of the entry in the clipboard (`copy_path`). */
   copyPath(path: string, relative: boolean): Promise<void>;
+  /** Plans the rename (same `destParent`) or move of a visible entry, with the rewrite of its links; writes nothing (`plan_move`). */
+  planMove(source: string, destParent: string, name: string): Promise<MovePlan>;
+  /** Applies the plan the backend kept (`apply_plan`); `plan_stale` when it is not that plan any more. */
+  applyPlan(planId: string): Promise<ApplyResult>;
+  /** The journal of the last rename or move of the open vault, if any (`file_op_journal`). */
+  fileOpJournal(vault: string): Promise<FileOpJournal | null>;
+  /** Undoes the last rename or move, also an interrupted one (`undo_file_op`). */
+  undoFileOp(vault: string): Promise<ApplyResult>;
+  /** Forgets the journal; the files stay as they are (`dismiss_file_op`). */
+  dismissFileOp(vault: string): Promise<void>;
   listVaults(): Promise<VaultRef[]>;
   addVault(path: string): Promise<VaultRef[]>;
   removeVault(path: string): Promise<VaultRef[]>;
@@ -121,6 +134,11 @@ function tauriBackend(): Backend {
     createFolder: (parent, name) => call("create_folder", { parent, name }),
     revealPath: (path) => call("reveal_path", { path }),
     copyPath: (path, relative) => call("copy_path", { path, relative }),
+    planMove: (source, destParent, name) => call("plan_move", { source, destParent, name }),
+    applyPlan: (planId) => call("apply_plan", { planId }),
+    fileOpJournal: (vault) => call("file_op_journal", { vault }),
+    undoFileOp: (vault) => call("undo_file_op", { vault }),
+    dismissFileOp: (vault) => call("dismiss_file_op", { vault }),
     listVaults: () => call("list_vaults"),
     addVault: (path) => call("add_vault", { path }),
     removeVault: (path) => call("remove_vault", { path }),

@@ -9,7 +9,7 @@ The vault writes started from the file tree: new note, new folder, show in the f
 
 Rationale: `docs/decisions/0027-file-operations-in-the-vault.md` (which amends `docs/decisions/0003-vault-read-only-own-registry.md` and `docs/decisions/0012-markdown-only-saves-and-line-endings.md`) and `docs/decisions/0028-link-fidelity-and-rewrite-on-rename.md`. Input: `docs/handoffs/2026-11-25_acceptance-feedback-0.2.1.md` (sections 2, 5.2, 9).
 
-E1 (core primitives and the UI name rules) and E2 (the four commands, no interface calls them yet) are implemented; nothing else here is. Each lot adds the contract text given in its section to `app/CONTRACT.md`, in the same commit as its code. E2, the first lot with a vault write, replaced rule 2 of `AGENTS.md` with the text of ADR 0027.
+E1 (core primitives and the UI name rules) and E2 (the four commands) are implemented. Lot G (part 1) implements the shared "Open documents" and "Retargeting" rules for rename and move (`app/ui/src/fileops.ts`, `DocSync.suspend` and `DocSync.resume` in `app/ui/src/docsync.ts`, the shell hooks of `app/src-tauri/src/main.rs`); the in-memory expanded folders of the sidebar and the cut mark come with its part 2. Nothing else here is. Each lot adds the contract text given in its section to `app/CONTRACT.md`, in the same commit as its code. E2, the first lot with a vault write, replaced rule 2 of `AGENTS.md` with the text of ADR 0027.
 
 ## Lots
 

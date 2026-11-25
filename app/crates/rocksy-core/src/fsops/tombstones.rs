@@ -104,6 +104,21 @@ impl Tombstones {
         self.lock().get(&key).is_some_and(|at| now.saturating_duration_since(*at) < self.ttl)
     }
 
+    /// What `save_file` asks before writing (`docs/specs/link-update.md`,
+    /// G): a tombstoned path that does not exist on disk is refused, forced
+    /// save or not, so that a late autosave never recreates a file the app
+    /// has just moved away or trashed. A path that exists again is saved
+    /// normally.
+    ///
+    /// Errors: `conflict` (`gone`).
+    pub fn check_save(&self, path: &str) -> crate::error::Result<()> {
+        if self.contains(path) && std::fs::symlink_metadata(path).is_err() {
+            return Err(crate::error::ApiError::conflict(format!("{path} was moved away or trashed by Rocksy"))
+                .with_code(crate::error::ErrorCode::Gone));
+        }
+        Ok(())
+    }
+
     /// Number of paths, expired ones included until the next `add`.
     pub fn len(&self) -> usize {
         self.lock().len()
@@ -172,6 +187,26 @@ mod tests {
         assert_eq!(t.len(), TOMBSTONE_CAPACITY);
         assert!(t.contains("/v/open.md"));
         assert!(!t.contains("/v/0.md"));
+    }
+
+    #[test]
+    fn a_save_to_a_tombstoned_path_that_is_gone_is_refused() {
+        let dir = std::env::temp_dir().join(format!("rocksy-tomb-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let gone = dir.join("gone.md").to_string_lossy().into_owned();
+        let back = dir.join("back.md").to_string_lossy().into_owned();
+        let other = dir.join("other.md").to_string_lossy().into_owned();
+        let t = Tombstones::new();
+        t.add(&gone);
+        t.add(&back);
+        let err = t.check_save(&gone).unwrap_err();
+        assert_eq!(err.code, Some(crate::error::ErrorCode::Gone));
+        assert_eq!(err.kind, crate::error::ErrorKind::Conflict);
+        // A file created there since is saved normally; a path never removed too.
+        std::fs::write(&back, "x").unwrap();
+        assert!(t.check_save(&back).is_ok());
+        assert!(t.check_save(&other).is_ok());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

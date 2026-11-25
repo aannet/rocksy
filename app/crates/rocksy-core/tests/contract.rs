@@ -40,6 +40,8 @@ fn error_and_payload_json_shapes() {
         (ErrorCode::InvalidTarget, "invalid_target"),
         (ErrorCode::IndexNotReady, "index_not_ready"),
         (ErrorCode::Busy, "busy"),
+        (ErrorCode::PlanStale, "plan_stale"),
+        (ErrorCode::TooMany, "too_many"),
     ] {
         let error = ApiError::invalid("msg").with_code(code);
         let value = serde_json::to_value(&error).unwrap();
@@ -59,6 +61,56 @@ fn error_and_payload_json_shapes() {
     assert_eq!(
         serde_json::to_value(VaultRef { path: "/v".into(), name: "v".into() }).unwrap(),
         json!({"path": "/v", "name": "v"})
+    );
+}
+
+#[test]
+fn move_command_json_shapes() {
+    use rocksy_core::moves::{ApplyResult, FileOpJournal, MovePlan, MoveWarningInfo, SkippedFile};
+    let plan = MovePlan {
+        plan_id: "p1".into(),
+        source: "/v/a.md".into(),
+        dest: "/v/b.md".into(),
+        is_dir: false,
+        moved_files: 1,
+        edited_notes: 2,
+        rewritten_links: 3,
+        touched: vec!["/v/a.md".into()],
+        warnings: vec![
+            MoveWarningInfo { kind: "canvas".into(), path: Some("/v/c.canvas".into()), count: 1 },
+            MoveWarningInfo { kind: "canvas_unchecked".into(), path: None, count: 4 },
+        ],
+    };
+    assert_eq!(
+        serde_json::to_value(&plan).unwrap(),
+        json!({"planId": "p1", "source": "/v/a.md", "dest": "/v/b.md", "isDir": false, "movedFiles": 1, "editedNotes": 2,
+               "rewrittenLinks": 3, "touched": ["/v/a.md"],
+               "warnings": [{"kind": "canvas", "path": "/v/c.canvas", "count": 1}, {"kind": "canvas_unchecked", "path": null, "count": 4}]})
+    );
+    let result = ApplyResult {
+        moved: true,
+        source: "/v/a.md".into(),
+        dest: "/v/b.md".into(),
+        edited: vec!["/v/n.md".into()],
+        skipped: vec![SkippedFile { path: "/v/m.md".into(), reason: "changed".into() }],
+    };
+    assert_eq!(
+        serde_json::to_value(&result).unwrap(),
+        json!({"moved": true, "source": "/v/a.md", "dest": "/v/b.md", "edited": ["/v/n.md"], "skipped": [{"path": "/v/m.md", "reason": "changed"}]})
+    );
+    let journal = FileOpJournal {
+        id: "p1".into(),
+        state: "interrupted".into(),
+        phase: "apply".into(),
+        source: "/v/a.md".into(),
+        dest: "/v/b.md".into(),
+        created_ms: 5,
+        edits: 2,
+        can_undo: true,
+    };
+    assert_eq!(
+        serde_json::to_value(&journal).unwrap(),
+        json!({"id": "p1", "state": "interrupted", "phase": "apply", "source": "/v/a.md", "dest": "/v/b.md", "createdMs": 5, "edits": 2, "canUndo": true})
     );
 }
 

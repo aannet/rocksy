@@ -138,6 +138,15 @@ struct AppState {
     watched: Mutex<HashMap<String, Watched>>,
     /// Held by the file operation that is running; closed by the shutdown.
     ops: core::OperationLock,
+    /// Rename and move: the plan kept, the synced mark, the gate that keeps
+    /// reconciliations out of a running operation (`rocksy_core::moves`).
+    moves: core::moves::MoveService,
+    /// Journals of the last rename or move of each vault: `ops/` of the
+    /// local data folder, never in a vault.
+    ops_dir: PathBuf,
+    /// Paths moved away by the app in the last 60 s: `save_file` refuses
+    /// them while they do not exist (`gone`).
+    tombstones: core::Tombstones,
     refresh_tx: Mutex<Option<Sender<RefreshRequest>>>,
     last_refresh_ms: AtomicU64,
     /// Serialises appends to the timings log (commands run concurrently).
@@ -381,9 +390,12 @@ fn save_file(
 ) -> ApiResult<core::SaveResult> {
     guarded("save_file", || {
         lock(&state.policy).check_write(&path, PathOrigin::Page)?;
+        let abs = absolute_string(Path::new(&path)).unwrap_or_else(|_| path.clone());
+        // A path the app has just moved away is not recreated by a late
+        // (even forced) autosave.
+        state.tombstones.check_save(&abs)?;
         let saved = core::save_file(Path::new(&path), &text, expected_mtime_ms)?;
         // Everything below only happens after a successful save.
-        let abs = absolute_string(Path::new(&path)).unwrap_or_else(|_| path.clone());
         // The watcher will report this write: it must not cost a listing.
         state.own_writes.record(&abs, saved.size, saved.mtime_ms, saved.created);
         {
@@ -450,6 +462,9 @@ fn create_in_vault(
 ) -> ApiResult<core::CreatedEntry> {
     let _operation = state.ops.begin()?;
     with_open_vault(state, |vault| {
+        if let Some(root) = vault.root {
+            core::moves::refuse_if_interrupted(&state.ops_dir, root)?;
+        }
         let created = core::create_entry(vault, parent, name, kind)?;
         state.own_writes.record(&created.entry.path, created.stamp.size, created.stamp.mtime_ms, true);
         if let Some(root) = vault.root {
@@ -489,6 +504,127 @@ fn copy_path(state: State<'_, AppState>, path: String, relative: bool) -> ApiRes
         arboard::Clipboard::new()
             .and_then(|mut clipboard| clipboard.set_text(text))
             .map_err(|e| ApiError::io(format!("clipboard unavailable: {e}")))
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Commands: rename and move (docs/specs/link-update.md, G)
+// ---------------------------------------------------------------------------
+
+/// What the shell does at the move step of an apply or an undo, right when
+/// it succeeded: the watched open files follow their new paths (so the
+/// poller never reports them deleted) and the old paths are tombstoned, the
+/// open documents last. Nothing here waits for the main thread.
+struct ShellHooks<'a> {
+    state: &'a AppState,
+}
+
+impl core::moves::Hooks for ShellHooks<'_> {
+    fn moved(&mut self, _from: &Path, _to: &Path, files: &[(PathBuf, PathBuf)]) {
+        let open = core::moves::rekey_moved(&mut lock(&self.state.watched), files);
+        core::moves::tombstone_moved(&self.state.tombstones, files, &|p| open.iter().any(|o| o == p));
+    }
+}
+
+/// Runs `body` with the open vault as the move service needs it, copied out
+/// so that no lock is held during the disk work.
+fn with_move_vault<T>(state: &AppState, body: impl FnOnce(&core::moves::MoveVault<'_>) -> T) -> T {
+    let policy = lock(&state.policy).clone();
+    let root = lock(&state.current_vault).clone();
+    body(&core::moves::MoveVault {
+        policy: &policy,
+        root: root.as_deref(),
+        index: &state.index,
+        ops_dir: &state.ops_dir,
+        own_writes: &state.own_writes,
+    })
+}
+
+/// After an apply or an undo: the stamps of the rewritten open notes, so the
+/// poller reports no change for them; a refresh (one listing, `tree-updated`,
+/// a reconciliation that reads the moved notes and sets the synced mark
+/// again) whenever the vault may have changed, also after an error.
+fn after_run(state: &AppState, root: Option<&str>, ran: &core::moves::Ran) {
+    {
+        let mut watched = lock(&state.watched);
+        for (path, mtime_ms) in &ran.written {
+            if let Some(key) = core::moves::key_in(&watched, path) {
+                watched.insert(key, Watched { mtime_ms: *mtime_ms, misses: 0 });
+            }
+        }
+    }
+    if ran.changed {
+        if let Some(root) = root {
+            send_refresh(state, root, false, true);
+        }
+    }
+}
+
+#[tauri::command(async)]
+fn plan_move(
+    state: State<'_, AppState>,
+    source: String,
+    dest_parent: String,
+    name: String,
+) -> ApiResult<core::moves::MovePlan> {
+    guarded("plan_move", || {
+        let _operation = state.ops.begin()?;
+        with_move_vault(&state, |vault| {
+            let request = core::moves::MoveRequest { source, dest_parent, name };
+            let plan = state.moves.plan(vault, &request);
+            // The index may lag behind a change the watcher has not reported:
+            // a pass brings it in line for the next try.
+            if plan.as_ref().err().is_some_and(|e| e.code == Some(core::ErrorCode::IndexNotReady)) {
+                if let Some(root) = vault.root {
+                    post_refresh(&state, root, false);
+                }
+            }
+            plan
+        })
+    })
+}
+
+#[tauri::command(async)]
+fn apply_plan(state: State<'_, AppState>, plan_id: String) -> ApiResult<core::moves::ApplyResult> {
+    guarded("apply_plan", || {
+        let _operation = match state.ops.begin() {
+            Ok(operation) => operation,
+            Err(e) => {
+                // The plan is consumed by every apply, refused or not.
+                state.moves.drop_plan();
+                return Err(e);
+            }
+        };
+        with_move_vault(&state, |vault| {
+            let ran = state.moves.apply(vault, &plan_id, &mut ShellHooks { state: &state });
+            after_run(&state, vault.root, &ran);
+            ran.result
+        })
+    })
+}
+
+#[tauri::command(async)]
+fn file_op_journal(state: State<'_, AppState>, vault: String) -> ApiResult<Option<core::moves::FileOpJournal>> {
+    guarded("file_op_journal", || with_move_vault(&state, |v| state.moves.journal(v, &vault)))
+}
+
+#[tauri::command(async)]
+fn undo_file_op(state: State<'_, AppState>, vault: String) -> ApiResult<core::moves::ApplyResult> {
+    guarded("undo_file_op", || {
+        let _operation = state.ops.begin()?;
+        with_move_vault(&state, |v| {
+            let ran = state.moves.undo(v, &vault, &mut ShellHooks { state: &state });
+            after_run(&state, v.root, &ran);
+            ran.result
+        })
+    })
+}
+
+#[tauri::command(async)]
+fn dismiss_file_op(state: State<'_, AppState>, vault: String) -> ApiResult<()> {
+    guarded("dismiss_file_op", || {
+        let _operation = state.ops.begin()?;
+        with_move_vault(&state, |v| state.moves.dismiss(v, &vault))
     })
 }
 
@@ -594,6 +730,8 @@ fn close_current_vault(state: &AppState, only: Option<&str>) {
     let watcher = lock(&state.watcher).take();
     drop(watcher);
     *lock(&state.current_vault) = None;
+    // No plan and no synced mark survive the vault.
+    state.moves.vault_closed();
     {
         // Held to the end: a `build_tags` that arrives meanwhile starts
         // after the index was saved and freed.
@@ -942,6 +1080,10 @@ fn index_reconcile(
             let _ = app.emit("tags-progress", serde_json::json!({ "vault": root, "done": p.done, "total": p.total }));
         }
     };
+    // No reconciliation starts while a rename or move runs; the synced mark
+    // waits for the end of this one.
+    let _gate = state.moves.reconcile_gate();
+    state.moves.reconcile_started();
     let result = match tree {
         Some(tree) => index.reconcile_with_tree(derived, tree, BuildOptions::default(), cancel, on_progress),
         None => {
@@ -951,6 +1093,9 @@ fn index_reconcile(
             result
         }
     };
+    if let Some(tree) = tree {
+        state.moves.reconcile_ended(tree, result.as_ref().ok().and_then(Option::as_ref));
+    }
     match result {
         Ok(Some(r)) => {
             state.rebuild_requested.store(false, Ordering::Release);
@@ -1250,6 +1395,11 @@ fn refresh_once(app: &AppHandle, state: &AppState, request: &RefreshRequest) -> 
         Some(tree) => (tree, false),
         None => {
             let cancelled = || state.closing.load(Ordering::Acquire) || !is_current();
+            // A listing starts (a batch of own saves alone lists nothing):
+            // the index is not known to match the disk until it is reconciled.
+            if !state.own_writes.only_own_writes(&request.changes) {
+                state.moves.listing_started();
+            }
             let listing = Instant::now();
             let outcome = core::refresh_pass(
                 &state.derived_dir,
@@ -1543,6 +1693,7 @@ fn setup(app: &mut tauri::App, arg_files: Vec<String>, process_start_ms: u64) ->
     // The note the page will show first, read while the WebView starts.
     let first_path = arg_files.first().cloned().or_else(|| session.as_ref().and_then(|s| s.active_tab.clone()));
 
+    let ops_dir = derived_dir.join(core::moves::OPS_DIR);
     app.manage(AppState {
         data_dir: data_dir.clone(),
         derived_dir,
@@ -1567,6 +1718,9 @@ fn setup(app: &mut tauri::App, arg_files: Vec<String>, process_start_ms: u64) ->
         own_writes: OwnWrites::new(),
         watched: Mutex::new(HashMap::new()),
         ops: core::OperationLock::new(),
+        moves: core::moves::MoveService::new(),
+        ops_dir,
+        tombstones: core::Tombstones::new(),
         refresh_tx: Mutex::new(None),
         last_refresh_ms: AtomicU64::new(0),
         timing_log: Mutex::new(()),
@@ -1697,6 +1851,11 @@ fn main() {
             create_folder,
             reveal_path,
             copy_path,
+            plan_move,
+            apply_plan,
+            file_op_journal,
+            undo_file_op,
+            dismiss_file_op,
             list_vaults,
             add_vault,
             remove_vault,

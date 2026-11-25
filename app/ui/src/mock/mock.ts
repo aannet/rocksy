@@ -5,7 +5,7 @@
 // URL parameters: tree=<entries> start=session|arg|fresh|novault open=<vault-relative path> delay=<factor> bigkb=<KB>
 // firstfile=0 (no `StartupInfo.firstFile`)
 import type { Backend } from "../backend";
-import type { ApiError, BackendEvents, CreatedEntry, FileContent, Fragment, Session, TagCount, Tree, TreeEntry, VaultRef } from "../types";
+import type { ApiError, ApplyResult, BackendEvents, CreatedEntry, FileContent, FileOpJournal, Fragment, MovePlan, MoveWarning, Session, SkippedFile, TagCount, Tree, TreeEntry, VaultRef } from "../types";
 import { storeLang } from "../i18n";
 import { OPEN_KEY, writeStorage } from "../rightpanelprefs";
 import { basename, dirname, extname, isImagePath, isMarkdownPath, isNetworkPath, joinAbs, samePath, toRel } from "../paths";
@@ -13,7 +13,7 @@ import { DEMO_BLOCKS, DEMO_CALLOUTS, DEMO_CANVAS, DEMO_LIVE_PREVIEW, DEMO_OUTSID
 import { scanTags } from "./tagscan";
 import { MockIndex, parseLinks } from "./index";
 import { FileIndex } from "../resolve";
-import { type EntryKind, validateName } from "../names";
+import { type EntryKind, extensionOf, validateName } from "../names";
 
 const ROOT = "C:\\Vaults\\Demo";
 const ROOT2 = "D:\\Vaults\\Second";
@@ -76,6 +76,14 @@ export interface MockControl {
   copied: string[];
   /** Saves that were in flight or done when `quit` was called: [done, started]. */
   savesAtQuit: [number, number] | null;
+  /** Warnings added to every plan (`plan_move`), to show the preview. */
+  moveWarnings: MoveWarning[];
+  /** How long a plan stays applicable, in ms (120 s in the app). */
+  planTtlMs: number;
+  /** The next apply stops right after the move, as a crash would: the journal stays interrupted. */
+  failApplyAfterMove: boolean;
+  /** Plans made and applied, undos run (tests). */
+  moveCalls: { plans: number; applies: number; undos: number };
 }
 
 declare global {
@@ -365,6 +373,10 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
     opDelayMs: 0,
     revealed: [],
     copied: [],
+    moveWarnings: [],
+    planTtlMs: 120_000,
+    failApplyAfterMove: false,
+    moveCalls: { plans: 0, applies: 0, undos: 0 },
     touch(path, text) {
       const back = deleted.delete(key(path));
       const f = load(path);
@@ -455,6 +467,7 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
       await sleep(5);
       if (control.opDelayMs) await new Promise((r) => setTimeout(r, control.opDelayMs));
       const dir = listed(parent, true);
+      if (journal && samePath(journal.root, dir.root) && journal.info.state === "interrupted") return fail("conflict", "the last rename or move was interrupted", "busy");
       if (!dir.isDir) return fail("invalid", `not a folder: ${parent}`, "invalid_target");
       const reason = validateName(name, kind);
       if (reason) return fail("invalid", `invalid name (${reason}): ${name}`, "invalid_name");
@@ -502,6 +515,323 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
     }, 20 * delayFactor);
   }
 
+  // ---- rename and move (docs/specs/link-update.md, G): same refusals as the core, wikilinks rewritten by name or path
+
+  interface MockEdit {
+    /** Absolute path of the note before the move. */
+    abs: string;
+    before: string;
+    after: string;
+  }
+  interface MockPlan {
+    info: MovePlan;
+    root: string;
+    fromRel: string;
+    toRel: string;
+    created: number;
+    edits: MockEdit[];
+  }
+  interface MockJournal {
+    info: FileOpJournal;
+    root: string;
+    fromRel: string;
+    toRel: string;
+    /** Notes rewritten, at their path after the move. */
+    edits: MockEdit[];
+  }
+  let kept: MockPlan | null = null;
+  let journal: MockJournal | null = null;
+  let planSeq = 0;
+  /** Paths moved away in the last 60 s: `save_file` refuses them while they do not exist. */
+  const tombstones = new Map<string, number>();
+  /** False between a move and the listing that follows: the index is not reconciled (the synced mark of the app). */
+  let movesSynced = true;
+
+  const moveRel = (p: string, fromRel: string, toRel: string): string | null =>
+    p === fromRel ? toRel : p.startsWith(fromRel + "/") ? toRel + p.slice(fromRel.length) : null;
+  const relOf = (root: string, abs: string) => toRel(root, abs) ?? "";
+  const stemOf = (rel: string) => basename(rel).replace(/\.md$/i, "");
+
+  /** The new text of `abs` with the targets of the wikilinks at `refs` replaced; markdown links are counted, not rewritten. */
+  function rewriteNote(text: string, refs: { line: number; col: number; target: (old: string) => string | null }[]): { text: string; links: number } {
+    const parts = text.split(/(\r?\n)/);
+    let links = 0;
+    const byLine = new Map<number, typeof refs>();
+    for (const r of refs) byLine.set(r.line, [...(byLine.get(r.line) ?? []), r]);
+    for (const [line, list] of byLine) {
+      let lineText = parts[2 * line] ?? "";
+      for (const r of list.sort((a, b) => b.col - a.col)) {
+        const m = /^!?\[\[([^\]|#\n]+)/.exec(lineText.slice(r.col));
+        if (!m) continue;
+        const old = m[1];
+        const next = r.target(old);
+        if (next == null || next === old) continue;
+        const start = r.col + m[0].length - old.length;
+        lineText = lineText.slice(0, start) + next + lineText.slice(start + old.length);
+        links++;
+      }
+      parts[2 * line] = lineText;
+    }
+    return { text: parts.join(""), links };
+  }
+
+  /** Moves the entries of the tree (and their content) from `fromRel` to `toRel`; returns the moved files [old, new]. */
+  function moveEntries(root: string, tree: MockTree, fromRel: string, toRel: string): [string, string][] {
+    const pairs: [string, string][] = [];
+    tree.entries = sortEntries(
+      tree.entries.map((e) => {
+        const next = moveRel(e.path, fromRel, toRel);
+        if (next == null) return e;
+        if (!e.isDir) {
+          const from = joinAbs(root, e.path);
+          const to = joinAbs(root, next);
+          const f = load(from);
+          if (f) files.set(key(to), f);
+          files.delete(key(from));
+          createdNotes.add(key(to));
+          deleted.delete(key(to));
+          const img = images.get(key(from));
+          if (img) images.set(key(to), img);
+          const frags = fragsByFile.get(key(from));
+          fragsByFile.delete(key(from));
+          if (frags) fragsByFile.set(key(to), scanTags(to, f?.text ?? ""));
+          pairs.push([from, to]);
+        }
+        return { path: next, isDir: e.isDir };
+      }),
+    );
+    tree.rels = tree.rels.map((r) => moveRel(r, fromRel, toRel) ?? r);
+    tree.byRel = new Map();
+    for (const e of tree.entries) if (!e.isDir) tree.byRel.set(e.path.toLowerCase(), e);
+    const now = Date.now();
+    for (const [from] of pairs) tombstones.set(key(from), now);
+    tagCounts = null;
+    return pairs;
+  }
+
+  /** What the listing that follows a move tells the page: until then the new paths are unknown to the guards and plans wait. */
+  function afterMove(root: string, tree: MockTree, pairs: [string, string][]) {
+    movesSynced = false;
+    const fresh = pairs.map(([, to]) => key(to));
+    for (const k of fresh) unlisted.add(k);
+    setTimeout(() => {
+      for (const k of fresh) unlisted.delete(k);
+      emit("tree-updated", { root, fromSnapshot: false, entries: tree.entries });
+      if (samePath(root, indexRoot)) {
+        index.setFiles(new FileIndex(tree.entries));
+        for (const [from, to] of pairs) {
+          if (!/\.md$/i.test(to)) continue;
+          index.remove(relOf(root, from));
+          const f = load(to);
+          if (f) index.add(relOf(root, to), f.text, scanTags(to, f.text).map((x) => x.tag));
+        }
+        linksGeneration++;
+        emit("index-ready", indexInfo(0, { reread: pairs.length, removed: 0 }));
+      }
+      movesSynced = true;
+    }, 20 * delayFactor);
+  }
+
+  async function planMove(source: string, destParent: string, name: string): Promise<MovePlan> {
+    kept = null;
+    if (operationRunning) return fail("conflict", "another file operation is running", "busy");
+    operationRunning = true;
+    try {
+      await sleep(5);
+      if (control.opDelayMs) await new Promise((r) => setTimeout(r, control.opDelayMs));
+      const src = listed(source, true);
+      const dir = listed(destParent, true);
+      if (journal && samePath(journal.root, src.root) && journal.info.state === "interrupted") return fail("conflict", "the last rename or move was interrupted", "busy");
+      if (!src.rel) return fail("invalid", `the vault root cannot be moved: ${source}`, "protected");
+      if (!dir.isDir) return fail("invalid", `not a folder: ${destParent}`, "invalid_target");
+      if (!movesSynced) return fail("conflict", "the index is not reconciled with the files of the vault yet", "index_not_ready");
+      if (dir.rel === src.rel || dir.rel.startsWith(src.rel + "/")) return fail("invalid", `the destination is inside the source: ${destParent}`, "invalid_target");
+      const oldName = basename(src.rel);
+      if (!src.isDir && extensionOf(name) !== extensionOf(oldName)) return fail("invalid", `the extension would change: ${name}`, "invalid_name");
+      const typed = src.isDir ? name : name.slice(0, name.length - extensionOf(name).length);
+      const reason = validateName(typed, src.isDir ? "folder" : "file");
+      if (reason) return fail("invalid", `invalid name (${reason}): ${name}`, "invalid_name");
+      const toRelPath = dir.rel ? `${dir.rel}/${name}` : name;
+      if (toRelPath === src.rel) return fail("invalid", "nothing would change", "invalid_target");
+      const caseOnly = toRelPath.toLowerCase() === src.rel.toLowerCase();
+      const tree = buildTree(src.root);
+      if (!caseOnly && tree.entries.some((e) => e.path.toLowerCase() === toRelPath.toLowerCase())) return fail("conflict", `an entry already exists: ${joinAbs(src.root, toRelPath)}`, "exists");
+      const moved = tree.entries.filter((e) => moveRel(e.path, src.rel, toRelPath) != null);
+      let longest = 0;
+      for (const e of moved) longest = Math.max(longest, joinAbs(src.root, moveRel(e.path, src.rel, toRelPath)!).length);
+      if (longest > MAX_PATH_UNITS) return fail("invalid", `invalid name (path_too_long): ${name}`, "invalid_name");
+      const movedFiles = moved.filter((e) => !e.isDir);
+      if (movedFiles.length > 10_000) return fail("invalid", "too many files", "too_many");
+      // Links to the moved notes, by source note.
+      const bySource = new Map<string, { line: number; col: number; target: (old: string) => string | null }[]>();
+      const warnings: MoveWarning[] = [];
+      const markdown = new Map<string, number>();
+      if (!caseOnly && samePath(src.root, indexRoot)) {
+        for (const e of movedFiles) {
+          const next = moveRel(e.path, src.rel, toRelPath)!;
+          for (const ref of index.backlinks(e.path)) {
+            const line = (control.textOf(ref.path) ?? "").split(/\r?\n/)[ref.line] ?? "";
+            if (!/^!?\[\[/.test(line.slice(ref.col))) {
+              markdown.set(ref.path, (markdown.get(ref.path) ?? 0) + 1);
+              continue;
+            }
+            const target = (old: string) => {
+              const ext = /\.md$/i.test(old) ? old.slice(-3) : "";
+              const bare = stemOf(next) + ext;
+              const full = next.replace(/\.md$/i, "") + ext;
+              return old.includes("/") ? full : bare;
+            };
+            bySource.set(ref.path, [...(bySource.get(ref.path) ?? []), { line: ref.line, col: ref.col, target }]);
+          }
+        }
+      }
+      for (const [path, count] of markdown) warnings.push({ kind: "not_rewritable", path, count });
+      const edits: MockEdit[] = [];
+      let rewritten = 0;
+      for (const [abs, refs] of bySource) {
+        const before = control.textOf(abs) ?? "";
+        const r = rewriteNote(before, refs);
+        if (!r.links) continue;
+        edits.push({ abs, before, after: r.text });
+        rewritten += r.links;
+      }
+      warnings.push(...control.moveWarnings);
+      const touched = movedFiles.map((e) => joinAbs(src.root, e.path));
+      for (const e of edits) if (!touched.some((t) => samePath(t, e.abs))) touched.push(e.abs);
+      const info: MovePlan = {
+        planId: `mock-plan-${++planSeq}`,
+        source: src.abs,
+        dest: joinAbs(src.root, toRelPath),
+        isDir: src.isDir,
+        movedFiles: movedFiles.length,
+        editedNotes: edits.length,
+        rewrittenLinks: rewritten,
+        touched,
+        warnings: warnings.slice(0, 200),
+      };
+      control.moveCalls.plans++;
+      kept = { info, root: src.root, fromRel: src.rel, toRel: toRelPath, created: Date.now(), edits };
+      return { ...info, touched: [...touched], warnings: [...info.warnings] };
+    } finally {
+      operationRunning = false;
+    }
+  }
+
+  async function applyPlan(planId: string): Promise<ApplyResult> {
+    const plan = kept;
+    kept = null;
+    if (operationRunning) return fail("conflict", "another file operation is running", "busy");
+    if (!plan || plan.info.planId !== planId || Date.now() - plan.created >= control.planTtlMs) return fail("conflict", "no such plan: it expired, was replaced or was already applied", "plan_stale");
+    operationRunning = true;
+    try {
+      await sleep(5);
+      if (control.opDelayMs) await new Promise((r) => setTimeout(r, control.opDelayMs));
+      const root = plan.root;
+      if (openRoot == null || !samePath(openRoot, root)) return fail("conflict", "the plan is for another vault", "plan_stale");
+      if (journal && samePath(journal.root, root) && journal.info.state === "interrupted") return fail("conflict", "the last rename or move was interrupted", "busy");
+      if (!movesSynced) return fail("conflict", "the index is not reconciled with the files of the vault yet", "index_not_ready");
+      const tree = buildTree(root);
+      const caseOnly = plan.toRel.toLowerCase() === plan.fromRel.toLowerCase();
+      if (!tree.entries.some((e) => e.path === plan.fromRel)) return fail("conflict", "the source changed since the plan", "plan_stale");
+      if (!caseOnly && tree.entries.some((e) => e.path.toLowerCase() === plan.toRel.toLowerCase())) return fail("conflict", `an entry already exists: ${plan.info.dest}`, "exists");
+      const ready = plan.edits.filter((e) => control.textOf(e.abs) === e.before);
+      journal = {
+        info: { id: plan.info.planId, state: "interrupted", phase: "apply", source: plan.info.source, dest: plan.info.dest, createdMs: plan.created, edits: ready.length, canUndo: true },
+        root,
+        fromRel: plan.fromRel,
+        toRel: plan.toRel,
+        edits: [],
+      };
+      const pairs = moveEntries(root, tree, plan.fromRel, plan.toRel);
+      control.moveCalls.applies++;
+      if (control.failApplyAfterMove) {
+        control.failApplyAfterMove = false;
+        afterMove(root, tree, pairs);
+        return fail("io", "injected failure right after the move");
+      }
+      const edited: string[] = [];
+      const skipped: SkippedFile[] = [];
+      const after = (abs: string) => {
+        const next = moveRel(relOf(root, abs), plan.fromRel, plan.toRel);
+        return next == null ? abs : joinAbs(root, next);
+      };
+      for (const e of plan.edits) {
+        const path = after(e.abs);
+        const f = load(path);
+        if (!ready.includes(e) || !f || f.text !== e.before) {
+          skipped.push({ path, reason: "changed" });
+          continue;
+        }
+        f.text = e.after;
+        f.size = undefined;
+        f.mtimeMs = Math.max(Date.now(), f.mtimeMs + 1);
+        const rel = relOf(root, path);
+        if (samePath(root, indexRoot)) {
+          index.add(rel, e.after, scanTags(path, e.after).map((x) => x.tag));
+          noteLinks(rel, e.after);
+        }
+        journal.edits.push({ abs: path, before: e.before, after: e.after });
+        edited.push(path);
+      }
+      journal.info.state = skipped.length ? "done_with_issues" : "done";
+      afterMove(root, tree, pairs);
+      return { moved: true, source: plan.info.source, dest: plan.info.dest, edited, skipped };
+    } finally {
+      operationRunning = false;
+    }
+  }
+
+  async function undoFileOp(vault: string): Promise<ApplyResult> {
+    if (operationRunning) return fail("conflict", "another file operation is running", "busy");
+    operationRunning = true;
+    try {
+      await sleep(5);
+      if (control.opDelayMs) await new Promise((r) => setTimeout(r, control.opDelayMs));
+      if (openRoot == null || !samePath(vault, openRoot)) return fail("invalid", `not the open vault: ${vault}`, "protected");
+      const j = journal && samePath(journal.root, vault) ? journal : null;
+      if (!j) return fail("not_found", "no rename or move to undo");
+      if (j.info.state === "undone") return fail("not_found", "the last rename or move is already undone");
+      const root = j.root;
+      const tree = buildTree(root);
+      const caseOnly = j.toRel.toLowerCase() === j.fromRel.toLowerCase();
+      const atDest = tree.entries.some((e) => e.path === j.toRel);
+      const atSource = tree.entries.some((e) => e.path === j.fromRel);
+      if (atDest && !caseOnly && tree.entries.some((e) => e.path.toLowerCase() === j.fromRel.toLowerCase())) return fail("conflict", `the way back is taken: ${j.info.source}`, "exists");
+      if (!atDest && !atSource) return fail("io", `cannot tell where the item is: ${j.info.source} or ${j.info.dest}`);
+      const back = (abs: string) => {
+        const next = moveRel(relOf(root, abs), j.toRel, j.fromRel);
+        return next == null ? abs : joinAbs(root, next);
+      };
+      const edited: string[] = [];
+      const skipped: SkippedFile[] = [];
+      for (const e of [...j.edits].reverse()) {
+        const f = load(e.abs);
+        if (f && f.text === e.after) {
+          f.text = e.before;
+          f.size = undefined;
+          f.mtimeMs = Math.max(Date.now(), f.mtimeMs + 1);
+          edited.push(back(e.abs));
+        } else if (!f || f.text !== e.before) skipped.push({ path: back(e.abs), reason: "changed" });
+      }
+      let pairs: [string, string][] = [];
+      if (atDest) pairs = moveEntries(root, tree, j.toRel, j.fromRel);
+      for (const path of edited) {
+        const f = load(path);
+        const rel = relOf(root, path);
+        if (f && samePath(root, indexRoot)) {
+          index.add(rel, f.text, scanTags(path, f.text).map((x) => x.tag));
+          noteLinks(rel, f.text);
+        }
+      }
+      j.info = { ...j.info, state: "undone", phase: "undo", canUndo: false };
+      control.moveCalls.undos++;
+      afterMove(root, tree, pairs);
+      return { moved: atDest, source: j.info.dest, dest: j.info.source, edited, skipped };
+    } finally {
+      operationRunning = false;
+    }
+  }
+
   const backend: Backend = {
     kind: "mock",
     async startupInfo() {
@@ -546,6 +876,9 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
       if (!canWrite(path)) return fail("invalid", `writing not allowed (outside the registered vaults and the files opened by the user): ${path}`, "not_allowed");
       if (/[\\/]\.obsidian[\\/]/i.test(path)) return fail("invalid", `writing inside .obsidian is not allowed: ${path}`, "read_only");
       if (!isMarkdownPath(path)) return fail("invalid", `only .md and .markdown files can be saved, other files are read-only: ${path}`, "read_only");
+      // A path moved away by a rename or move less than 60 s ago is not recreated, forced save or not.
+      const moved = tombstones.get(key(path));
+      if (moved != null && Date.now() - moved < 60_000 && !load(path)) return fail("conflict", `${path} was moved away or trashed by Rocksy`, "gone");
       const injected = control.failSaves.shift();
       if (injected) return fail(injected.kind, injected.message, injected.code);
       let f = load(path);
@@ -595,6 +928,31 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
       if (relative && !entry.rel) return fail("invalid", "the vault root has no relative path", "invalid_target");
       control.copied.push(relative ? entry.rel : entry.abs);
     },
+    async planMove(source, destParent, name) {
+      control.calls.push("plan_move");
+      return planMove(source, destParent, name);
+    },
+    async applyPlan(planId) {
+      control.calls.push("apply_plan");
+      return applyPlan(planId);
+    },
+    async fileOpJournal(vault) {
+      control.calls.push("file_op_journal");
+      await sleep(2);
+      if (openRoot == null || !samePath(vault, openRoot)) return fail("invalid", `not the open vault: ${vault}`, "not_allowed");
+      return journal && samePath(journal.root, vault) ? { ...journal.info } : null;
+    },
+    async undoFileOp(vault) {
+      control.calls.push("undo_file_op");
+      return undoFileOp(vault);
+    },
+    async dismissFileOp(vault) {
+      control.calls.push("dismiss_file_op");
+      if (operationRunning) return fail("conflict", "another file operation is running", "busy");
+      await sleep(2);
+      if (openRoot == null || !samePath(vault, openRoot)) return fail("invalid", `not the open vault: ${vault}`, "protected");
+      if (journal && samePath(journal.root, vault)) journal = null;
+    },
     async listVaults() {
       return vaults;
     },
@@ -616,7 +974,10 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
     async closeVault(path) {
       control.calls.push("close_vault");
       control.closedVaults.push(path);
-      if (openRoot != null && samePath(path, openRoot)) openRoot = null;
+      if (openRoot != null && samePath(path, openRoot)) {
+        openRoot = null;
+        kept = null;
+      }
       if (samePath(path, indexRoot)) {
         // Stops the index pass of that vault: no more events about it.
         tagRun++;
@@ -639,6 +1000,7 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
       await sleep(25 + tree.entries.length / 1500);
       // The answer comes from a snapshot: nothing to operate on until the listing below.
       openRoot = path;
+      kept = null;
       control.indexReady = false;
       setTimeout(() => {
         // Background reconciliation: one file appeared since the snapshot.

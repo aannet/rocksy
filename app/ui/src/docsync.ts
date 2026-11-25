@@ -33,6 +33,11 @@ export interface SyncDoc {
   pendingExternal: { mtimeMs: number; deleted: boolean } | null;
   /** Autosave or retry timer. */
   timer: number;
+  /**
+   * A file operation holds the document (`docs/specs/tree-operations.md`, "Open documents"): `save` and
+   * `scheduleAutosave` do nothing, external changes wait for `resume`.
+   */
+  suspended?: boolean;
 }
 
 export interface SyncHost<D extends SyncDoc> {
@@ -119,7 +124,7 @@ export class DocSync<D extends SyncDoc> {
 
   /** Called after each edit. With autosave off, a pending retry of a failed save is left alone. */
   scheduleAutosave(doc: D): void {
-    if (doc.readOnly || doc.conflict || !this.host.autosave()) return;
+    if (doc.readOnly || doc.conflict || doc.suspended || !this.host.autosave()) return;
     this.timers.clear(doc.timer);
     doc.timer = this.timers.set(() => void this.save(doc), AUTOSAVE_MS);
   }
@@ -136,7 +141,7 @@ export class DocSync<D extends SyncDoc> {
    */
   save(doc: D, force = false): Promise<void> {
     if (doc.saving) return doc.saving.then(() => this.save(doc, force));
-    if (!doc.loaded || doc.kind !== "md" || doc.readOnly) return Promise.resolve();
+    if (!doc.loaded || doc.kind !== "md" || doc.readOnly || doc.suspended) return Promise.resolve();
     if (!force && (!doc.dirty || doc.conflict)) return Promise.resolve();
     const snapshot = this.host.textOf(doc);
     if (!snapshot) return Promise.resolve();
@@ -240,10 +245,34 @@ export class DocSync<D extends SyncDoc> {
     }
   }
 
+  /**
+   * Steps 2 and 3 of a file operation: waits for the save in flight, saves the document normally (mtime check, never
+   * forced) if it is unsaved and not in conflict, waits again, cancels its timer (a finishing save may have scheduled a
+   * forced retry), then suspends its saving until `resume`. True when nothing is left unsaved.
+   */
+  async suspend(doc: D): Promise<boolean> {
+    await this.settle(doc);
+    if (this.unsaved(doc) && !doc.conflict) await this.save(doc);
+    await this.settle(doc);
+    this.cancelTimer(doc);
+    doc.suspended = true;
+    return !this.unsaved(doc);
+  }
+
+  /** The operation is over: saving works again, an external change seen meanwhile is handled, unsaved text is saved later. */
+  resume(doc: D): void {
+    if (!doc.suspended) return;
+    doc.suspended = false;
+    const ext = doc.pendingExternal;
+    doc.pendingExternal = null;
+    if (ext && (ext.deleted || ext.mtimeMs !== doc.mtimeMs)) this.onFileChanged(doc, ext.mtimeMs, ext.deleted);
+    else if (doc.dirty && !doc.conflict) this.scheduleAutosave(doc);
+  }
+
   /** `file-changed`: an open file changed on disk, or disappeared (`deleted`). */
   onFileChanged(doc: D, mtimeMs: number, deleted = false): void {
     if (!doc.loaded) return;
-    if (doc.saving) {
+    if (doc.saving || doc.suspended) {
       doc.pendingExternal = { mtimeMs, deleted };
       return;
     }

@@ -70,6 +70,10 @@ Inside the crate, the move engine (`docs/specs/link-update.md`, lot F) also take
 
 The interface counterpart is `FileIndex.fromPaths(paths)`, `resolveLink(target, fromRel, index)` and `percentDecode(s)` in `app/ui/src/resolve.ts`.
 
+## Synced mark (rename and move)
+
+The shell keeps, through `MoveService` (`app/crates/rocksy-core/src/moves/service.rs`), a mark that says the index matches the last listing of the open vault: set when a reconciliation of a listing ends with nothing pending, cleared when a listing or a reconciliation starts, after every rename, move or undo, and when the vault closes. Rename and move need it (`docs/specs/link-update.md`, "Index reconciled"). The index worker takes the gate of `MoveService` before each reconciliation, so none starts while a plan, an apply or an undo runs.
+
 ## Code
 
 `app/crates/rocksy-core/src/tags/` (parse, frontmatter, links, graph, index, store, persist), `app/ui/src/resolve.ts`, `app/testdata/link_resolution_cases.json`, `app/crates/rocksy-core/src/search/` (engine, query, fold, highlight), `app/crates/rocksy-core/src/excerpt.rs`, `app/crates/rocksy-core/src/refresh.rs`.

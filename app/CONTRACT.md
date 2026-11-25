@@ -1,7 +1,7 @@
 # Interface contract
 
 Status: normative
-Last verified at: release 0.2.1 (branch kb-restructure); section "Links": branch feat/lot-d (link fidelity); section "File operations" and its four commands: branch feat/lot-e2
+Last verified at: release 0.2.1 (branch kb-restructure); section "Links": branch feat/lot-d (link fidelity); section "File operations" and its four commands: branch feat/lot-e2; rename and move commands: branch feat/lot-g
 
 Source of truth between the Rust core (`app/crates/rocksy-core`), the Tauri glue (`app/src-tauri`) and the frontend (`app/ui`).
 Any change goes through the main session. Identifiers are in English, JSON is `camelCase`.
@@ -35,11 +35,16 @@ app/
 |---|---|---|
 | `startup_info` | — | `StartupInfo` |
 | `read_file` | `path` | `FileContent`; `invalid` if the page has no right to read this path, or beyond 50 MiB |
-| `save_file` | `path`, `text`, `expectedMtimeMs?` | `{ mtimeMs, size }`; `conflict` if the file changed on disk since `expectedMtimeMs`; `invalid` if the write is not allowed or the extension is neither `.md` nor `.markdown`; `io` if the file stays locked (the replacement is retried for about 2 s, the conflict check is redone before each attempt) |
+| `save_file` | `path`, `text`, `expectedMtimeMs?` | `{ mtimeMs, size }`; `conflict` if the file changed on disk since `expectedMtimeMs`; `invalid` if the write is not allowed or the extension is neither `.md` nor `.markdown`; `io` if the file stays locked (the replacement is retried for about 2 s, the conflict check is redone before each attempt); `conflict` with code `gone` also when the path was moved away or put in the trash by the app less than 60 s ago, even without `expectedMtimeMs` |
 | `create_note` | `parent`, `name` | `CreatedEntry`: creates the empty note `<parent>/<name>.md` in the open vault (`parent`: the vault root or a visible folder; `name`: without extension). Never replaces anything: `exists` if the name is taken (case-insensitive). See "File operations" |
 | `create_folder` | `parent`, `name` | `CreatedEntry`: creates the folder `<parent>/<name>` in the open vault, same rules as `create_note` |
 | `reveal_path` | `path` | `void`: shows the vault root or a visible entry of the open vault in the system file explorer |
 | `copy_path` | `path`, `relative` | `void`: writes the absolute path (`relative: false`) or the vault-relative path with `/` (`relative: true`) of the vault root or a visible entry of the open vault to the system clipboard. The page never supplies the text |
+| `plan_move` | `source`, `destParent`, `name` | `MovePlan`: plans the rename (same `destParent`) or move of a visible file or folder of the open vault, with the rewrite of the links that point to it (`docs/specs/link-update.md`). Writes nothing. `index_not_ready` while the index is not reconciled; at most 10 000 moved files, 1 000 rewritten notes, 20 000 links (`too_many`). The backend keeps the latest plan for 120 s |
+| `apply_plan` | `planId` | `ApplyResult`: applies the plan kept by the backend; `plan_stale` if it expired, was replaced, or the vault changed since. Notes changed since the plan are not rewritten and are listed in `skipped`. The operation is journaled outside the vault and can be undone |
+| `file_op_journal` | `vault` | `FileOpJournal \| null`: the journal of the last rename or move of the open vault, if any; `not_allowed` for another vault |
+| `undo_file_op` | `vault` | `ApplyResult`: undoes the last rename or move (also an interrupted one); notes changed since are left as they are and listed in `skipped`. `not_found` when there is nothing to undo; an undo that cannot put the item back is an error and leaves the journal interrupted |
+| `dismiss_file_op` | `vault` | `void`: forgets the journal; the files stay as they are |
 | `list_vaults` | — | `VaultRef[]` |
 | `add_vault` | `path` | `VaultRef[]`; `invalid` (code `not_allowed`) if `path` is neither a folder returned by `pick_folder` during this session nor an already registered vault (see "File access") |
 | `remove_vault` | `path` | `VaultRef[]`; closes the vault if it is open and deletes its derived data (tree snapshot, tag and link index, search index); touches no file of the vault |
@@ -100,6 +105,7 @@ Review of all commands (0.2.1): none lets the page obtain access it does not alr
 - `open_external` only opens `http`, `https` and `mailto`; `log_timing` adds one bounded line to `timings.jsonl`; `startup_info` and `list_vaults` only read.
 - The page can only listen to events (`listen`/`unlisten`); it cannot emit them. Commands can only be called from the main window (capability `default`).
 - `create_note`, `create_folder` and the other file operations act only on the visible entries of the open vault and never widen a right; `reveal_path` and `copy_path` only show or copy the path of such an entry, the page never supplies the clipboard text.
+- `plan_move`, `apply_plan` and the journal commands move only visible entries of the open vault and rewrite only links in its Markdown notes; the journal is never readable by the page beyond `FileOpJournal`.
 
 ## File operations
 
@@ -109,6 +115,9 @@ Rules shared by `create_note`, `create_folder` and the file operations added lat
 - Names follow one rule set shared by the core and the interface (`docs/specs/tree-operations.md`, "Names"); a broken rule gives `invalid_name`. Extensions never change.
 - Nothing is ever replaced: an existing name (case-insensitive) gives `exists`. A move is a rename on the same volume, never a copy followed by a delete.
 - One operation at a time (`busy`).
+- Rename and move rewrite the links that point to what moved, so that every link resolves to the same file as before (`docs/decisions/0028-link-fidelity-and-rewrite-on-rename.md`); a link that cannot be kept, a link that would start to resolve, and a canvas that references a moved file are warnings shown before applying. The content of a `.canvas` is never rewritten.
+- They are refused while the index is not reconciled (`index_not_ready`): the last listing of the vault was followed by a reconciliation that ended with nothing pending, and no reconciliation is running. Each plan, apply and undo lists the vault again for its own checks.
+- The journal of the last rename or move lives in the local data folder (`ops/`), never in the vault. While an interrupted journal exists, every file operation gets `busy` until it is undone or dismissed (`undo_file_op`, `dismiss_file_op`).
 
 `reveal_path` and `copy_path` write nothing and are not subject to "one at a time"; they apply the first rule (vault root or visible entry of the listed tree, `index_not_ready` while it comes from a snapshot). A path the access policy refuses is `protected` for these four commands (never `not_allowed` or `network_path`). `not_found`: the entry is gone from disk since the listing.
 
@@ -128,13 +137,15 @@ After `create_note` and `create_folder` the entry is in the tree only after the 
 | `network_path` | `invalid` | `read_file`, `save_file`: network path not allowed |
 | `not_allowed` | `invalid` | `read_file`, `save_file`: path outside the registered vaults and the opened files; `open_vault`, `build_tags`: folder that is not a registered vault; `add_vault`: folder not chosen in the dialog |
 | `read_only` | `invalid` | `save_file`: extension other than `.md`/`.markdown`, `.canvas`, `.obsidian/` |
-| `gone` | `conflict` | `save_file` with `expectedMtimeMs`: the file no longer exists on disk |
+| `gone` | `conflict` | `save_file` with `expectedMtimeMs`: the file no longer exists on disk; `save_file` with or without it: the path was moved away by the app less than 60 s ago and does not exist |
 | `invalid_name` | `invalid` | file operations: the name breaks a rule of "Names", or the path is too long |
 | `exists` | `conflict` | file operations: an entry with this name (case-insensitive) is already in the destination folder |
 | `protected` | `invalid` | file operations, `reveal_path`, `copy_path`: dot entry, symbolic link or junction, outside the open vault, not an entry of the listed tree (later operations also: vault root as a source, `.obsidian` inside) |
 | `invalid_target` | `invalid` | file operations: the destination is not a folder; `copy_path`: the vault root has no relative path |
-| `busy` | `conflict` | file operations: another one is running, or the application is closing |
-| `index_not_ready` | `conflict` | file operations, `reveal_path`, `copy_path`: the tree of the open vault comes from a snapshot (not listed yet) |
+| `busy` | `conflict` | file operations: another one is running, the application is closing, or an interrupted journal waits to be undone or dismissed |
+| `index_not_ready` | `conflict` | file operations, `reveal_path`, `copy_path`: the tree of the open vault comes from a snapshot (not listed yet); rename and move: the index is not reconciled |
+| `plan_stale` | `conflict` | `apply_plan`: the plan expired, was replaced, or the vault changed since it was computed |
+| `too_many` | `invalid` | `plan_move`: the operation exceeds a size cap |
 
 Other errors have no `code` (malformed path, folder instead of a file, date conflict, I/O error…). The interface never recognises an error from the text of `message`.
 
@@ -205,7 +216,7 @@ After `open_vault`, the backend listens to the vault folder (dot-folders ignored
 ## Application data
 
 - Roaming folder (`%APPDATA%\dev.rocksy.app`, `StartupInfo.dataDir`): `vaults.json`, `session.json`, the list of explicitly opened files (`opened.json`), `timings.jsonl` (startup milestones, one `vault-listing` line per vault listing, one `index-pending` line per incomplete pass; no note content; reset beyond 1 MiB).
-- Local folder (`%LOCALAPPDATA%\dev.rocksy.app`): `trees/` (tree snapshots), `tags/` (tags and links), `search/` (full text). This data contains file names and note text: it does not travel with a roaming profile. Data that existed in the roaming folder is moved at first launch, without rebuilding.
+- Local folder (`%LOCALAPPDATA%\dev.rocksy.app`): `trees/` (tree snapshots), `tags/` (tags and links), `search/` (full text), `ops/` (journal and backups of the last rename or move of each vault; `remove_vault` deletes it). This data contains file names and note text: it does not travel with a roaming profile. Data that existed in the roaming folder is moved at first launch, without rebuilding.
 - `ROCKSY_DATA_DIR` (tests, measurements) sets both folders to the same place.
 - `remove_vault` deletes the derived data of the removed vault.
 
@@ -223,6 +234,40 @@ type StartupInfo = {
 };
 type VaultRef = { path: string; name: string };
 type CreatedEntry = { path: string };   // absolute path of the new note or folder
+type MoveWarning = {
+  kind: "not_rewritable" | "now_resolved" | "canvas" | "canvas_unchecked";
+  path: string | null;         // note or canvas concerned, absolute, before the move; null for canvas_unchecked
+  count: number;               // links, canvas references, or unchecked canvases
+};
+type MovePlan = {
+  planId: string;
+  source: string;              // absolute
+  dest: string;                // absolute, after the move
+  isDir: boolean;
+  movedFiles: number;          // files under the moved item (1 for a file)
+  editedNotes: number;         // notes whose links will be rewritten
+  rewrittenLinks: number;
+  touched: string[];           // absolute paths, before the move, of every file moved or rewritten
+  warnings: MoveWarning[];     // at most 200; empty: no preview
+};
+type SkippedFile = { path: string; reason: "changed" | "failed" };
+type ApplyResult = {
+  moved: boolean;              // the item is now at `dest` (false: the move step did not happen)
+  source: string;              // where the item was (for an undo: the destination of the original move)
+  dest: string;                // where the item is
+  edited: string[];            // absolute paths, after the operation, of the notes rewritten or restored
+  skipped: SkippedFile[];
+};
+type FileOpJournal = {
+  id: string;
+  state: "interrupted" | "done" | "done_with_issues" | "undone";
+  phase: "apply" | "undo";     // the last run, interrupted or ended
+  source: string;
+  dest: string;
+  createdMs: number;
+  edits: number;
+  canUndo: boolean;
+};
 type Session = { activeVault: string | null; tabs: string[]; activeTab: string | null };
 type FileContent = { path: string; text: string; mtimeMs: number; size: number; readOnly: boolean };
 type Tree = { root: string; fromSnapshot: boolean; entries: TreeEntry[] };   // sorted: folders first, case-insensitive alphabetical order
@@ -296,7 +341,8 @@ type ApiError = {
   kind: "not_found" | "not_utf8" | "conflict" | "io" | "invalid";
   message: string;             // English, for humans; never parsed by the interface
   code?: "too_large" | "network_path" | "not_allowed" | "read_only" | "gone"
-    | "invalid_name" | "exists" | "protected" | "invalid_target" | "busy" | "index_not_ready";  // see "Errors"
+    | "invalid_name" | "exists" | "protected" | "invalid_target" | "busy" | "index_not_ready"
+    | "plan_stale" | "too_many";  // see "Errors"
 };
 ```
 

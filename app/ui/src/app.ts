@@ -1,7 +1,7 @@
 // Application shell: panes, tabs, saving, vault state, status bar, commands.
 // Panels that are not needed for the first paint (sidebar, pickers, canvas viewer, editor extras) are
 // loaded with dynamic imports after the editor is usable.
-import { Annotation, type EditorState, Text, Transaction } from "@codemirror/state";
+import { Annotation, type EditorState, Transaction } from "@codemirror/state";
 import { EditorView, type ViewUpdate } from "@codemirror/view";
 import type { Backend } from "./backend";
 import { toApiError } from "./backend";
@@ -21,6 +21,7 @@ import {
   findHeadingLine,
   isPreviewOn,
   lockEffect,
+  pathEffect,
   refreshPreview,
   revealLines,
   setExtras,
@@ -37,6 +38,10 @@ import { OPEN_KEY, shownWidth, storedOpen, storedWidth, WIDTH_KEY, writeStorage 
 import { countText } from "./noteinfo";
 import { setTermsEffect, termsField } from "./editor/termhl";
 import type { PickerItem } from "./picker";
+import { FileOps, renameProblem, renameProblemText, retargetRels } from "./fileops";
+import { askJournal, askName, confirmWarnings, showSkipped } from "./movedialogs";
+import { extensionOf } from "./names";
+import { refreshEffect } from "./editor/livepreview";
 
 export type DocKind = "md" | "canvas" | "image";
 
@@ -63,6 +68,8 @@ export interface Command {
   id: string;
   title: string;
   run(): void;
+  /** Offered by the palette only when this answers true. */
+  when?: () => boolean;
 }
 
 const externalChange = Annotation.define<boolean>();
@@ -338,6 +345,8 @@ export class App implements EditorHost {
 
   /** Saving, reloading, conflicts and the closing sequence (logic without DOM, see docsync.ts). */
   readonly sync: DocSync<Doc>;
+  /** Rename and move with link rewrite, undo, the interrupted journal (logic without DOM, see fileops.ts). */
+  readonly fileOps: FileOps<Doc>;
   /** `StartupInfo.firstFile`, consumed by the first load of that path. */
   private primed: FileContent | null = null;
   private tagGen = 0;
@@ -382,6 +391,19 @@ export class App implements EditorHost {
         this.invalidateTags();
       },
       toast: (m) => this.toast(m),
+    });
+    this.fileOps = new FileOps<Doc>({
+      backend,
+      sync: this.sync,
+      vaultRoot: () => this.vaultRoot,
+      docs: () => this.docs(),
+      setLocked: (d, locked) => this.setLocked(d, locked),
+      retarget: (from, to) => this.retargetPath(from, to),
+      reloadQuietly: (d) => this.sync.reload(d).then(() => undefined),
+      toast: (m) => this.toast(m),
+      confirmWarnings: (plan) => confirmWarnings(plan, this.vaultRoot),
+      showSkipped: (result, canUndo) => showSkipped(result, canUndo, this.vaultRoot),
+      askJournal: (j) => askJournal(j, this.vaultRoot),
     });
     this.focused = this.addPane();
     this.buildStatusBar();
@@ -736,6 +758,115 @@ export class App implements EditorHost {
     return `<h2>Rocksy</h2><div class="row">${kbds("file.quickopen")} ${escapeText(t("app.welcomeOpenNote"))}</div><div class="row">${kbds("palette")} ${escapeText(t("app.welcomePalette"))}</div><div>${drop}</div><div class="row"><button data-cmd="file.open">${escapeText(t("app.welcomeOpenFile"))}</button>${vault}</div>`;
   }
 
+  // ------------------------------------------------------------ rename and move (docs/specs/link-update.md, G)
+
+  /** Locks an editor during a file operation, or gives it back its own read-only state. */
+  private setLocked(doc: Doc, locked: boolean): void {
+    if (doc.kind !== "md" || !doc.loaded) return;
+    const state = this.stateOf(doc);
+    if (!state) return;
+    const fx = lockEffect(state, locked || doc.readOnly);
+    if (!fx) return;
+    const view = this.viewOf(doc);
+    if (view) view.dispatch({ effects: fx });
+    else doc.state = state.update({ effects: fx }).state;
+  }
+
+  /**
+   * Retargeting after a move (`docs/specs/tree-operations.md`, "Retargeting"): open documents at or under `from` get
+   * the new path and name, their editor keeps its state (path compartment); the session, the expanded folders, the
+   * active highlight follow. The quick switcher caches are rebuilt by the `tree-updated` that follows.
+   */
+  retargetPath(from: string, to: string): void {
+    let changed = false;
+    for (const p of this.panes) {
+      for (const d of p.tabs) {
+        const next = samePath(d.path, from) ? to : toRel(from, d.path) != null ? joinAbs(to, toRel(from, d.path)!) : null;
+        if (next == null) continue;
+        changed = true;
+        d.path = next;
+        const name = basename(next);
+        d.name = d.kind === "md" && isMarkdownPath(next) ? stripExt(name) : name;
+        d.outside = this.isOutside(next);
+        const state = this.stateOf(d);
+        if (d.kind === "md" && state) {
+          const effects = [pathEffect(this, next), refreshEffect.of(null)];
+          const view = this.viewOf(d);
+          if (view) view.dispatch({ effects });
+          else d.state = state.update({ effects }).state;
+        }
+      }
+      p.renderTabs();
+    }
+    const root = this.vaultRoot;
+    const fromRel = root ? toRel(root, from) : null;
+    const toRelPath = root ? toRel(root, to) : null;
+    if (root && fromRel != null && toRelPath != null) {
+      // Expanded folders stored for this vault (the sidebar reads them when it builds a vault's tree).
+      const foldKey = "rocksy.tree." + root;
+      try {
+        const saved = localStorage.getItem(foldKey);
+        if (saved) localStorage.setItem(foldKey, JSON.stringify(retargetRels(JSON.parse(saved) as string[], fromRel, toRelPath)));
+      } catch {
+        /* storage unavailable */
+      }
+      // Part 2 (tree menu, after lot E): the sidebar re-keys its folders in memory and its cut mark.
+      (this.sidebar as unknown as { retargetPaths?: (fromRel: string, toRel: string) => void } | null)?.retargetPaths?.(fromRel, toRelPath);
+    }
+    if (!changed) return;
+    this.updateStatus();
+    this.queueSession();
+    this.activeChanged();
+  }
+
+  /** The note that the palette command renames: a Markdown note of the open vault, listed in the tree. */
+  private renamable(): { doc: Doc; rel: string } | null {
+    const d = this.activeDoc();
+    const root = this.vaultRoot;
+    const rel = d && root ? toRel(root, d.path) : null;
+    if (!d || rel == null || !this.tree || d.kind !== "md" || !isMarkdownPath(d.path)) return null;
+    return this.tree.entries.some((e) => !e.isDir && e.path === rel) ? { doc: d, rel } : null;
+  }
+
+  /** Renommer la note active: the name dialog (stem only, extension shown beside), then the rename sequence. */
+  async renameActive(): Promise<void> {
+    const target = this.renamable();
+    const tree = this.tree;
+    if (!target || !tree || this.fileOps.running) {
+      this.toast(t("file-ops.renameNotInVault"));
+      return;
+    }
+    const { doc, rel } = target;
+    const ext = extensionOf(basename(rel));
+    const stem = basename(rel).slice(0, basename(rel).length - ext.length);
+    let chosen: string | null = null;
+    const ok = await askName({
+      title: t("file-ops.renameTitle", { name: doc.name }),
+      initial: stem,
+      suffix: ext,
+      ok: t("file-ops.renameOk"),
+      cancel: t("file-ops.renameCancel"),
+      check: (name) => {
+        const p = renameProblem(this.tree ?? tree, rel, false, name);
+        return p ? renameProblemText(p) : null;
+      },
+      submit: async (name) => {
+        chosen = name;
+        return null;
+      },
+    });
+    const name = chosen as string | null;
+    if (!ok || name == null || name === stem) return;
+    await this.fileOps.rename(doc.path, name + ext);
+  }
+
+  private buildMoveCommands(): void {
+    const c = (id: string, title: string, run: () => void, when: () => boolean) => this.commands.push({ id, title, run, when });
+    c("file.rename", t("file-ops.cmdRename"), () => void this.renameActive(), () => !!this.renamable());
+    c("file.undoMove", t("file-ops.cmdUndoMove"), () => void this.fileOps.undo(), () => !!this.fileOps.journal?.canUndo);
+    c("file.journal", t("file-ops.cmdJournal"), () => void this.fileOps.reopenJournal(), () => this.fileOps.journal?.state === "interrupted");
+  }
+
   // ------------------------------------------------------------ saving
 
   /** Saves a document; resolves when the backend has answered (see DocSync.save). `force`: without the mtime check. */
@@ -757,11 +888,18 @@ export class App implements EditorHost {
     if (doc.kind === "md") {
       const state = this.stateOf(doc);
       if (!state) return;
-      const fresh = Text.of(text.split(/\r\n?|\n/));
-      const lock = lockEffect(state, doc.readOnly);
+      // Only the part that differs is replaced, so the selection and the undo history map through the change (a note
+      // rewritten by a rename keeps them).
+      const old = state.doc.toString();
+      const next = text.replace(/\r\n?/g, "\n");
+      let from = 0;
+      const max = Math.min(old.length, next.length);
+      while (from < max && old.charCodeAt(from) === next.charCodeAt(from)) from++;
+      let tail = 0;
+      while (tail < max - from && old.charCodeAt(old.length - 1 - tail) === next.charCodeAt(next.length - 1 - tail)) tail++;
+      const lock = lockEffect(state, doc.readOnly || !!doc.suspended);
       const tr = {
-        changes: { from: 0, to: state.doc.length, insert: fresh },
-        selection: { anchor: Math.min(state.selection.main.head, fresh.length) },
+        changes: { from, to: old.length - tail, insert: next.slice(from, next.length - tail) },
         effects: lock ? [lock] : [],
         annotations: [externalChange.of(true), Transaction.addToHistory.of(false)],
         // A read-only document refuses every change through a filter; this one comes from the disk.
@@ -1135,6 +1273,7 @@ export class App implements EditorHost {
     const previous = this.vaultRoot;
     // Changing vault: the backend stops following the previous one and releases its index.
     if (previous && !samePath(previous, path)) void this.backend.closeVault(previous).catch(() => undefined);
+    if (!previous || !samePath(previous, path)) this.fileOps.vaultChanged();
     this.vaultRoot = path;
     this.dormantVault = null;
     this.tree = null;
@@ -1164,6 +1303,8 @@ export class App implements EditorHost {
       this.mark("tree-received");
       this.setTree(tree);
       this.mark("tree-applied");
+      // An interrupted rename or move of this vault is offered once its tree is shown.
+      void this.fileOps.checkJournal();
       if (this.sidebarOpen) await this.showSidebar();
       this.metrics.treeReadyMs = Math.round(performance.now());
       void this.backend.logTiming("tree-ready", Date.now() - this.info.processStartMs);
@@ -1184,6 +1325,7 @@ export class App implements EditorHost {
 
   closeVault(): void {
     const closed = this.vaultRoot;
+    this.fileOps.vaultChanged();
     this.vaultRoot = null;
     this.dormantVault = null;
     this.tree = null;
@@ -1341,7 +1483,7 @@ export class App implements EditorHost {
     if (this.pickerOpen) return;
     this.pickerOpen = true;
     const { openPicker } = await this.picker();
-    const items: PickerItem[] = this.commands.map((c) => ({ ...makeItem(c.title), icon: "command", detail: shortcutText(c.id), run: c.run }));
+    const items: PickerItem[] = this.commands.filter((c) => c.when?.() ?? true).map((c) => ({ ...makeItem(c.title), icon: "command", detail: shortcutText(c.id), run: c.run }));
     openPicker({
       placeholder: t("picker.palettePlaceholder"),
       search: (q) => fuzzySearch(q, items, 50),
@@ -1436,6 +1578,7 @@ export class App implements EditorHost {
     c("edit.find", t("editor.cmdFind"), () => this.findInNote());
     c("view.language", t("app.cmdLanguage"), () => void this.chooseUiLanguage());
     c("view.shortcuts", t("shortcuts.cmd"), () => void this.showShortcuts());
+    this.buildMoveCommands();
     document.addEventListener("click", (e) => {
       const id = (e.target as HTMLElement).dataset?.cmd;
       if (id) this.runCommand(id);

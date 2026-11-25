@@ -1,0 +1,440 @@
+{
+ "app": {
+  "dataDir": "{IT}\\data-g-rename",
+  "args": []
+ },
+ "before": [
+  {
+   "py": "rmtree",
+   "path": "{IT}\\gv"
+  },
+  {
+   "py": "copytree",
+   "src": "{VAULTS}\\x1",
+   "dst": "{IT}\\gv"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gv",
+   "save": "v0",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gv",
+   "save": "v0b",
+   "folders": true,
+   "mtimes": false
+  }
+ ],
+ "steps": [
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 20000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "T.addVault(T.it('gv'))",
+   "save": "treeEntries"
+  },
+  {
+   "wait": "rocksy.indexEvents.some(e=>!e.fromCache&&e.searchReady)",
+   "timeout": 60000
+  },
+  {
+   "eval": "(()=>{const g=(window.__g??={plans:[],results:[]});const b=rocksy.backend;if(!b.__wrapped){b.__wrapped=true;const p=b.planMove,a=b.applyPlan,u=b.undoFileOp;b.planMove=async(...x)=>{const r=await p(...x);g.plans.push(r);return r};b.applyPlan=async(...x)=>{try{const r=await a(...x);g.results.push({op:'apply',r});return r}catch(e){g.results.push({op:'apply',e});throw e}};b.undoFileOp=async(...x)=>{try{const r=await u(...x);g.results.push({op:'undo',r});return r}catch(e){g.results.push({op:'undo',e});throw e}};}return true})()"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "eval": "(async()=>{const rel=(p)=>p.slice(rocksy.vaultRoot.length+1).replace(/\\\\/g,'/');const e=rocksy.tree.entries.find(e=>/(^|\\/)Modèle hypothèse 00026\\.md$/.test(e.path));const p=T.vault(...e.path.split('/'));const bl=await T.inv('backlinks',{path:p});window.__r1={path:p,back:[...new Set(bl.map(b=>b.path))]};await T.open(p);return {rel:e.path,backlinks:bl.length,notes:window.__r1.back.map(rel)}})()",
+   "save": "R1_target"
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "type": "Renommer la note"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "document.querySelector('dialog.dialog input')",
+   "timeout": 5000
+  },
+  {
+   "shot": "g-r1-dialog.png"
+  },
+  {
+   "type": "Modele renomme 26",
+   "delay": 10
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "!rocksy.fileOps.running && rocksy.activeDoc() && rocksy.activeDoc().name==='Modele renomme 26'",
+   "timeout": 20000,
+   "save": "R1_ms"
+  },
+  {
+   "shot": "g-r1-after.png",
+   "settle": 400
+  },
+  {
+   "eval": "(async()=>{const rel=(p)=>p.slice(rocksy.vaultRoot.length+1).replace(/\\\\/g,'/');const d=rocksy.activeDoc();const texts=await Promise.all(window.__r1.back.map(p=>T.inv('read_file',{path:p}).then(f=>f.text)));return {activePath:rel(d.path),tab:document.querySelector('.pane.is-focused .tab.is-active .tab-name')?.textContent,status:document.querySelector('#statusbar')?.textContent?.slice(0,200),newLinks:texts.map(t=>(t.match(/\\[\\[Modele renomme 26/g)||[]).length),oldLinks:texts.map(t=>(t.match(/\\[\\[Modèle hypothèse 00026/g)||[]).length),journal:rocksy.fileOps.journal,dirty:d.dirty,conflict:d.conflict}})()",
+   "save": "R1_check"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gv",
+   "save": "v1",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "v1",
+   "save": "R1_diff"
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "type": "Annuler le dernier"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "rocksy.fileOps.journal && rocksy.fileOps.journal.state==='undone' && !rocksy.fileOps.running && !document.querySelector('.dialog')",
+   "timeout": 20000,
+   "save": "R2_ms"
+  },
+  {
+   "eval": "(()=>{const rel=(p)=>p.slice(rocksy.vaultRoot.length+1).replace(/\\\\/g,'/');return {activePath:rel(rocksy.activeDoc().path)}})()",
+   "save": "R2_check"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gv",
+   "save": "v2b",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "py": "diff",
+   "a": "v0b",
+   "b": "v2b",
+   "save": "R2_diffBytes"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gv",
+   "save": "v2",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "eval": "(async()=>{await T.open(T.vault('MEETINGS','Architecture plan 00341.md'));const p=rocksy.fileOps.rename(T.vault('MEETINGS'),'Réunions');for(let i=0;i<400;i++){await new Promise(r=>setTimeout(r,50));const b=document.querySelector('.dialog-buttons button[data-choice=apply]');if(b){window.__preview3=document.querySelector('.dialog').textContent.slice(0,600);b.click()}if(!rocksy.fileOps.running)break}const r=await p;const rel=(p)=>p.slice(rocksy.vaultRoot.length+1).replace(/\\\\/g,'/');return r&&{moved:r.moved,edited:r.edited.length,skipped:r.skipped.length,active:rel(rocksy.activeDoc().path),tab:rocksy.activeDoc().name,preview:window.__preview3||null}})()",
+   "save": "R3"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gv",
+   "save": "v3",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "v2",
+   "b": "v3",
+   "save": "R3_diff"
+  },
+  {
+   "eval": "(async()=>{const r=await rocksy.fileOps.undo();const rel=(p)=>p.slice(rocksy.vaultRoot.length+1).replace(/\\\\/g,'/');return r&&{moved:r.moved,edited:r.edited.length,skipped:r.skipped.length,active:rel(rocksy.activeDoc().path)}})()",
+   "save": "R3_undo"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gv",
+   "save": "v3ub",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "py": "diff",
+   "a": "v0b",
+   "b": "v3ub",
+   "save": "R3_undoDiffBytes"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gv",
+   "save": "v4",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "eval": "(async()=>{const p=rocksy.fileOps.move({source:T.vault('01_WORK','roadmap 000-01'),destParent:rocksy.vaultRoot,name:'roadmap 000-01'});for(let i=0;i<400;i++){await new Promise(r=>setTimeout(r,50));const b=document.querySelector('.dialog-buttons button[data-choice=apply]');if(b){window.__preview=document.querySelector('.dialog').textContent.slice(0,600);b.click()}if(!rocksy.fileOps.running)break}const r=await p;return r&&{moved:r.moved,edited:r.edited.length,skipped:r.skipped.length,preview:window.__preview||null}})()",
+   "save": "R4"
+  },
+  {
+   "eval": "(async()=>{const f=await T.inv('read_file',{path:T.vault('roadmap 000-01','Outil projet 00320.md')});return (f.text.match(/\\]\\([^)]*_ASSETS[^)]*\\)/g)||[])})()",
+   "save": "R4_link"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gv",
+   "save": "v5",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "v4",
+   "b": "v5",
+   "save": "R4_diff"
+  },
+  {
+   "eval": "(async()=>{const r=await rocksy.fileOps.undo();return r&&{moved:r.moved,edited:r.edited.length,skipped:r.skipped.length}})()",
+   "save": "R4_undo"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gv",
+   "save": "v5ub",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "py": "diff",
+   "a": "v0b",
+   "b": "v5ub",
+   "save": "R4_undoDiffBytes"
+  },
+  {
+   "eval": "(()=>{const h=rocksy.fileOps.host;window.__previews=[];h.confirmWarnings=async(p)=>{window.__previews.push(p.warnings);return true};return true})()"
+  },
+  {
+   "eval": "(async()=>{const e=rocksy.tree.entries.find(e=>/(^|\\/)Revue architecture 00005\\.md$/.test(e.path));const p=T.vault(...e.path.split('/'));const bl=await T.inv('backlinks',{path:p});window.__r5={target:p,src:bl[0].path};await T.open(bl[0].path);T.lineEnd(1e9);return {src:bl[0].path.slice(rocksy.vaultRoot.length+1)}})()",
+   "save": "R5_src"
+  },
+  {
+   "type": "\nLigne tapee avant le renommage"
+  },
+  {
+   "eval": "(async()=>{const d=rocksy.activeDoc();const wasDirty=d.dirty;const r=await rocksy.fileOps.rename(window.__r5.target,'Revue renommee 05.md');const f=await T.inv('read_file',{path:d.path});const t=T.text();return {wasDirty,moved:r&&r.moved,dirty:d.dirty,conflict:d.conflict,typedKept:t.includes('Ligne tapee avant le renommage'),linkRewritten:/\\[\\[Revue renommee 05/.test(t),diskEqualsEditor:f.text.replace(/\\r\\n/g,'\\n')===t,saves:0}})()",
+   "save": "R5"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "eval": "(async()=>{const r=await rocksy.fileOps.undo();const t=T.text();return r&&{moved:r.moved,edited:r.edited.length,typedKept:t.includes('Ligne tapee avant le renommage'),oldLink:/\\[\\[Revue architecture 00005/.test(t)}})()",
+   "save": "R5_undo"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "eval": "(async()=>{await T.open(T.vault('01_WORK','roadmap 000-01','format 000-05','Outil risque 00405.md'));T.lineEnd(1e9);return rocksy.activeDoc().name})()",
+   "save": "R6_src"
+  },
+  {
+   "type": "\nmodif locale"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\gv\\01_WORK\\roadmap 000-01\\format 000-05\\Outil risque 00405.md",
+   "text": "\nmodif externe\n",
+   "append": true
+  },
+  {
+   "wait": "rocksy.activeDoc().conflict",
+   "timeout": 10000,
+   "save": "R6_conflictMs"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gv",
+   "save": "v6pre",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "eval": "(async()=>{const e=rocksy.tree.entries.find(e=>/(^|\\/)Budget note 00009\\.md$/.test(e.path));const r=await rocksy.fileOps.rename(T.vault(...e.path.split('/')),'Budget renomme 09.md');return {result:r,conflict:rocksy.activeDoc().conflict,toast:document.querySelector('#statusbar')?.textContent?.slice(0,300)}})()",
+   "save": "R6"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gv",
+   "save": "v6post",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "v6pre",
+   "b": "v6post",
+   "save": "R6_diff"
+  },
+  {
+   "eval": "(async()=>{await rocksy.reload(rocksy.activeDoc());return rocksy.activeDoc().conflict})()",
+   "save": "R6_reloaded"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "eval": "JSON.parse(JSON.stringify(window.__g))",
+   "save": "ops"
+  },
+  {
+   "eval": "JSON.parse(JSON.stringify(window.__previews))",
+   "save": "previews"
+  },
+  {
+   "eval": "(async()=>{const t0=performance.now();await T.inv('create_note',{parent:rocksy.vaultRoot,name:'Cible kill'});const dir=T.vault('00_INBOX');for(let i=0;i<400;i++){const c=await T.inv('create_note',{parent:dir,name:'Lien kill '+i});await T.inv('save_file',{path:c.path,text:'# Lien '+i+'\\n\\nVers [[Cible kill]] et [[Cible kill#Titre|alias]].\\n'})}return Math.round(performance.now()-t0)})()",
+   "save": "R7_createMs"
+  },
+  {
+   "sleep": 6000
+  },
+  {
+   "wait": "rocksy.tree.entries.some(e=>e.path==='00_INBOX/Lien kill 399.md')",
+   "timeout": 30000
+  },
+  {
+   "sleep": 4000
+  },
+  {
+   "eval": "(async()=>{const bl=await T.inv('backlinks',{path:T.vault('Cible kill.md')});return bl.length})()",
+   "save": "R7_backlinks"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gv",
+   "save": "v7",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "eval": "(()=>{window.__killNow=false;void rocksy.fileOps.rename(T.vault('Cible kill.md'),'Cible tuee.md');(async()=>{for(let i=0;i<4000;i++){const j=await T.inv('file_op_journal',{vault:rocksy.vaultRoot});if(j&&j.state==='interrupted'&&j.phase==='apply'){window.__killNow=performance.now();return}await new Promise(r=>setTimeout(r,2))}})();return true})()"
+  },
+  {
+   "wait": "window.__killNow",
+   "timeout": 30000,
+   "save": "R7_waitKill"
+  },
+  {
+   "kill": true
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gv",
+   "save": "v7k",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "py": "diff",
+   "a": "v7",
+   "b": "v7k",
+   "save": "R7_killDiff"
+  },
+  {
+   "restart": {},
+   "save": "R7_restartMs"
+  },
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 20000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "wait": "document.querySelector('.dialog h2')",
+   "timeout": 30000,
+   "save": "R7_dialogMs"
+  },
+  {
+   "eval": "document.querySelector('.dialog').textContent.slice(0,500)",
+   "save": "R7_dialog"
+  },
+  {
+   "shot": "g-r7-journal.png"
+  },
+  {
+   "eval": "(async()=>{const out=[];for(let i=0;i<20;i++){const b=document.querySelector('.dialog-buttons button.primary');if(b){out.push('click');b.click()}await new Promise(r=>setTimeout(r,1500));if(rocksy.fileOps.journal&&rocksy.fileOps.journal.state==='undone'&&!rocksy.fileOps.running)break;if(!document.querySelector('.dialog')&&!rocksy.fileOps.running&&rocksy.fileOps.journal&&rocksy.fileOps.journal.state==='interrupted'){out.push('reopen');void rocksy.fileOps.reopenJournal()}}return {tries:out,journal:rocksy.fileOps.journal,status:document.querySelector('#statusbar')?.textContent?.slice(0,200)}})()",
+   "save": "R7_undo"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gv",
+   "save": "v7u",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "py": "diff",
+   "a": "v7",
+   "b": "v7u",
+   "save": "R7_undoDiff"
+  },
+  {
+   "eval": "JSON.stringify(window.rocksyCsp||[])",
+   "save": "csp"
+  },
+  {
+   "py": "close",
+   "save": "closed"
+  }
+ ]
+}
