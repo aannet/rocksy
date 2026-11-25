@@ -265,14 +265,27 @@ fn rename_case_only_with(
     )))
 }
 
+/// Longest a temporary name is without any of the destination name:
+/// `.` + `.<pid>-<n>.rocksy-tmp`.
+const TMP_OVERHEAD: usize = 1 + 1 + 10 + 1 + 8 + 11;
+
+/// Can [`copy_file_new`] create `to`? On Windows its final rename refuses a
+/// temporary path over 259 units, which a deep folder leads to even when `to`
+/// itself fits. Elsewhere there is no such limit.
+pub(super) fn temporary_name_fits(to: &Path) -> bool {
+    !cfg!(windows) || units_with_separator(to) + TMP_OVERHEAD <= super::MAX_PATH_UNITS
+}
+
+/// UTF-16 units of the folder of `to`, separator included.
+fn units_with_separator(to: &Path) -> usize {
+    to.parent().map_or(0, |p| p.to_string_lossy().encode_utf16().count() + 1)
+}
+
 /// Bytes of the destination name a temporary name next to `to` may keep, so
 /// that the temporary path stays within what the raw rename accepts on
 /// Windows when the folder leaves room for it.
 fn tmp_name_room(to: &Path) -> usize {
-    // `.` + name + `.<pid>-<n>.rocksy-tmp`
-    const OVERHEAD: usize = 1 + 1 + 10 + 1 + 8 + 11;
-    let parent = to.parent().map_or(0, |p| p.to_string_lossy().encode_utf16().count() + 1);
-    super::MAX_PATH_UNITS.saturating_sub(parent + OVERHEAD)
+    super::MAX_PATH_UNITS.saturating_sub(units_with_separator(to) + TMP_OVERHEAD)
 }
 
 /// Copies a regular file to a path where nothing exists: the bytes go to a

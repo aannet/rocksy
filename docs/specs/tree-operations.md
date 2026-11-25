@@ -1,7 +1,7 @@
 # Spec: file operations in the tree
 
 Status: normative
-Last verified at: branch feat/lot-e2, 2026-11-25, E1 and E2 (core and UI tests on Linux; E2 refusals and creations in the real app on a synthetic vault on local NTFS, `runs/2026-11-25_0237_lot-e2-file-commands/`; the core tests of fsops on local NTFS at E1). E, I and J are not implemented (target 0.4.0 and 0.5.0)
+Last verified at: branch feat/lot-e2, 2026-11-25, E1 and E2 (core and UI tests on Linux; E2 refusals and creations in the real app on a synthetic vault on local NTFS, `runs/2026-11-25_0237_lot-e2-file-commands/`; the core tests of fsops on local NTFS at E1). I, core only (branch feat/lot-i-core, core tests on Linux and, run by hand, on local NTFS; no command, no interface). E, J and the rest of I are not implemented (target 0.4.0 and 0.5.0)
 
 ## Scope
 
@@ -9,7 +9,7 @@ The vault writes started from the file tree: new note, new folder, show in the f
 
 Rationale: `docs/decisions/0027-file-operations-in-the-vault.md` (which amends `docs/decisions/0003-vault-read-only-own-registry.md` and `docs/decisions/0012-markdown-only-saves-and-line-endings.md`) and `docs/decisions/0028-link-fidelity-and-rewrite-on-rename.md`. Input: `docs/handoffs/2026-11-25_acceptance-feedback-0.2.1.md` (sections 2, 5.2, 9).
 
-E1 (core primitives and the UI name rules) and E2 (the four commands, no interface calls them yet) are implemented; nothing else here is. Each lot adds the contract text given in its section to `app/CONTRACT.md`, in the same commit as its code. E2, the first lot with a vault write, replaced rule 2 of `AGENTS.md` with the text of ADR 0027.
+E1 (core primitives and the UI name rules), E2 (the four commands, no interface calls them yet) and the core part of I (`copy_entry` in the core, no command) are implemented; nothing else here is. Each lot adds the contract text given in its section to `app/CONTRACT.md`, in the same commit as its code. E2, the first lot with a vault write, replaced rule 2 of `AGENTS.md` with the text of ADR 0027.
 
 ## Lots
 
@@ -149,7 +149,7 @@ New stable codes (ADR 0016: the interface reacts to `code`, never to `message`).
 | `busy` | `conflict` | another file operation is running, or an interrupted journal waits for a decision | E2 |
 | `index_not_ready` | `conflict` | the tree comes from a snapshot, or (rename and move) the index is not reconciled | E2 |
 | `plan_stale` | `conflict` | the plan expired, was replaced, or the vault changed since it was computed | G |
-| `too_many` | `invalid` | the operation exceeds a size cap of this spec or of the link-update spec | G |
+| `too_many` | `invalid` | the operation exceeds a size cap of this spec or of the link-update spec | G (the core `ErrorCode` also with the core part of I) |
 | `trash_unavailable` | `io` | no system trash for this item: unsupported platform, volume without a recycle bin, or the shell would have deleted it permanently | J |
 
 Existing codes keep their meaning; `gone` is also returned by `save_file` for a tombstoned path (E1, wired by G and J).
@@ -364,6 +364,8 @@ Tests: Vitest with the mock for the menu model (items per row kind), the dialog 
 
 ## I: copy and paste, duplicate
 
+Status: the core part is implemented (`app/crates/rocksy-core/src/fsops/copy.rs`). The command, the shell code, the contract text, the mock and the interface are not.
+
 ### Command
 
 | Command | Arguments | Return | Errors |
@@ -373,8 +375,28 @@ Tests: Vitest with the mock for the menu model (items per row kind), the dialog 
 - `source`: a visible file or folder; `destParent`: the vault root or a visible folder, not the source nor inside it; `name`: the full name of the copy (for a file, stem plus the unchanged extension: `check_extension_kept` against the source name).
 - A file is copied with `copy_file_new`. A folder: `create_dir_new` for the top folder, then, depth first, `create_dir_new` for each subfolder and `copy_file_new` for each file. Dot entries inside the folder are skipped and counted; a symbolic link or junction anywhere inside refuses the whole copy before anything is created (`protected`). Cap: 10 000 entries and 2 GiB in total, checked before anything is created (`too_many`).
 - No journal and no undo: a copy only adds entries. A failure stops the copy; what was already copied stays, and `CopyResult.complete` is false. Nothing is ever deleted to clean up, except the atomic-save temporary file of the file being copied.
+- Error or partial result: an error means that nothing was created (so `exists` reaches the interface as an error, for a file and for the top folder). Once an entry was created, the command succeeds with `complete: false` and `error`.
+- A folder copy takes what is on disk when it starts, entries created since the listing included. The whole content is listed first (dot folders are not entered); what appears afterwards is not copied, and what disappears afterwards stops the copy (`not_found`).
+- Caps: the entries counted are those the copy creates, the top folder included; skipped dot entries do not count. The byte cap also applies to a single file. It is checked again before each file (a file may have grown): going over it then stops the copy (`too_many`).
+- Refused before anything is created, for an entry inside the folder: a `.obsidian` (`protected`), a symbolic link or junction (`protected`), something that is neither a file nor a folder (`protected`), a name that is not valid Unicode, a reserved name, a character Windows forbids or a control character, a trailing dot or white space, more than 255 units (`invalid_name`): the copy would not create that very entry, or rule 7 forbids it. A name with `#`, `^`, `[`, `]` or a leading space is copied as it is. A new path over 259 units is `invalid_name`.
+- On Windows only, a file is copied only into a folder whose path is at most 226 UTF-16 units (259 minus the separator and the longest temporary name), `invalid_name` before anything is created: the final rename of `copy_file_new` refuses a longer temporary path, even when the destination fits.
+- Guards run again before each change, for a file inside the callback before every attempt of the final rename. The top entry: source (rule 5 included for a folder) and destination folder. An entry inside a folder: the destination folder, then rules 2 to 4 on the source entry and on the folder that receives it; rule 5 is not repeated for each entry (it reads the whole source).
+- A file whose size or modification time changed while it was read is not published (`io`).
+- Not copied: timestamps (E1), alternate data streams, file attributes and permissions.
 - Copied notes are not rewritten: a relative Markdown link in a copy placed in another folder may stop resolving, as in Obsidian.
 - A copy whose name already exists elsewhere in the vault can take over links that resolve by name (shortest path first, `docs/decisions/0009-link-resolution-obsidian-style.md`). Not detected in this version; stated in `docs/status.md` and `release/README.md` by I.
+
+### Core API
+
+```rust
+pub const MAX_COPY_ENTRIES: usize = 10_000;
+pub const MAX_COPY_BYTES: u64 = 2 << 30;
+pub struct CopyResult { pub path: String, pub files: u32, pub folders: u32, pub skipped: u32, pub complete: bool, pub error: Option<ApiError> }
+pub fn copy_entry(vault: OpenVault<'_>, source: &str, dest_parent: &str, name: &str) -> Result<CopyResult>;
+pub fn free_copy_name<'a>(name: &str, kind: EntryKind, siblings: impl IntoIterator<Item = &'a str>, keep_if_free: bool) -> String;
+```
+
+The command takes the `OperationLock` around `copy_entry`, then posts a refresh with unknown changes (to be written with the command). Order of the checks: a vault open, the access policy (`check_write` for the destination folder and the new path, `check_read` for the source), a listed tree, the guards, the name. `free_copy_name` is the numbering rule below, for reference and tests: no command calls it, the interface chooses the name it sends.
 
 ### Interface
 
@@ -402,13 +424,15 @@ type CopyResult = {
 
 | # | Invariant | Enforced by |
 |---|---|---|
-| CP-1 | A copy leaves every source file byte-identical and changes nothing outside the new entries (fingerprint) | not covered by a test yet |
-| CP-2 | A copy never replaces or merges into an existing entry, at the top or inside | not covered by a test yet |
-| CP-3 | Dot entries are never copied; a link or junction inside a folder refuses the copy before anything is created | not covered by a test yet |
-| CP-4 | The caps are checked before anything is created | not covered by a test yet |
-| CP-5 | A failed copy leaves no temporary file and deletes nothing it copied | not covered by a test yet |
-| CP-6 | A copy never writes into the content of a note or a canvas (the copy is byte-identical to its source) | not covered by a test yet |
-| CP-7 | Paste and duplicate choose a free name from the tree and retry on `exists`, at most 20 times | not covered by a test yet |
+| CP-1 | A copy leaves every source file byte-identical and changes nothing outside the new entries (fingerprint) | `a_file_of_any_kind_is_copied_byte_for_byte`, `a_folder_is_copied_whole_without_its_dot_entries`, `a_folder_is_duplicated_in_place_and_copied_to_the_root` (`app/crates/rocksy-core/tests/copy_entry.rs`); `copy_entry_adds_only_the_copy` (`app/crates/rocksy-core/tests/no_unwanted_writes.rs`) |
+| CP-2 | A copy never replaces or merges into an existing entry, at the top or inside | `nothing_that_exists_is_replaced_or_merged`, `a_duplicate_takes_the_next_free_number_and_retries_on_exists` (`app/crates/rocksy-core/tests/copy_entry.rs`); entries appearing during the copy: `an_entry_that_appears_inside_the_copy_is_never_replaced_or_merged`, `a_top_name_taken_just_before_creates_nothing` (unit tests of `app/crates/rocksy-core/src/fsops/copy.rs`) |
+| CP-3 | Dot entries are never copied; a link or junction inside a folder refuses the copy before anything is created | `a_folder_is_copied_whole_without_its_dot_entries`, `a_link_anywhere_inside_refuses_the_copy_before_anything_is_created`, `a_link_is_neither_a_source_nor_a_destination`, `a_nested_vault_refuses_the_copy`, `file_links_and_special_files_refuse_the_copy` (Unix) (`app/crates/rocksy-core/tests/copy_entry.rs`); junctions: the Windows run only |
+| CP-4 | The caps are checked before anything is created | `more_than_10000_entries_create_nothing`, `more_than_2_gib_create_nothing` (Unix, sparse files) (`app/crates/rocksy-core/tests/copy_entry.rs`); `the_caps_are_checked_before_anything_is_created`, `a_file_grown_after_the_count_stops_the_copy_at_the_cap` (unit tests of `app/crates/rocksy-core/src/fsops/copy.rs`) |
+| CP-5 | A failed copy leaves no temporary file and deletes nothing it copied | `a_failure_stops_the_copy_and_deletes_nothing` (unit test); an unreadable file: `an_unreadable_file_stops_the_copy_and_what_was_copied_stays` (Unix), `a_locked_file_stops_the_copy_and_what_was_copied_stays` (Windows). A full disk: not covered by a test (simulated in E1-6) |
+| CP-6 | A copy never writes into the content of a note or a canvas (the copy is byte-identical to its source) | `a_file_of_any_kind_is_copied_byte_for_byte` (canvas, BOM and CRLF note, Latin-1, binary); `a_source_changed_during_its_copy_is_not_published` (unit test). A change that keeps size and modification time: not detected |
+| CP-7 | Paste and duplicate choose a free name from the tree and retry on `exists`, at most 20 times | the interface: not covered by a test yet. The numbering rule in the core: `copy_names_are_the_first_free_number` (unit test) |
+
+The other refusals of this section are covered by `only_visible_entries_of_the_open_vault_are_copied_into_it`, `names_extensions_and_targets_are_checked`, `an_entry_gone_since_the_listing_is_not_found`, `new_paths_stay_within_259_units_or_nothing_is_created`, `a_folder_too_deep_for_the_temporary_file_is_refused_on_windows_only`, `a_name_inside_that_cannot_be_created_as_it_is_refuses_the_copy` (Unix) in `app/crates/rocksy-core/tests/copy_entry.rs`, and the guards run again before each change by `the_guards_run_again_before_every_change` (unit test). That the shell holds the lock: not written.
 
 ## J: move to the system trash
 
@@ -495,4 +519,4 @@ Hard rules: no change beyond the E2 text (it already says nothing is deleted per
 
 ## Code
 
-E2: `app/crates/rocksy-core/src/fsops/commands.rs`, `app/crates/rocksy-core/src/fsops/oplock.rs`, `app/testdata/file_command_cases.json`. Existing: `app/crates/rocksy-core/src/atomic.rs`, `app/crates/rocksy-core/src/files.rs`, `app/crates/rocksy-core/src/access.rs`, `app/crates/rocksy-core/src/paths.rs`, `app/crates/rocksy-core/src/own_writes.rs`, `app/crates/rocksy-core/src/tree.rs`, `app/src-tauri/src/main.rs`, `app/ui/src/app.ts`, `app/ui/src/docsync.ts`, `app/ui/src/sidebar.ts`, `app/ui/src/dialog.ts`, `app/ui/src/editor/editor.ts`, `app/ui/src/mock/mock.ts`. E1: `app/crates/rocksy-core/src/fsops/`, `app/testdata/name_cases.json`, `app/ui/src/names.ts`. To be created: app/ui/src/contextmenu.ts, app/ui/src/fileops.ts.
+I (core): `app/crates/rocksy-core/src/fsops/copy.rs`. E2: `app/crates/rocksy-core/src/fsops/commands.rs`, `app/crates/rocksy-core/src/fsops/oplock.rs`, `app/testdata/file_command_cases.json`. Existing: `app/crates/rocksy-core/src/atomic.rs`, `app/crates/rocksy-core/src/files.rs`, `app/crates/rocksy-core/src/access.rs`, `app/crates/rocksy-core/src/paths.rs`, `app/crates/rocksy-core/src/own_writes.rs`, `app/crates/rocksy-core/src/tree.rs`, `app/src-tauri/src/main.rs`, `app/ui/src/app.ts`, `app/ui/src/docsync.ts`, `app/ui/src/sidebar.ts`, `app/ui/src/dialog.ts`, `app/ui/src/editor/editor.ts`, `app/ui/src/mock/mock.ts`. E1: `app/crates/rocksy-core/src/fsops/`, `app/testdata/name_cases.json`, `app/ui/src/names.ts`. To be created: app/ui/src/contextmenu.ts, app/ui/src/fileops.ts.

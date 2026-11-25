@@ -45,6 +45,8 @@ pub enum ErrorCode {
     IndexNotReady,
     /// A file operation while another one runs, or while the app closes.
     Busy,
+    /// A file operation beyond a size cap.
+    TooMany,
 }
 
 impl ErrorCode {
@@ -61,6 +63,7 @@ impl ErrorCode {
             ErrorCode::InvalidTarget => "invalid_target",
             ErrorCode::IndexNotReady => "index_not_ready",
             ErrorCode::Busy => "busy",
+            ErrorCode::TooMany => "too_many",
         }
     }
 }
