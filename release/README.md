@@ -107,6 +107,7 @@ Fix release, from three audits (security, robustness, performance). No new featu
 - No mods and no store. No automatic import of Obsidian's vaults (manual add).
 - Tracking of external changes has not been verified on Google Drive: if it receives no notification, the update waits for the return to the window or for the vault to be reopened. A rename is seen as a deletion and an addition.
 - UTF-8 only. Files larger than 50 MB are refused.
+- The version after 0.2.1 changes the format of the link index (more links are found: `.markdown` notes, links in properties, links inside links): at its first opening each vault rereads all its notes once, in the background as for a first indexing. Going back to 0.2.1 afterwards does the same.
 - Going back to an earlier exe after running 0.2.1 causes a full reindexing: the old version looks for its indexes in `%APPDATA%`, from where 0.2.1 moved them. Nothing is lost, but the first opening of the vault rereads all the notes.
 - Images of a note outside a vault are only displayed if they are in the note's folder or below it. Images of a vault located on a network share are not displayed.
 - Right after copying or syncing a large number of files, the first indexing can be slowed down and the search index completed in two steps (a few seconds): the status bar says so.

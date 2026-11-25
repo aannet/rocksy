@@ -1,7 +1,7 @@
 // In-memory search and link index of the mock backend. Same semantics as the contract ("Recherche", "Liens").
 import type { LinkKind, LinkRef, OutLink, SearchHit, SearchMatch, SearchResult, UnresolvedLink } from "../types";
 import { excerptAround, foldText, parseQuery, termRanges } from "../excerpt";
-import { FileIndex, resolveLink } from "../resolve";
+import { FileIndex, percentDecode, resolveLink } from "../resolve";
 import { joinAbs } from "../paths";
 
 interface RawLink {
@@ -71,11 +71,7 @@ export function parseLinks(text: string): RawLink[] {
           heading = dest.slice(hash + 1) || null;
           dest = dest.slice(0, hash);
         }
-        try {
-          dest = decodeURIComponent(dest);
-        } catch {
-          /* keep raw */
-        }
+        dest = percentDecode(dest);
         out.push({ target: dest, heading, alias: m[4] || null, kind: m[3] ? "embed" : "link", line: i, col: m.index, len: m[0].length, markdown: true });
       }
     }

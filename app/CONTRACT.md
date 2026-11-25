@@ -1,7 +1,7 @@
 # Interface contract
 
 Status: normative
-Last verified at: release 0.2.1 (branch kb-restructure)
+Last verified at: release 0.2.1 (branch kb-restructure); section "Links": branch feat/lot-d (link fidelity)
 
 Source of truth between the Rust core (`app/crates/rocksy-core`), the Tauri glue (`app/src-tauri`) and the frontend (`app/ui`).
 Any change goes through the main session. Identifiers are in English, JSON is `camelCase`.
@@ -156,8 +156,9 @@ Other errors have no `code` (malformed path, folder instead of a file, date conf
 
 ## Links
 
-- Recognised: `[[target]]`, `[[target#heading]]`, `[[target#^block]]`, `[[target|alias]]`, embeds `![[...]]`, Markdown links `[text](path.md)` and images `![alt](path.png)` to a local file (`http:`, `https:`, `mailto:` etc. URLs are ignored). Not in inline code or code blocks. `[[#heading]]` (internal link to the note) is ignored.
-- Resolution of a wikilink target, like Obsidian: exact path from the vault root, otherwise path suffix, otherwise file name (`.md` extension optional), case-insensitive; in case of ambiguity, the shortest path, then alphabetical order. A Markdown link is resolved relative to the note's folder, then from the root. Resolution covers all visible files of the vault (notes and attachments) and is recomputed when files appear or disappear, without rereading the notes.
+- Notes: `.md` and `.markdown` files (any case), outside hidden folders.
+- Recognised: `[[target]]`, `[[target#heading]]`, `[[target#^block]]`, `[[target|alias]]` (`\|` in a table), embeds `![[...]]`, Markdown links `[text](path.md)`, `[text](<path with spaces.md>)` and images `![alt](path.png)` to a local file (`http:`, `https:`, `mailto:` etc. URLs are ignored; a Markdown destination is percent-decoded). A link inside the text of a Markdown link (`[![img](a.png)](b.md)`) is a link too. In the frontmatter, wikilinks and embeds inside quoted values (`key: "[[a]]"`, `- "[[a]]"`, `["[[a]]"]`) are links; unquoted values are not. Not in inline code or code blocks. `[[#heading]]` (internal link to the note) is ignored.
+- Resolution, the same for wikilinks and Markdown links, case-insensitive: a target starting with `./` or `../` is relative to the note's folder only, one starting with `/` is from the root only; any other target is tried as an exact path from the vault root, then from the note's folder, then as a path suffix (a bare name matches every file of that name); each step tries the target with `.md` added first, then as written. In case of ambiguity, the shortest path, then alphabetical order. A folder part that matches nothing leaves the link unresolved. Resolution covers all visible files of the vault (notes and attachments) and is recomputed when files appear or disappear, without rereading the notes. Details and the cases shared by the core and the interface: `docs/specs/vault-index.md`, `app/testdata/link_resolution_cases.json`.
 
 ## Tracking external changes
 

@@ -18,6 +18,8 @@ Conditions of every measurement so far: synthetic vaults on a local disk (`C:`),
 - Opening an external link in the system browser (the call is verified, the launch is not).
 - IME (input method editors): no source records a check; treat as unverified.
 - The watcher on Google Drive: the app relies on the focus safety net if Drive sends no notification, but notification delivery on Drive was not verified.
+- Link resolution against Obsidian itself: the single rule of `docs/specs/vault-index.md` ("Link resolution", lot D) is read from ADR 0009 and the Obsidian documentation; no vault was opened in Obsidian to compare which file each link reaches.
+- The full reindex caused by the tags and links format version 3 (lot D) on the real vault: measured on synthetic vaults only (see the lot D run under `runs/`).
 - The first real-vault timings with the manual timers (F8/F9), and the Obsidian baseline on a comparable scope (the old Obsidian baseline folder was an empty placeholder, now `docs/archive/obsidian-baseline-runs/`).
 
 ## 2. Known defects and limits (0.2.1)
@@ -34,6 +36,8 @@ From the "remaining defects" section of `runs/2026-11-23_2240_integration-audits
 - Not implemented: graph, tag rename, link update on rename, note creation from an unresolved link, file creation/rename/deletion from the tree, search OR operator and stemming, mods and store, automatic import of Obsidian vaults.
 - UTF-8 only; files over 50 MiB refused. A rename is seen as a deletion and an addition.
 - Going back to a 0.2.0 exe after running 0.2.1 forces a full reindex (0.2.0 looks for its indexes in `%APPDATA%`).
+- Since lot D the tags and links file is at version 3: the first opening of each vault with a build that contains it rereads every note once, and going back to 0.2.x afterwards does the same.
+- Link fidelity limits (lot D): navigation in `app/ui/src/app.ts` still decodes a Markdown destination with `decodeURIComponent` instead of `percentDecode` (it differs from the core only on a destination mixing valid and invalid escapes, which then stays unresolved in the interface), and `resolveImage` decodes the target of a wikilink embed although the core does not; frontmatter links are read only in quoted values without YAML escapes; the mock backend does not find nested or frontmatter links.
 - Images of a note outside a vault load only from its folder or below; images of a vault on a network share are not shown.
 - The exe grew from 11.6 to 14.1 MB between 0.2.0 and 0.2.1.
 

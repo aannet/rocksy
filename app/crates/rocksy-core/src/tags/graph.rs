@@ -8,11 +8,19 @@
 //! links of a note, the set of notes or the other files changed
 //! (`Inner::graph_generation`), not at every save.
 //!
-//! Resolution rules (CONTRACT.md, "Liens"), all case-insensitive:
-//! * wikilink: exact path from the vault root, else path suffix, else file
-//!   name; the `.md` extension is optional; among several candidates the
-//!   shortest path wins, then alphabetical order;
-//! * Markdown link: relative to the folder of the note, else from the root.
+//! Resolution rules (CONTRACT.md, "Links"; `docs/specs/vault-index.md`,
+//! "Link resolution"), the same for wikilinks and Markdown links, all
+//! case-insensitive:
+//! * `./x`, `../x`: relative to the folder of the note only; `/x`: from the
+//!   root only;
+//! * otherwise exact path from the root, then from the folder of the note,
+//!   then path suffix (a bare name matches every file of that name), each
+//!   step with `.md` added first; among several candidates the shortest path
+//!   wins, then alphabetical order;
+//! * a folder part that matches nothing leaves the link unresolved.
+//!
+//! The interface implements the same rule (`app/ui/src/resolve.ts`); both
+//! play `app/testdata/link_resolution_cases.json`.
 
 use super::store::Inner;
 use std::collections::HashMap;
@@ -48,16 +56,6 @@ pub(super) struct Graph {
     pub links: usize,
 }
 
-/// Lowercases and normalises a link target: `\` -> `/`, no leading `./` or
-/// `/`, no trailing `/`.
-fn normalize_target(target: &str) -> String {
-    let mut t = target.trim().replace('\\', "/").to_lowercase();
-    while let Some(rest) = t.strip_prefix("./") {
-        t = rest.to_string();
-    }
-    t.trim_matches('/').to_string()
-}
-
 /// Resolves `.` and `..` in a `/`-separated path. `None` if it climbs above
 /// the root.
 fn clean_path(path: &str) -> Option<String> {
@@ -74,130 +72,158 @@ fn clean_path(path: &str) -> Option<String> {
     Some(parts.join("/"))
 }
 
-struct Candidate {
-    /// Lowercased relative path.
-    rel: String,
-    target: Target,
-}
-
-struct Resolver {
-    candidates: Vec<Candidate>,
-    /// Lowercased file name -> candidates, best first (shortest path, then
-    /// alphabetical).
-    by_name: HashMap<String, Vec<u32>>,
+/// Resolver of link targets over any set of vault-relative, `/`-separated
+/// paths (notes and attachments together). The index builds one from the
+/// files of the vault; a tool can build one from a list of paths as they
+/// will be after a move, and resolve the same links again.
+#[derive(Debug, Clone, Default)]
+pub struct LinkResolver {
+    /// Paths as given.
+    paths: Vec<String>,
+    /// Lowercased paths, by position.
+    lower: Vec<String>,
+    /// Lowercased path -> position (the best one when paths differ only by
+    /// case).
     by_rel: HashMap<String, u32>,
+    /// Lowercased file name -> positions, best first: shortest lowercased
+    /// path in bytes, then code point order of the lowercased path.
+    by_name: HashMap<String, Vec<u32>>,
 }
 
-impl Resolver {
-    fn new(inner: &Inner) -> Self {
-        let mut candidates: Vec<Candidate> = Vec::with_capacity(inner.files.len() + inner.others.len());
-        for (id, file) in inner.files.iter().enumerate() {
-            if file.present && !file.rel.is_empty() {
-                candidates.push(Candidate { rel: file.rel.to_lowercase(), target: Target::Note(id as u32) });
-            }
+impl LinkResolver {
+    /// A resolver over `paths` (relative to the vault root, `/`-separated,
+    /// as a listing gives them). Empty paths are ignored.
+    pub fn new<I, S>(paths: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        let paths: Vec<String> = paths.into_iter().map(Into::into).collect();
+        let lower: Vec<String> = paths.iter().map(|p| p.to_lowercase()).collect();
+        let mut order: Vec<u32> = (0..paths.len() as u32).filter(|&i| !lower[i as usize].is_empty()).collect();
+        // Best first, so that the first match of any lookup is the winner
+        // (a stable sort: equal paths keep their input order).
+        order.sort_by(|&a, &b| {
+            let (a, b) = (&lower[a as usize], &lower[b as usize]);
+            a.len().cmp(&b.len()).then_with(|| a.cmp(b))
+        });
+        let mut by_name: HashMap<String, Vec<u32>> = HashMap::with_capacity(order.len());
+        let mut by_rel: HashMap<String, u32> = HashMap::with_capacity(order.len());
+        for &i in &order {
+            let rel = &lower[i as usize];
+            let name = rel.rsplit('/').next().unwrap_or(rel);
+            by_name.entry(name.to_string()).or_default().push(i);
+            by_rel.entry(rel.clone()).or_insert(i);
         }
-        for (id, rel) in inner.others.iter().enumerate() {
-            candidates.push(Candidate { rel: rel.to_lowercase(), target: Target::Other(id as u32) });
-        }
-        // Best first, so that the first match of any lookup is the winner.
-        candidates.sort_by(|a, b| a.rel.len().cmp(&b.rel.len()).then_with(|| a.rel.cmp(&b.rel)));
-        let mut by_name: HashMap<String, Vec<u32>> = HashMap::with_capacity(candidates.len());
-        let mut by_rel: HashMap<String, u32> = HashMap::with_capacity(candidates.len());
-        for (i, c) in candidates.iter().enumerate() {
-            let name = c.rel.rsplit('/').next().unwrap_or(&c.rel);
-            by_name.entry(name.to_string()).or_default().push(i as u32);
-            by_rel.entry(c.rel.clone()).or_insert(i as u32);
-        }
-        Self { candidates, by_name, by_rel }
+        Self { paths, lower, by_rel, by_name }
     }
 
-    fn exact(&self, rel: &str) -> Option<Target> {
-        self.by_rel.get(rel).map(|&i| self.candidates[i as usize].target)
+    /// Number of paths given.
+    pub fn len(&self) -> usize {
+        self.paths.len()
     }
 
-    /// Exact path or path suffix `wanted` (already lowercased).
-    fn by_suffix(&self, wanted: &str) -> Option<Target> {
-        if let Some(t) = self.exact(wanted) {
-            return Some(t);
-        }
-        let name = wanted.rsplit('/').next().unwrap_or(wanted);
-        let list = self.by_name.get(name)?;
-        if !wanted.contains('/') {
-            return list.first().map(|&i| self.candidates[i as usize].target);
-        }
-        list.iter()
-            .map(|&i| &self.candidates[i as usize])
-            .find(|c| c.rel.len() > wanted.len() && c.rel.ends_with(wanted) && c.rel.as_bytes()[c.rel.len() - wanted.len() - 1] == b'/')
-            .map(|c| c.target)
+    pub fn is_empty(&self) -> bool {
+        self.paths.is_empty()
     }
 
-    fn by_name_only(&self, name: &str) -> Option<Target> {
-        self.by_name.get(name)?.first().map(|&i| self.candidates[i as usize].target)
+    /// The path (as given) that `target`, written in the note `source_rel`,
+    /// points to. `target` is the stored target: as written for a wikilink,
+    /// percent-decoded for a Markdown link, without heading nor alias.
+    pub fn resolve(&self, source_rel: &str, target: &str) -> Option<&str> {
+        self.resolve_index(source_rel, target).map(|i| self.paths[i].as_str())
     }
 
-    fn wikilink(&self, target: &str) -> Option<Target> {
-        let t = normalize_target(target);
+    /// Like [`resolve`](Self::resolve), giving the position of the path in
+    /// the input.
+    pub fn resolve_index(&self, source_rel: &str, target: &str) -> Option<usize> {
+        self.resolve_in(&folder_of(source_rel).to_lowercase(), target)
+    }
+
+    /// `folder`: lowercased folder of the note (`""` at the root).
+    fn resolve_in(&self, folder: &str, target: &str) -> Option<usize> {
+        let t = target.trim().replace('\\', "/").to_lowercase();
         if t.is_empty() {
             return None;
         }
-        let with_md = format!("{t}.md");
-        if let Some(found) = self.by_suffix(&with_md).or_else(|| self.by_suffix(&t)) {
-            return Some(found);
+        let relative_only = t == "." || t == ".." || t.starts_with("./") || t.starts_with("../");
+        let root_only = t.starts_with('/');
+        let from_root = if relative_only { None } else { clean_path(&t).filter(|p| !p.is_empty()) };
+        let relative = if root_only || (folder.is_empty() && !relative_only) {
+            None // at the root, the same path as `from_root`
+        } else {
+            clean_path(&format!("{folder}/{t}")).filter(|p| !p.is_empty())
+        };
+        for ext in [".md", ""] {
+            for path in [&from_root, &relative].into_iter().flatten() {
+                if let Some(&i) = self.by_rel.get(&format!("{path}{ext}")) {
+                    return Some(i as usize);
+                }
+            }
         }
-        // A path that matches nothing: fall back to the file name alone.
-        let name = t.rsplit('/').next()?;
-        if name.len() == t.len() {
+        if relative_only || root_only {
             return None;
         }
-        self.by_name_only(&format!("{name}.md")).or_else(|| self.by_name_only(name))
+        let wanted = from_root?;
+        [".md", ""].into_iter().find_map(|ext| self.by_suffix(&format!("{wanted}{ext}")))
     }
 
-    fn markdown(&self, note_rel: &str, target: &str) -> Option<Target> {
-        let t = target.trim().replace('\\', "/").to_lowercase();
-        let from_root = clean_path(&t);
-        let relative = if t.starts_with('/') {
-            None
-        } else {
-            let folder = match note_rel.rfind('/') {
-                Some(pos) => &note_rel[..pos],
-                None => "",
-            };
-            clean_path(&format!("{}/{t}", folder.to_lowercase()))
-        };
-        for path in [relative, from_root].into_iter().flatten() {
-            if path.is_empty() {
-                continue;
-            }
-            if let Some(found) = self.exact(&path).or_else(|| self.exact(&format!("{path}.md"))) {
-                return Some(found);
-            }
+    /// Best path equal to `wanted` (lowercased) or ending with `/wanted`.
+    fn by_suffix(&self, wanted: &str) -> Option<usize> {
+        let name = wanted.rsplit('/').next().unwrap_or(wanted);
+        let list = self.by_name.get(name)?;
+        if !wanted.contains('/') {
+            return list.first().map(|&i| i as usize);
         }
-        None
+        list.iter().map(|&i| i as usize).find(|&i| {
+            let rel = self.lower[i].as_str();
+            rel == wanted
+                || (rel.len() > wanted.len() && rel.ends_with(wanted) && rel.as_bytes()[rel.len() - wanted.len() - 1] == b'/')
+        })
     }
+}
+
+/// Folder part of a relative path (`""` at the root).
+fn folder_of(rel: &str) -> &str {
+    rel.rfind('/').map_or("", |pos| &rel[..pos])
 }
 
 impl Graph {
     pub(super) fn build(inner: &Inner) -> Graph {
-        let resolver = Resolver::new(inner);
+        let mut targets: Vec<Target> = Vec::with_capacity(inner.files.len() + inner.others.len());
+        let mut rels: Vec<&str> = Vec::with_capacity(targets.capacity());
+        for (id, file) in inner.files.iter().enumerate() {
+            if file.present && !file.rel.is_empty() {
+                targets.push(Target::Note(id as u32));
+                rels.push(&file.rel);
+            }
+        }
+        for (id, rel) in inner.others.iter().enumerate() {
+            targets.push(Target::Other(id as u32));
+            rels.push(rel);
+        }
+        let resolver = LinkResolver::new(rels);
         let mut resolved: Vec<Vec<Option<Target>>> = Vec::with_capacity(inner.files.len());
         let mut backlinks: HashMap<Target, Vec<(u32, u32)>> = HashMap::new();
         let mut missing: HashMap<String, usize> = HashMap::new();
         let mut unresolved: Vec<Unresolved> = Vec::new();
         let mut links = 0;
-        // The same target is usually written many times: resolve it once.
-        let mut wiki_cache: HashMap<&str, Option<Target>> = HashMap::new();
+        // The same target is usually written many times from one folder:
+        // resolve it once per (folder, target).
+        let mut cache: HashMap<(&str, &str), Option<Target>> = HashMap::new();
 
         for (id, file) in inner.files.iter().enumerate() {
             let mut row = Vec::with_capacity(file.links.len());
             if file.present {
                 links += file.links.len();
                 let me = Target::Note(id as u32);
+                let folder = folder_of(&file.rel);
+                let mut folder_lower: Option<String> = None;
                 for (n, link) in file.links.iter().enumerate() {
-                    let target = if link.markdown {
-                        resolver.markdown(&file.rel, &link.target)
-                    } else {
-                        *wiki_cache.entry(link.target.as_str()).or_insert_with(|| resolver.wikilink(&link.target))
-                    };
+                    let target = *cache.entry((folder, link.target.as_str())).or_insert_with(|| {
+                        let lower = folder_lower.get_or_insert_with(|| folder.to_lowercase());
+                        resolver.resolve_in(lower, &link.target).map(|i| targets[i])
+                    });
                     match target {
                         Some(t) => {
                             if t != me {
@@ -229,11 +255,7 @@ impl Graph {
                 .then_with(|| a.target.to_lowercase().cmp(&b.target.to_lowercase()))
                 .then_with(|| a.target.cmp(&b.target))
         });
-        let by_rel = resolver
-            .by_rel
-            .iter()
-            .map(|(rel, &i)| (rel.clone(), resolver.candidates[i as usize].target))
-            .collect();
+        let by_rel = resolver.by_rel.iter().map(|(rel, &i)| (rel.clone(), targets[i as usize])).collect();
         Graph { stamp: (inner.epoch, inner.graph_generation), resolved, backlinks, by_rel, unresolved, links }
     }
 }
@@ -249,7 +271,5 @@ mod tests {
         assert_eq!(clean_path("/a//b/").as_deref(), Some("a/b"));
         assert_eq!(clean_path("../x.md"), None);
         assert_eq!(clean_path("a/../../x.md"), None);
-        assert_eq!(normalize_target("  ./Dossier\\Ma Note/ "), "dossier/ma note");
-        assert_eq!(normalize_target("/Racine/N"), "racine/n");
     }
 }

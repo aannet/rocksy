@@ -34,7 +34,10 @@ pub use index::{
 
 /// The index holds tags, links and full-text search; this is its real name.
 pub type VaultIndex = TagIndex;
+pub use graph::LinkResolver;
+pub use links::percent_decode;
 pub use persist::tags_index_path;
+pub(crate) use store::has_md_extension as is_note_path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -222,6 +225,44 @@ pub struct TagStats {
     pub occurrences: usize,
     /// Files skipped by the last build (unreadable or not UTF-8).
     pub skipped: usize,
+}
+
+/// A link of a note text with where it is written, for tools that rewrite
+/// links (see `docs/specs/vault-index.md`, "Core API for link rewriting").
+/// Not part of the IPC surface.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinkSpan {
+    pub kind: LinkKind,
+    /// Markdown syntax (`[text](dest)`) rather than a wikilink.
+    pub markdown: bool,
+    /// Written in a quoted value of the frontmatter.
+    pub frontmatter: bool,
+    /// Target as the index stores it: as written for a wikilink,
+    /// percent-decoded for a Markdown link; without heading nor alias.
+    pub target: String,
+    pub heading: Option<String>,
+    pub alias: Option<String>,
+    /// The whole link (from `!` for an embed), byte offsets in the text as
+    /// given (a byte-order mark and line endings included).
+    pub span: std::ops::Range<usize>,
+    /// The path part of the target as written: without heading, alias,
+    /// title or angle brackets, before percent decoding, trimmed of blanks.
+    /// Byte offsets in the text as given.
+    pub path: std::ops::Range<usize>,
+    /// The Markdown destination is written `<...>`.
+    pub angle: bool,
+    /// Line (0-based, CodeMirror line model) and UTF-16 column of the start
+    /// of the link, as in [`OutLink`] and [`LinkRef`].
+    pub line: u32,
+    pub col: u32,
+}
+
+/// Every link of a note text, in document order, with its byte spans: the
+/// same links, targets and positions as the index holds for that text
+/// (frontmatter links first, links nested in another link's text after the
+/// outer one). Pure: reads nothing, writes nothing.
+pub fn link_spans(text: &str) -> Vec<LinkSpan> {
+    parse::link_spans(text)
 }
 
 /// Fragments of a text held in memory (a file outside any vault, or unsaved
