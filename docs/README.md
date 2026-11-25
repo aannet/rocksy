@@ -9,6 +9,7 @@ Status values: `normative` (the rule; code and tests follow it), `living` (kept 
 
 | Document | Status | Last verified at | What it is |
 |---|---|---|---|
+| `README.md` | living | release 0.2.1 | Project front page: icon, short description, links |
 | `AGENTS.md` | normative | release 0.2.1 | Entry point: rules, layout, commands, workflow, "done when" |
 | `CLAUDE.md` | living | release 0.2.1 | Imports `AGENTS.md`, plus Claude Code notes |
 | `app/CONTRACT.md` | normative | release 0.2.1 | The IPC contract between core, shell and UI: commands, events, types, errors |
