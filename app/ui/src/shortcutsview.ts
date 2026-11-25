@@ -136,6 +136,14 @@ export const FIELD_KEYS: readonly { title: TextKey; file: string; command?: stri
     ],
   },
   {
+    title: "shortcuts.noteTitle",
+    file: "editor/titlewidget.ts",
+    rows: [
+      ["shortcuts.renameFromTitle", ["Enter"]],
+      ["shortcuts.revertTitle", ["Escape"]],
+    ],
+  },
+  {
     title: "shortcuts.dialogs",
     file: "dialog.ts",
     rows: [

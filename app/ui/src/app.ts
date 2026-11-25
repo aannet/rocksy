@@ -42,6 +42,7 @@ import { FileOps, retargetRels } from "./fileops";
 import { askRename } from "./moveactions";
 import { askJournal, confirmWarnings, showSkipped } from "./movedialogs";
 import { refreshEffect } from "./editor/livepreview";
+import { Titles } from "./title";
 
 export type DocKind = "md" | "canvas" | "image";
 
@@ -347,6 +348,8 @@ export class App implements EditorHost {
   readonly sync: DocSync<Doc>;
   /** Rename and move with link rewrite, undo, the interrupted journal (logic without DOM, see fileops.ts). */
   readonly fileOps: FileOps<Doc>;
+  /** The editable title above each note (logic without DOM, see title.ts). */
+  readonly titles: Titles<Doc>;
   /** `StartupInfo.firstFile`, consumed by the first load of that path. */
   private primed: FileContent | null = null;
   private tagGen = 0;
@@ -358,6 +361,7 @@ export class App implements EditorHost {
   private sessionTimer = 0;
   private statusTimer = 0;
   private toastTimer = 0;
+  private toastCount = 0;
   private quickItems: (FuzzyItem & { rel: string })[] | null = null;
   private linkItems: (FuzzyItem & { rel: string })[] | null = null;
   private pickerOpen = false;
@@ -405,7 +409,26 @@ export class App implements EditorHost {
       confirmWarnings: (plan) => confirmWarnings(plan, this.vaultRoot),
       showSkipped: (result, canUndo) => showSkipped(result, canUndo, this.vaultRoot),
       askJournal: (j) => askJournal(j, this.vaultRoot),
+      runningChanged: () => this.titles.schedule(),
     });
+    this.titles = new Titles<Doc>({
+      vaultRoot: () => this.vaultRoot,
+      tree: () => this.tree,
+      docAt: (path) => this.findDoc(path),
+      isOpen: (d) => d.pane.tabs.includes(d),
+      isShown: (d) => d.pane.active === d,
+      running: () => this.fileOps.running,
+      rename: (path, name) => this.fileOps.rename(path, name),
+      toast: (m) => this.toast(m),
+      toastCount: () => this.toastCount,
+      dialogOpen: () => dialogOpen(),
+      keyboardElsewhere: () => {
+        const a = document.activeElement;
+        return !!a && a !== document.body && !a.closest(".cm-title");
+      },
+      focusEditor: (d) => d.pane.focusEditor(),
+    });
+    this.onTreeChange(() => this.titles.schedule());
     this.focused = this.addPane();
     this.buildStatusBar();
     this.buildCommands();
@@ -815,6 +838,7 @@ export class App implements EditorHost {
       this.sidebar?.retargetPaths(fromRel, toRelPath);
     }
     if (!changed) return;
+    this.titles.schedule();
     this.updateStatus();
     this.queueSession();
     this.activeChanged();
@@ -901,6 +925,7 @@ export class App implements EditorHost {
 
   private refreshDoc(doc: Doc): void {
     if (!doc.pane.tabs.includes(doc)) return;
+    this.titles.schedule();
     doc.pane.renderTabs();
     if (doc.pane.active === doc) doc.pane.renderBanner();
     this.updateSaveState();
@@ -1717,6 +1742,7 @@ export class App implements EditorHost {
   }
 
   toast(msg: string): void {
+    this.toastCount++;
     this.st.toast.textContent = msg;
     clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => (this.st.toast.textContent = ""), 4500);
@@ -1876,6 +1902,9 @@ export class App implements EditorHost {
     }
     if (last) {
       this.queueSession();
+      // Opened from outside the window (another launch, a drop): not a focus change of the user, so a title being
+      // edited is abandoned rather than committed when the note shown changes (docs/specs/link-update.md, H).
+      this.titles.abandonAll();
       await this.activate(last);
     }
   }

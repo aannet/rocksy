@@ -1,0 +1,159 @@
+{
+ "scenario": "h-title",
+ "saved": {
+  "attachMs": 599,
+  "treeEntries": 1049,
+  "H0_target": {
+   "rel": "LLM/Modèle hypothèse 00026.md",
+   "backlinks": 10,
+   "notes": [
+    "00_INBOX/Décision plan 00434.md",
+    "01_WORK/__DAILY NOTES SYNTH.md",
+    "01_WORK/roadmap 000-01/Revue étude 00066.md",
+    "01_WORK/roadmap 000-01/réunion 000-57/décision 000-58/Synthèse périmètre 00418.md",
+    "PERMANENT/note 000-21/client 000-32/Audit risque 00255.md",
+    "WRITE/hypothèse 000-08/atelier 000-37/arbitrage 000-54/Réunion revue 00406.md"
+   ],
+   "textLength": 3349,
+   "frontmatter": true
+  },
+  "H0_open": "{\"st\":{\"active\":\"LLM/Modèle hypothèse 00026.md\",\"tab\":\"Modèle hypothèse 00026\",\"statusPath\":\"LLM/Modèle hypothèse 00026.md\",\"input\":{\"value\":\"Modèle hypothèse 00026\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":null,\"focus\":\"editor\",\"sel\":[0,0],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"\",\"dialog\":null,\"journal\":null},\"firstChild\":true,\"height\":54,\"next\":\"cm-line cm-lp-fm cm-lp-fm-first\",\"nextBelow\":true,\"textHasNoTitleMarkup\":true}",
+  "H1_invalid": "{\"active\":\"LLM/Modèle hypothèse 00026.md\",\"tab\":\"Modèle hypothèse 00026\",\"statusPath\":\"LLM/Modèle hypothèse 00026.md\",\"input\":{\"value\":\"Titre a/b: ?\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":\"Caractères interdits : < > : \\\" / \\\\ | ? *\",\"focus\":\"title\",\"sel\":[12,18],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"\",\"dialog\":null,\"journal\":null}",
+  "H1_enterRefused": "{\"active\":\"LLM/Modèle hypothèse 00026.md\",\"tab\":\"Modèle hypothèse 00026\",\"statusPath\":\"LLM/Modèle hypothèse 00026.md\",\"input\":{\"value\":\"Titre a/b: ?\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":\"Caractères interdits : < > : \\\" / \\\\ | ? *\",\"focus\":\"title\",\"sel\":[12,18],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"\",\"dialog\":null,\"journal\":null}",
+  "H1_escape": "{\"st\":{\"active\":\"LLM/Modèle hypothèse 00026.md\",\"tab\":\"Modèle hypothèse 00026\",\"statusPath\":\"LLM/Modèle hypothèse 00026.md\",\"input\":{\"value\":\"Modèle hypothèse 00026\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":null,\"focus\":\"editor\",\"sel\":[12,18],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"\",\"dialog\":null,\"journal\":null},\"calls\":[]}",
+  "H1_blurRefused": "{\"st\":{\"active\":\"LLM/Modèle hypothèse 00026.md\",\"tab\":\"Modèle hypothèse 00026\",\"statusPath\":\"LLM/Modèle hypothèse 00026.md\",\"input\":{\"value\":\"Modèle hypothèse 00026\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":null,\"focus\":\"editor\",\"sel\":[531,531],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"Titre non modifié : Caractères interdits : < > : \\\" / \\\\ | ? *\",\"dialog\":null,\"journal\":null},\"calls\":[]}",
+  "H1_diff": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 5030
+  },
+  "H2_ms": 198,
+  "H2_renamed": "{\"st\":{\"active\":\"LLM/Titre renomme 26.md\",\"tab\":\"Titre renomme 26\",\"statusPath\":\"LLM/Titre renomme 26.md\",\"input\":{\"value\":\"Titre renomme 26\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":null,\"focus\":\"editor\",\"sel\":[12,18],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"Fait : 10 liens mis à jour.\",\"dialog\":null,\"journal\":\"done\"},\"calls\":[\"planMove\",\"applyPlan\"],\"timeline\":[[0,\"input:Titre renomme 26\"],[5,\"disabled:Titre renomme 26\"],[180,\"input:Titre renomme 26\"]],\"sameText\":true,\"newLinks\":[1,5,1,1,1,1],\"oldLinks\":[0,0,0,0,0,0]}",
+  "H2_diff": {
+   "added": [
+    "LLM\\Titre renomme 26.md"
+   ],
+   "removed": [
+    "LLM\\Modèle hypothèse 00026.md"
+   ],
+   "changed": [
+    "00_INBOX\\Décision plan 00434.md",
+    "01_WORK\\__DAILY NOTES SYNTH.md",
+    "01_WORK\\roadmap 000-01\\Revue étude 00066.md",
+    "01_WORK\\roadmap 000-01\\réunion 000-57\\décision 000-58\\Synthèse périmètre 00418.md",
+    "PERMANENT\\note 000-21\\client 000-32\\Audit risque 00255.md",
+    "WRITE\\hypothèse 000-08\\atelier 000-37\\arbitrage 000-54\\Réunion revue 00406.md"
+   ],
+   "files": 5030
+  },
+  "H2_undo": {
+   "moved": true,
+   "edited": 6,
+   "skipped": 0
+  },
+  "H2_undoState": "{\"active\":\"LLM/Modèle hypothèse 00026.md\",\"tab\":\"Modèle hypothèse 00026\",\"statusPath\":\"LLM/Modèle hypothèse 00026.md\",\"input\":{\"value\":\"Modèle hypothèse 00026\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":null,\"focus\":\"editor\",\"sel\":[12,18],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"Renommage ou déplacement annulé.\",\"dialog\":null,\"journal\":\"undone\"}",
+  "H2_undoDiffBytes": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 5030
+  },
+  "H3_ms": 72,
+  "H3_diff": {
+   "added": [
+    "LLM\\MODÈLE HYPOTHÈSE 00026.md"
+   ],
+   "removed": [
+    "LLM\\Modèle hypothèse 00026.md"
+   ],
+   "changed": [],
+   "files": 5030
+  },
+  "H3_undo": {
+   "moved": true,
+   "edited": 0,
+   "skipped": 0
+  },
+  "H3_undoState": "{\"active\":\"LLM/Modèle hypothèse 00026.md\",\"tab\":\"Modèle hypothèse 00026\",\"statusPath\":\"LLM/Modèle hypothèse 00026.md\",\"input\":{\"value\":\"Modèle hypothèse 00026\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":null,\"focus\":\"editor\",\"sel\":[12,18],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"Renommage ou déplacement annulé.\",\"dialog\":null,\"journal\":\"undone\"}",
+  "H3_undoDiffBytes": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 5030
+  },
+  "H4_ms": 165,
+  "H4_blur": "{\"st\":{\"active\":\"LLM/Titre par blur 26.md\",\"tab\":\"Titre par blur 26\",\"statusPath\":\"LLM/Titre par blur 26.md\",\"input\":{\"value\":\"Titre par blur 26\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":null,\"focus\":\"editor\",\"sel\":[532,532],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"Fait : 10 liens mis à jour.\",\"dialog\":null,\"journal\":\"done\"},\"calls\":[\"planMove\",\"applyPlan\"]}",
+  "H4_undo": {
+   "moved": true,
+   "edited": 6,
+   "skipped": 0
+  },
+  "H4_undoState": "{\"active\":\"LLM/Modèle hypothèse 00026.md\",\"tab\":\"Modèle hypothèse 00026\",\"statusPath\":\"LLM/Modèle hypothèse 00026.md\",\"input\":{\"value\":\"Modèle hypothèse 00026\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":null,\"focus\":\"editor\",\"sel\":[532,532],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"Renommage ou déplacement annulé.\",\"dialog\":null,\"journal\":\"undone\"}",
+  "H4_undoDiffBytes": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 5030
+  },
+  "H5_tabs": [
+   "Modèle hypothèse 00026",
+   "Décision plan 00434"
+  ],
+  "H5_plainTabClick": "{\"active\":\"00_INBOX/Décision plan 00434.md\",\"tab\":\"Décision plan 00434\",\"statusPath\":\"00_INBOX/Décision plan 00434.md\",\"input\":{\"value\":\"Décision plan 00434\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":null,\"focus\":\"BODY\",\"sel\":[0,0],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"\",\"dialog\":null,\"journal\":\"undone\"}",
+  "H5_ms": 163,
+  "H5_tabSwitch": "{\"st\":{\"active\":\"00_INBOX/Décision plan 00434.md\",\"tab\":\"Décision plan 00434\",\"statusPath\":\"00_INBOX/Décision plan 00434.md\",\"input\":{\"value\":\"Décision plan 00434\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":null,\"focus\":\"BODY\",\"sel\":[0,0],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"Fait : 10 liens mis à jour.\",\"dialog\":null,\"journal\":\"done\"},\"calls\":[\"planMove\",\"applyPlan\"],\"tabs\":[\"Titre par onglet 26\",\"Décision plan 00434\"]}",
+  "H5_undo": {
+   "moved": true,
+   "edited": 6,
+   "skipped": 0
+  },
+  "H5_undoState": "{\"active\":\"LLM/Modèle hypothèse 00026.md\",\"tab\":\"Modèle hypothèse 00026\",\"statusPath\":\"LLM/Modèle hypothèse 00026.md\",\"input\":{\"value\":\"Modèle hypothèse 00026\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":null,\"focus\":\"editor\",\"sel\":[532,532],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"Renommage ou déplacement annulé.\",\"dialog\":null,\"journal\":\"undone\"}",
+  "H5_undoDiffBytes": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 5030
+  },
+  "H6_ms": 157,
+  "H6_typed": "{\"st\":{\"active\":\"LLM/Titre avec saisie 26.md\",\"tab\":\"Titre avec saisie 26\",\"statusPath\":\"LLM/Titre avec saisie 26.md\",\"input\":{\"value\":\"Titre avec saisie 26\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":null,\"focus\":\"editor\",\"sel\":[3376,3376],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"Fait : 10 liens mis à jour.\",\"dialog\":null,\"journal\":\"done\"},\"calls\":[\"saveFile\",\"planMove\",\"applyPlan\"],\"typedOnDisk\":true,\"diskEqualsEditor\":true}",
+  "H6_undo": {
+   "moved": true,
+   "edited": 6
+  },
+  "H6_ctrlZ": {
+   "typedGone": true,
+   "text": true
+  },
+  "H6_diffAfterUndoAll": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 5030
+  },
+  "H7_sibling": "__Carte cadre 00134",
+  "H7_exists": "{\"active\":\"LLM/Modèle hypothèse 00026.md\",\"tab\":\"Modèle hypothèse 00026\",\"statusPath\":\"LLM/Modèle hypothèse 00026.md\",\"input\":{\"value\":\"__CARTE CADRE 00134\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":\"Ce nom est déjà pris dans ce dossier.\",\"focus\":\"title\",\"sel\":[3349,3349],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"\",\"dialog\":null,\"journal\":\"undone\"}",
+  "H8_canvasNote": "01_WORK/__DAILY NOTES SYNTH.md",
+  "H8_cancel": "{\"st\":{\"active\":\"01_WORK/__DAILY NOTES SYNTH.md\",\"tab\":\"__DAILY NOTES SYNTH\",\"statusPath\":\"01_WORK/__DAILY NOTES SYNTH.md\",\"input\":{\"value\":\"__DAILY NOTES SYNTH\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":null,\"focus\":\"editor\",\"sel\":[0,0],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"La note n'a pas été renommée.\",\"dialog\":null,\"journal\":\"undone\"},\"calls\":[\"planMove\"],\"previews\":[[\"canvas\",\"canvas\"]]}",
+  "H8_diff": {
+   "added": [],
+   "removed": [],
+   "changed": [],
+   "files": 5030
+  },
+  "H9_ms": 3997,
+  "H9_externalDelete": "{\"st\":{\"active\":\"Note externe h.md\",\"tab\":\"Note externe h\",\"statusPath\":\"Note externe h.md\",\"input\":{\"value\":\"Note externe h\",\"hidden\":true,\"disabled\":false},\"plain\":[\"Note externe h\",\"Résolvez le conflit de cette note avant de la renommer.\"],\"reason\":null,\"focus\":\"BODY\",\"sel\":[0,0],\"scroll\":0,\"dirty\":false,\"conflict\":\"deleted\",\"toast\":\"La modification du titre a été abandonnée : la note n'a pas été renommée.\",\"dialog\":null,\"journal\":\"undone\"},\"calls\":[]}",
+  "H10_caretFar": "{\"active\":\"01_WORK/__DAILY NOTES SYNTH.md\",\"tab\":\"__DAILY NOTES SYNTH\",\"statusPath\":\"01_WORK/__DAILY NOTES SYNTH.md\",\"input\":{\"value\":\"__DAILY NOTES SYNTH\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":null,\"focus\":\"editor\",\"sel\":[50000,50000],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"\",\"dialog\":null,\"journal\":\"undone\"}",
+  "H10_typedCaretFar": "{\"active\":\"01_WORK/__DAILY NOTES SYNTH.md\",\"tab\":\"__DAILY NOTES SYNTH\",\"statusPath\":\"01_WORK/__DAILY NOTES SYNTH.md\",\"input\":{\"value\":\"__DAILY NOTES SYNTH suite?\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":\"Caractères interdits : < > : \\\" / \\\\ | ? *\",\"focus\":\"title\",\"sel\":[50000,50000],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"\",\"dialog\":null,\"journal\":\"undone\"}",
+  "H10_escape": "{\"active\":\"01_WORK/__DAILY NOTES SYNTH.md\",\"tab\":\"__DAILY NOTES SYNTH\",\"statusPath\":\"01_WORK/__DAILY NOTES SYNTH.md\",\"input\":{\"value\":\"__DAILY NOTES SYNTH\",\"hidden\":false,\"disabled\":false},\"plain\":null,\"reason\":null,\"focus\":\"editor\",\"sel\":[50000,50000],\"scroll\":0,\"dirty\":false,\"conflict\":null,\"toast\":\"\",\"dialog\":null,\"journal\":\"undone\"}",
+  "csp": "[]",
+  "closed": "True True"
+ },
+ "errors": [],
+ "exe": "<test-area>\\bin\\rocksy.exe",
+ "pids": [
+  29284
+ ],
+ "csp": null,
+ "ourPidsStillAlive": []
+}

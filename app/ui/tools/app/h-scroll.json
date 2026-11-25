@@ -1,0 +1,44 @@
+{
+ "app": {
+  "dataDir": "{IT}\\data-h-scroll",
+  "args": []
+ },
+ "before": [
+  {
+   "py": "rmtree",
+   "path": "{IT}\\gs"
+  },
+  {
+   "py": "copytree",
+   "src": "{VAULTS}\\x1",
+   "dst": "{IT}\\gs"
+  }
+ ],
+ "steps": [
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 20000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "T.addVault(T.it('gs'))"
+  },
+  {
+   "wait": "rocksy.indexEvents.some(e=>!e.fromCache&&e.searchReady)",
+   "timeout": 60000
+  },
+  {
+   "sleep": 3000
+  },
+  {
+   "eval": "(async()=>{const s=ms=>new Promise(r=>setTimeout(r,ms));await T.open(T.vault('LLM','Modèle hypothèse 00026.md'));await s(500);await T.open(T.vault('01_WORK','__DAILY NOTES SYNTH.md'));await s(1500);const j=rocksy.activeDoc();const o=rocksy.docs().find(d=>d!==j);const v=()=>rocksy.focused.view;const top=()=>{const r=v().scrollDOM.getBoundingClientRect();const p=v().posAtCoords({x:r.left+r.width/2,y:r.top+60});return [Math.round(v().scrollDOM.scrollTop),p==null?null:v().state.doc.lineAt(p).number]};const off=()=>{const c=v().coordsAtPos(v().state.selection.main.anchor);return c?Math.round(c.top-v().scrollDOM.getBoundingClientRect().top):null};const out={title:document.querySelectorAll('.cm-title').length,restore:[],openAt:[]};for(const y of [300,4000,20000]){v().scrollDOM.scrollTop=y;await s(900);const row=[top()];for(let i=0;i<6;i++){await rocksy.activate(o);await s(400);await rocksy.activate(j);await s(900);row.push(top())}out.restore.push({y,row})}for(const line of [800,200,1500,5]){await rocksy.openAt(j.path,line,0,4);await s(1200);const a=off();await rocksy.openAt(j.path,line,0,4);await s(1200);out.openAt.push({line:line+1,first:a,second:off()})}return JSON.stringify(out)})()",
+   "save": "scroll"
+  },
+  {
+   "py": "close",
+   "save": "closed"
+  }
+ ]
+}

@@ -24,7 +24,7 @@ Status values: `normative` (the rule; code and tests follow it), `living` (kept 
 | `docs/specs/right-panel.md` | normative | branch feat/lot-c2 (target 0.3.0) | Right panel: outline, properties, tags, links and file information of the current note |
 | `docs/specs/keyboard-shortcuts.md` | normative | branch feat/lot-k (target 0.3.0) | List of keyboard shortcuts, opened from the command palette |
 | `docs/specs/tree-operations.md` | normative | branch feat/lot-i: E1, E2, E, G and I implemented, J not (target 0.5.0) | File operations from the tree (lots E1, E2, E, I, J): names, guards, no-clobber primitives, create, reveal, copy path, copy, system trash |
-| `docs/specs/link-update.md` | normative | branch feat/lot-g: F and G implemented, H not (target 0.4.0) | Rename and move with link rewrite (lots F, G, H): plan, apply, journal, undo, editable title |
+| `docs/specs/link-update.md` | normative | branch feat/lot-h: F, G and H implemented, H not write-reviewed | Rename and move with link rewrite (lots F, G, H): plan, apply, journal, undo, editable title |
 | `docs/decisions/` | normative | release 0.2.1 | 28 ADRs, `0001` to `0028` (see the list below) |
 | `docs/impacts.md` | normative | release 0.2.1 | If you touch X, also update Y and run Z |
 | `docs/runbooks/build.md` | living | release 0.2.1 | Toolchain, cross-compilation |
