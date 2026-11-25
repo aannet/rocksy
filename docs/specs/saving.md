@@ -1,7 +1,7 @@
 # Spec: saving
 
 Status: normative
-Last verified at: release 0.2.1 (branch kb-restructure; invariants taken from the contract and the tests as they stand, the test suite passed at 244 core and 124 UI tests)
+Last verified at: release 0.2.1 (branch kb-restructure; invariants taken from the contract and the tests as they stand, the test suite passed at 244 core and 124 UI tests); SV-18 added on branch feat/fix-activetab, 2026-11-25 (UI tests, real-app run on a synthetic vault)
 
 ## Scope
 
@@ -29,6 +29,12 @@ Last verified at: release 0.2.1 (branch kb-restructure; invariants taken from th
 | SV-16 | While a file operation holds a document (`DocSync.suspend`, after flushing it normally), neither autosave nor a pending retry nor an explicit save writes it; an external change seen meanwhile is handled when it is released | `aborts before any change when a touched document stays unsaved, and a forced retry pending at that moment never runs (RN-4)`, `retargets the open documents of a moved folder and reloads the rewritten ones without the reloaded toast (RN-6, RN-7)` (`app/ui/tests/fileops.test.ts`) |
 | SV-17 | A save that arrives while a rename, move or undo of the app runs waits for its end, then runs its checks (RN-19 of `docs/specs/link-update.md`); a note the operation rewrote or restored is never reloaded over unsaved text (RN-18) | `a_save_waits_for_a_running_apply_or_undo` (`app/crates/rocksy-core/tests/move_commands.rs`); `never replaces unsaved text when it reloads a rewritten or restored note: the document goes to the external conflict (RN-18)` (`app/ui/tests/fileops.test.ts`); the call in the shell's `save_file`: code review |
 
+| SV-18 | The editor of a pane holds the live state of one document at a time, the one it was last given (not necessarily the active tab: a tab being loaded leaves the previous note in the editor). Showing that document again (its own tab clicked, reopened from the tree, the quick switcher, a link, a search result) keeps the editor as it is: text, undo history and scroll (a search result or a heading link then only moves the selection to its line); giving the editor another document first copies its live state back into the document it held. Edits, saves, reloads and retargeting reach the document whose state the editor holds, so a stale state is never put back in the editor nor saved | the tests of `app/ui/tests/editorholder.test.ts` (`showing the note it holds again keeps the text, the undo history and the scroll position`, `while the next tab loads, the keys typed in the editor belong to the note it still holds`, and the others); the use of `EditorHolder` by `Pane` and `App` in `app/ui/src/app.ts` is not covered by a unit test (no DOM in the UI tests): real-app scenario `fix-activetab` (`app/ui/tools/app/fix-activetab.json`, `runs/2026-11-25_1240_fix-active-tab/`: own tab, tree, quick switcher, link; the scroll position is not exercised there) |
+
+## Editor state
+
+Each pane has one CodeMirror view. A document that is not in a view keeps its state in `doc.state` (snapshot taken when the view is given another document); the document whose state the view holds is tracked by `EditorHolder` (`app/ui/src/editorholder.ts`), not deduced from the active tab. Before this rule (0.1.0 to 0.3.0 work in progress), activating the already active note put its last snapshot back in the editor and the next save wrote it (`docs/status.md`).
+
 ## Code
 
-`app/crates/rocksy-core/src/files.rs`, `app/crates/rocksy-core/src/atomic.rs`, `app/ui/src/docsync.ts`, `app/ui/src/eol.ts`, `app/ui/src/app.ts`.
+`app/crates/rocksy-core/src/files.rs`, `app/crates/rocksy-core/src/atomic.rs`, `app/ui/src/docsync.ts`, `app/ui/src/eol.ts`, `app/ui/src/app.ts`, `app/ui/src/editorholder.ts`.
