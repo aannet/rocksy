@@ -127,7 +127,7 @@
    "click": "#rb-links"
   },
   {
-   "wait": "rocksy.sidebar.tab==='links' && document.querySelector('.lk-out')",
+   "wait": "!!rocksy.rightPanel && rocksy.rightPanel.controller.isOpen && document.querySelector('.lk-out')",
    "timeout": 6000
   },
   {
@@ -168,7 +168,7 @@
    "save": "P2_afterSave_outgoing"
   },
   {
-   "eval": "T.open(T.vault('00_INBOX','Format bilan 00103.md')).then(()=>new Promise(r=>setTimeout(r,500))).then(()=>JSON.stringify({note:document.querySelector('.links-head').textContent, sources:[...document.querySelectorAll('.links-content .sr-name')].map(e=>e.textContent), back:rocksy.metrics.backlinks}))",
+   "eval": "T.open(T.vault('00_INBOX','Format bilan 00103.md')).then(()=>new Promise(r=>setTimeout(r,500))).then(()=>JSON.stringify({note:document.querySelector('.rp-title').textContent, sources:[...document.querySelectorAll('.links-content .sr-name')].map(e=>e.textContent), back:rocksy.metrics.backlinks}))",
    "save": "P2_targetBacklinks_afterSave"
   },
   {

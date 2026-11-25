@@ -7,10 +7,9 @@ import { iconSvg } from "./icons";
 import { formatNumber, t, tn, type TextKey } from "./i18n";
 import { shortcutText } from "./shortcuts";
 import { SearchPanel } from "./searchpanel";
-import { LinksPanel } from "./linkspanel";
 import { displayName, type FilterResult, noResult, TreeFilter } from "./treefilter";
 
-export type SidebarTab = "files" | "tags" | "search" | "links";
+export type SidebarTab = "files" | "tags" | "search";
 
 const ROW_H = 26;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => (c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&quot;"));
@@ -75,7 +74,6 @@ export class Sidebar {
   private vaultBtn = document.createElement("button");
   private tabBtns: Record<SidebarTab, HTMLButtonElement>;
   readonly search: SearchPanel;
-  readonly links: LinksPanel;
   private filesBody = document.createElement("div");
   private tagsBody = document.createElement("div");
   // tree
@@ -143,10 +141,8 @@ export class Sidebar {
       files: mk("files", "files", t("sidebar.files")),
       search: mk("search", "search", t("sidebar.searchTab", { keys: shortcutText("view.search") })),
       tags: mk("tags", "tag", t("sidebar.tags")),
-      links: mk("links", "link", t("links.title")),
     };
     this.search = new SearchPanel(app);
-    this.links = new LinksPanel(app);
     this.head.append(this.vaultBtn, spacer, tabs);
 
     this.filesBody.className = "sb-body";
@@ -242,7 +238,7 @@ export class Sidebar {
       window.addEventListener("mousemove", move);
       window.addEventListener("mouseup", up);
     });
-    this.el.append(this.head, this.filesBody, this.tagsBody, this.search.body, this.links.body, resizer);
+    this.el.append(this.head, this.filesBody, this.tagsBody, this.search.body, resizer);
     this.setTree(app.tree);
     if (app.tagsProgress) this.onTagsProgress(app.tagsProgress);
   }
@@ -253,21 +249,18 @@ export class Sidebar {
     this.filesBody.hidden = tab !== "files";
     this.tagsBody.hidden = tab !== "tags";
     this.search.body.hidden = tab !== "search";
-    this.links.body.hidden = tab !== "links";
-    for (const k of ["files", "tags", "search", "links"] as const) {
+    for (const k of ["files", "tags", "search"] as const) {
       this.tabBtns[k].classList.toggle("is-on", tab === k);
       document.getElementById("rb-" + k)?.classList.toggle("is-on", tab === k);
     }
     if (tab === "files") this.queueRender(true);
     else if (tab === "tags") void this.refreshTags(true);
-    else if (tab === "search") this.search.show(focus);
-    else void this.links.refresh();
+    else this.search.show(focus);
   }
 
-  /** `index-ready`: search may have become available, links may have changed (the panel checks `linksGeneration`). */
+  /** `index-ready`: search may have become available. */
   onIndexReady(): void {
     this.search.onIndex();
-    if (this.tab === "links") void this.links.refresh();
   }
 
   // ------------------------------------------------------------ file tree
@@ -287,7 +280,6 @@ export class Sidebar {
     if (root !== this.searchRoot) {
       this.searchRoot = root;
       this.search.reset();
-      if (this.tab === "links") void this.links.refresh();
     }
     this.vaultBtn.innerHTML = `${iconSvg("vault", 15)}<span>${esc(root ? (this.app.vaults.find((v) => v.path === root)?.name ?? basename(root)) : t("sidebar.noVault"))}</span>`;
     this.shown = tree;
@@ -519,7 +511,6 @@ export class Sidebar {
 
   onActiveDoc(): void {
     if (this.syncActive(true)) this.queueRender(true);
-    if (this.tab === "links") void this.links.refresh();
     if (this.tab === "tags" && (this.tagMode === "file" || !this.app.vaultRoot)) void this.refreshTags(true);
   }
 
@@ -559,7 +550,9 @@ export class Sidebar {
     if (this.tab === "tags") void this.refreshTags(true);
   }
 
-  async selectTag(tag: string): Promise<void> {
+  /** `thisFile`: the tag belongs to a document the vault does not hold, so the "This file" mode is selected. */
+  async selectTag(tag: string, thisFile = false): Promise<void> {
+    if (thisFile) this.tagMode = "file";
     const clean = tag.replace(/^#/, "");
     this.tagInput.value = "";
     const parts = clean.split("/");

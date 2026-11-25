@@ -20,7 +20,7 @@
    "timeout": 60000
   },
   {
-   "eval": "(async()=>{await rocksy.showSidebar('links');await T.open(T.vault('00_INBOX','Décision plan 00434.md'));await new Promise(r=>setTimeout(r,600));window.__ir=[];window.__TAURI__.event.listen('index-ready',e=>window.__ir.push(e.payload));const v=T.view();v.dispatch({selection:{anchor:v.state.doc.length}});v.focus();return JSON.stringify({generation:rocksy.indexInfo.linksGeneration, out:T.count('.lk-out'), requests:rocksy.metrics.linksRequests})})()",
+   "eval": "(async()=>{await rocksy.openRightPanel(true);await T.open(T.vault('00_INBOX','Décision plan 00434.md'));await new Promise(r=>setTimeout(r,600));window.__ir=[];window.__TAURI__.event.listen('index-ready',e=>window.__ir.push(e.payload));const v=T.view();v.dispatch({selection:{anchor:v.state.doc.length}});v.focus();return JSON.stringify({generation:rocksy.indexInfo.linksGeneration, out:T.count('.lk-out'), requests:rocksy.metrics.linksRequests})})()",
    "save": "K0_before"
   },
   {

@@ -7,6 +7,7 @@
 import type { Backend } from "../backend";
 import type { ApiError, BackendEvents, FileContent, Fragment, Session, TagCount, Tree, TreeEntry, VaultRef } from "../types";
 import { storeLang } from "../i18n";
+import { OPEN_KEY, writeStorage } from "../rightpanelprefs";
 import { basename, dirname, extname, isImagePath, isMarkdownPath, isNetworkPath, joinAbs, samePath, toRel } from "../paths";
 import { DEMO_BLOCKS, DEMO_CALLOUTS, DEMO_CANVAS, DEMO_LIVE_PREVIEW, DEMO_OUTSIDE, bigNote, hash, smallNote, svgImage, treeFiles } from "./gen";
 import { scanTags } from "./tagscan";
@@ -72,6 +73,15 @@ declare global {
   }
 }
 
+/** `localStorage` may be missing or refuse writes. */
+function removeStorage(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 export function createMockBackend(params: URLSearchParams): Backend {
   return createMock(params).backend;
 }
@@ -81,6 +91,12 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
   // `lang=fr|en` stores the interface language before the first translated string is used (browser scenarios).
   const uiLang = params.get("lang");
   if (uiLang === "fr" || uiLang === "en") storeLang(uiLang);
+  // `panel=0|1` resets the right panel (closed or open, default width and folding), before the application reads it.
+  const panel = params.get("panel");
+  if (panel === "0" || panel === "1") {
+    for (const k of ["rightPanelWidth", "outlineFold", "propertiesFold", "tagsFold", "fileInfoFold", "linksIn", "linksOut"]) removeStorage("rocksy." + k);
+    writeStorage(OPEN_KEY, panel);
+  }
   const treeCount = Number(params.get("tree") ?? 1200);
   const start = params.get("start") ?? "session";
   const delayFactor = Number(params.get("delay") ?? 1);

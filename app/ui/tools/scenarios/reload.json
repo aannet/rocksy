@@ -112,14 +112,14 @@
    "click": "#rb-links"
   },
   {
-   "wait": "rocksy.sidebar.tab==='links' && document.querySelector('.links-sec')",
+   "wait": "!!rocksy.rightPanel && rocksy.rightPanel.controller.isOpen && document.querySelector('.links-empty, .sr-match, .lk-out')",
    "timeout": 5000
   },
   {
    "sleep": 300
   },
   {
-   "eval": "(async()=>{const m=()=>({req:rocksy.metrics.linksRequests||0, ren:rocksy.metrics.linksRenders||0, skip:rocksy.metrics.linksSkipped||0});const calls=()=>rocksyMock.calls.filter(c=>c==='backlinks').length;const a=m(), c0=calls();const node=document.querySelector('.links-content').firstChild;for(let i=0;i<5;i++)rocksyMock.emit('index-ready',{...rocksy.indexInfo,ms:i});await new Promise(r=>setTimeout(r,150));const b=m(), c1=calls();const v=rocksy.focused.view;v.dispatch({changes:{from:v.state.doc.length,insert:'\\nSans lien.'}});await rocksy.save(rocksy.activeDoc());await new Promise(r=>setTimeout(r,250));const c=m(), c2=calls();const domKept=document.querySelector('.links-content').firstChild===node;v.dispatch({changes:{from:v.state.doc.length,insert:'\\nVoir [[Callouts]].'}});await rocksy.save(rocksy.activeDoc());await new Promise(r=>setTimeout(r,250));const d=m();return JSON.stringify({fiveIndexReadySameGeneration:{requests:b.req-a.req, backlinksCalls:c1-c0, renders:b.ren-a.ren, skipped:b.skip-a.skip}, saveWithoutLinkChange:{requests:c.req-b.req, backlinksCalls:c2-c1, renders:c.ren-b.ren, domKept}, saveWithNewLink:{renders:d.ren-c.ren, out:rocksy.metrics.outgoing}})})()",
+   "eval": "(async()=>{const m=()=>({req:rocksy.metrics.linksRequests||0, ren:rocksy.metrics.linksRenders||0, skip:rocksy.metrics.linksSkipped||0});const calls=()=>rocksyMock.calls.filter(c=>c==='backlinks').length;const a=m(), c0=calls();const node=document.querySelector('.links-content .rp-content').firstChild;for(let i=0;i<5;i++)rocksyMock.emit('index-ready',{...rocksy.indexInfo,ms:i});await new Promise(r=>setTimeout(r,150));const b=m(), c1=calls();const v=rocksy.focused.view;v.dispatch({changes:{from:v.state.doc.length,insert:'\\nSans lien.'}});await rocksy.save(rocksy.activeDoc());await new Promise(r=>setTimeout(r,250));const c=m(), c2=calls();const domKept=document.querySelector('.links-content .rp-content').firstChild===node;v.dispatch({changes:{from:v.state.doc.length,insert:'\\nVoir [[Callouts]].'}});await rocksy.save(rocksy.activeDoc());await new Promise(r=>setTimeout(r,250));const d=m();return JSON.stringify({fiveIndexReadySameGeneration:{requests:b.req-a.req, backlinksCalls:c1-c0, renders:b.ren-a.ren, skipped:b.skip-a.skip}, saveWithoutLinkChange:{requests:c.req-b.req, backlinksCalls:c2-c1, renders:c.ren-b.ren, domKept}, saveWithNewLink:{renders:d.ren-c.ren, out:rocksy.metrics.outgoing}})})()",
    "save": "P7_linksPanel"
   },
   {

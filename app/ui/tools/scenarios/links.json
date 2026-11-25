@@ -15,7 +15,7 @@
    "click": "#rb-links"
   },
   {
-   "wait": "rocksy.sidebar.tab==='links' && document.querySelector('.links-sec')",
+   "wait": "!!rocksy.rightPanel && rocksy.rightPanel.controller.isOpen && document.querySelector('.sr-match') && document.querySelector('.lk-out')",
    "timeout": 5000
   },
   {
@@ -36,7 +36,7 @@
    "timeout": 6000
   },
   {
-   "eval": "(()=>{const s=rocksy.focused.view.state;const l=s.doc.lineAt(s.selection.main.head);return JSON.stringify({doc:rocksy.activeDoc().name, line0:l.number-1, atCursor:s.sliceDoc(s.selection.main.head,s.selection.main.head+16), panelNote:document.querySelector('.links-head').textContent, back:rocksy.metrics.backlinks, out:rocksy.metrics.outgoing})})()",
+   "eval": "(()=>{const s=rocksy.focused.view.state;const l=s.doc.lineAt(s.selection.main.head);return JSON.stringify({doc:rocksy.activeDoc().name, line0:l.number-1, atCursor:s.sliceDoc(s.selection.main.head,s.selection.main.head+16), panelNote:document.querySelector('.rp-title').textContent, back:rocksy.metrics.backlinks, out:rocksy.metrics.outgoing})})()",
    "save": "backlinkClick_opensSourceAtLink"
   },
   {
@@ -79,14 +79,14 @@
    "save": "outgoingClick_opens"
   },
   {
-   "eval": "rocksy.openPath(rocksyMock.root+'\\\\00__DEMO\\\\Journal.md').then(()=>new Promise(r=>setTimeout(r,400))).then(()=>JSON.stringify({note:document.querySelector('.links-head').textContent, sources:[...document.querySelectorAll('.links-content .sr-name')].map(e=>e.textContent), back:rocksy.metrics.backlinks}))",
+   "eval": "rocksy.openPath(rocksyMock.root+'\\\\00__DEMO\\\\Journal.md').then(()=>new Promise(r=>setTimeout(r,400))).then(()=>JSON.stringify({note:document.querySelector('.rp-title').textContent, sources:[...document.querySelectorAll('.links-content .sr-name')].map(e=>e.textContent), back:rocksy.metrics.backlinks}))",
    "save": "journalBacklinks_afterSave"
   },
   {
    "shot": "links-after-save.png"
   },
   {
-   "eval": "rocksy.openPath(rocksyMock.root+'\\\\_ASSETS\\\\schema.png').then(()=>new Promise(r=>setTimeout(r,500))).then(()=>JSON.stringify({note:document.querySelector('.links-head').textContent, sections:[...document.querySelectorAll('.links-sec')].map(e=>e.textContent), sources:[...document.querySelectorAll('.links-content .sr-name')].map(e=>e.textContent), embeds:document.querySelectorAll('.lk-kind').length}))",
+   "eval": "rocksy.openPath(rocksyMock.root+'\\\\_ASSETS\\\\schema.png').then(()=>new Promise(r=>setTimeout(r,500))).then(()=>JSON.stringify({note:document.querySelector('.rp-title').textContent, sections:[...document.querySelectorAll('.links-sec')].map(e=>e.textContent), sources:[...document.querySelectorAll('.links-content .sr-name')].map(e=>e.textContent), embeds:document.querySelectorAll('.lk-kind').length}))",
    "save": "imageBacklinks"
   },
   {

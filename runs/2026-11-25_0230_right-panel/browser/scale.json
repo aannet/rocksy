@@ -1,0 +1,16 @@
+{
+ "scenario": "scale",
+ "saved": {
+  "startup19k": "{\"metrics\":{\"mark:script-start\":125,\"mark:backend-ready\":136,\"mark:startup-info\":415,\"mark:file-read\":448,\"firstFilePrefetched\":1,\"mark:state-created\":468,\"editorReadyMs\":647,\"mark:events-wired\":656,\"mark:vault-requested\":744,\"mark:first-frame\":780,\"editorPaintedMs\":800,\"mark:nav-response-end\":9,\"mark:nav-dom-content-loaded\":127,\"mark:first-file-prefetched\":1,\"openVaultMs\":145,\"mark:tree-received\":801,\"mark:tree-applied\":842,\"treeBuildMs\":29,\"treeEntries\":18347,\"treeReadyMs\":898,\"treeRowsInDom\":50},\"timings\":[{\"name\":\"editor-ready\",\"ms\":647},{\"name\":\"editor-ready-since-navigation\",\"ms\":647},{\"name\":\"editor-painted-since-navigation\",\"ms\":800},{\"name\":\"ui-script-start\",\"ms\":125},{\"name\":\"ui-backend-ready\",\"ms\":136},{\"name\":\"ui-startup-info\",\"ms\":415},{\"name\":\"ui-file-read\",\"ms\":448},{\"name\":\"ui-state-created\",\"ms\":468},{\"name\":\"ui-events-wired\",\"ms\":656},{\"name\":\"ui-vault-requested\",\"ms\":744},{\"name\":\"ui-first-frame\",\"ms\":780},{\"name\":\"ui-nav-response-end\",\"ms\":9},{\"name\":\"ui-nav-dom-content-loaded\",\"ms\":127},{\"name\":\"ui-first-file-prefetched\",\"ms\":1},{\"name\":\"ui-tree-received\",\"ms\":801},{\"name\":\"ui-tree-applied\",\"ms\":842},{\"name\":\"tree-ready\",\"ms\":898}],\"genMs\":{\"tree:Demo\":255.9,\"bigNote\":17.9}}",
+  "treeAllExpanded": "{\"rows\":18348,\"flattenMs\":1.6,\"renderMedianMs\":5.6,\"renderP95Ms\":7.4,\"renderMaxMs\":9.9,\"rowsInDom\":71,\"scrollTop\":190819}",
+  "treeUpdateKeepsScroll": "{\"before\":190819,\"after\":190819,\"build\":15,\"entries\":18349}",
+  "quickOpenBench": "{\"items\":14620,\"ms\":[4.1,6.6,3.1,5.5,2.6,6.6,2.3,6.8,6.2,4.9],\"hits\":[50,50,44,28,0,12,50,50,50,1]}",
+  "quickOpenTyped": "{\"filter\":2.8,\"render\":8.4,\"items\":14620}",
+  "tagsFilterMs": "[[\"p\",2.4,13],[\"pr\",1.3,7],[\"pro\",1.1,7],[\"proj\",1.1,6],[\"proje\",0.9,6],[\"projet\",0.6,6],[\"projet/\",0.7,5],[\"projet/a\",0.5,2],[\"\",1.1,43],[\"idee\",0.5,3],[\"re\",0.8,10],[\"reunion/h\",0.4,1]]",
+  "tagsMetrics": "{\"listMs\":0.3,\"fragMs\":42.8,\"frags\":200,\"head\":\"#projet/alpha200 premiers sur 3 601\",\"info\":{\"files\":8976,\"tags\":43,\"occurrences\":54087,\"ms\":3933,\"fromCache\":false,\"vault\":\"C:\\\\Vaults\\\\Demo\"}}",
+  "fragmentOpen": "{\"fragment\":{\"start\":107,\"end\":107,\"tagLine\":107,\"excerpt\":\"- Sur objectif priorité validation estimation indicateur ver\"},\"cursorLine0\":107,\"lineText\":\"\\t\\t- Sur objectif priorité validation estimation indicateur v\",\"flashed\":1,\"doc\":\"__DAILY NOTES DEMO\"}",
+  "flashAfter3s": 0
+ },
+ "errors": [],
+ "csp": []
+}

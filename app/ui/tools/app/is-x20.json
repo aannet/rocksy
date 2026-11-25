@@ -217,11 +217,11 @@
    "click": "#rb-links"
   },
   {
-   "wait": "rocksy.sidebar.tab==='links' && document.querySelector('.lk-out')",
+   "wait": "!!rocksy.rightPanel && rocksy.rightPanel.controller.isOpen && document.querySelector('.lk-out')",
    "timeout": 8000
   },
   {
-   "eval": "(async()=>{const lp=rocksy.sidebar.links;const ts=[];for(let i=0;i<5;i++){const t=performance.now();await lp.refresh();void lp.body.offsetHeight;ts.push(+(performance.now()-t).toFixed(1))}const t1=performance.now();await T.inv('outgoing_links',{path:rocksy.activeDoc().path});const ipc=performance.now()-t1;return JSON.stringify({refreshMs:ts, outgoingIpcMs:+ipc.toFixed(1), back:rocksy.metrics.backlinks, out:rocksy.metrics.outgoing, unresolvedShown:T.count('.lk-out.is-missing'), domNodes:document.querySelectorAll('.links-content *').length, sections:[...document.querySelectorAll('.links-sec')].map(e=>e.textContent)})})()",
+   "eval": "(async()=>{const c=rocksy.rightPanel.controller;const ready=()=>c.sections.linksIn.body.t==='linksIn'&&c.sections.linksOut.body.t==='linksOut';const ts=[];for(let i=0;i<5;i++){c.setOpen(false);const t=performance.now();c.setOpen(true);await T.wait(ready,8000);void document.getElementById('rightpanel').offsetHeight;ts.push(+(performance.now()-t).toFixed(1))}const t1=performance.now();await T.inv('outgoing_links',{path:rocksy.activeDoc().path});const ipc=performance.now()-t1;return JSON.stringify({refreshMs:ts, outgoingIpcMs:+ipc.toFixed(1), back:rocksy.metrics.backlinks, out:rocksy.metrics.outgoing, unresolvedShown:T.count('.lk-out.is-missing'), domNodes:document.querySelectorAll('.links-content *').length, sections:[...document.querySelectorAll('.links-sec')].map(e=>e.textContent)})})()",
    "save": "P2_bigNote_linksPanel"
   },
   {

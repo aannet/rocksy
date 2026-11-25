@@ -251,6 +251,15 @@ def with_lang(url):
     return base + ("&" if "?" in base else "?") + "lang=fr" + mark + fragment
 
 
+def with_panel(url):
+    """Browser bench: the Edge profile is kept between runs, so the first page of a scenario resets the right
+    panel (`panel=0`: closed, default width and folding), unless its URL says otherwise (`panel=1`)."""
+    base, mark, fragment = url.partition("#")
+    if "?panel=" in base or "&panel=" in base:
+        return url
+    return base + ("&" if "?" in base else "?") + "panel=0" + mark + fragment
+
+
 def launch_app(app, port, extra_args=None, debug=True):
     env = dict(os.environ)
     # An isolated profile has no stored choice: the app follows the system language, pinned here (`app.lang`).
@@ -503,10 +512,17 @@ def main():
             ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             cdp = attach(port, timeout=15)
             cdp.call("Emulation.setDeviceMetricsOverride", width=size[0], height=size[1], deviceScaleFactor=1, mobile=False)
+        first_page = True
         for n, step in enumerate(scenario["steps"]):
             try:
                 if "nav" in step:
-                    cdp.call("Page.navigate", url=with_lang(step["nav"].replace("{DIST}", dist)) if "{DIST}" in step["nav"] else step["nav"])
+                    url = step["nav"]
+                    if "{DIST}" in url:
+                        url = with_lang(step["nav"].replace("{DIST}", dist))
+                        if first_page:
+                            url = with_panel(url)
+                            first_page = False
+                    cdp.call("Page.navigate", url=url)
                     time.sleep(0.05)
                 elif "wait" in step:
                     deadline = time.time() + step.get("timeout", 15000) / 1000

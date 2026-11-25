@@ -1,0 +1,23 @@
+{
+ "scenario": "lat-before",
+ "saved": {
+  "attachMs": 1293,
+  "setup": "{\"chars\":309938,\"autosave\":true}",
+  "closed_1": "{\"n\":119,\"update\":{\"median\":2.8,\"p95\":4,\"max\":7.6},\"withLayout\":{\"median\":2.9,\"p95\":4.1,\"max\":8},\"panelRenders\":0}",
+  "closed_2": "{\"n\":119,\"update\":{\"median\":2.2,\"p95\":3.3,\"max\":3.8},\"withLayout\":{\"median\":2.3,\"p95\":3.3,\"max\":3.8},\"panelRenders\":0}",
+  "closed_3": "{\"n\":119,\"update\":{\"median\":2.4,\"p95\":3.2,\"max\":4},\"withLayout\":{\"median\":2.5,\"p95\":3.3,\"max\":4.2},\"panelRenders\":0}",
+  "closed_paced": "{\"n\":30,\"update\":{\"median\":2.4,\"p95\":3.2,\"max\":3.6},\"withLayout\":{\"median\":2.5,\"p95\":3.3,\"max\":3.7},\"panelRenders\":0}",
+  "open_1": "{\"n\":119,\"update\":{\"median\":2.5,\"p95\":3.8,\"max\":9.1},\"withLayout\":{\"median\":2.5,\"p95\":4,\"max\":9.3},\"panelRenders\":0}",
+  "open_2": "{\"n\":119,\"update\":{\"median\":2.4,\"p95\":3.1,\"max\":5.8},\"withLayout\":{\"median\":2.5,\"p95\":3.2,\"max\":6},\"panelRenders\":0}",
+  "open_3": "{\"n\":119,\"update\":{\"median\":2.6,\"p95\":4,\"max\":5.2},\"withLayout\":{\"median\":2.7,\"p95\":4,\"max\":5.5},\"panelRenders\":0}",
+  "open_paced": "{\"n\":30,\"update\":{\"median\":2.8,\"p95\":5,\"max\":5.3},\"withLayout\":{\"median\":2.9,\"p95\":5.1,\"max\":5.3},\"panelRenders\":0}",
+  "closed": "True True"
+ },
+ "errors": [],
+ "exe": "<test area>\\wt-lot-c2\\before\\rocksy.exe",
+ "pids": [
+  33956
+ ],
+ "csp": null,
+ "ourPidsStillAlive": []
+}

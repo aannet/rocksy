@@ -1,0 +1,237 @@
+{
+ "scenario": "is-x20",
+ "saved": {
+  "attachMs": 578,
+  "autosave_off": false,
+  "P1_firstIndexing_stateWhileTyping": "{\"sinceAddVaultMs\":896,\"ready\":false,\"msg\":\"Index de recherche en préparation…Tous les mots sont requis ; le dernier mot est un début \",\"status\":\"Index : 194 / 9 760 notes\"}",
+  "P1_autoReplay_and_indexEvents_firstIndexing": "{\"firstResultsAfterAddVaultMs\":13730,\"info\":\"3 685 fichiers · 9,5 ms · 50 premiers affichés\",\"events\":[{\"vault\":\"<test area>\\\\wt-lot-c2\\\\vaults\\\\x20\",\"fromCache\":false,\"files\":9760,\"tags\":4199,\"occurrences\":46208,\"links\":19257,\"unresolvedLinks\":398,\"linksGeneration\":9767,\"searchReady\":true,\"searchDocs\":9760,\"reread\":9760,\"removed\":0,\"pending\":0,\"ms\":13201,\"atMs\":14002}],\"status\":\"Index ✓\",\"statusTitle\":\"9 760 notes · 4 199 tags · 19 257 liens (398 non résolus) · recherche : 9 760 notes\"}",
+  "P5_memAfterFirstIndexing_x20": {
+   "webviewMb": 411,
+   "appPrivateMb": 67,
+   "appMb": 90,
+   "webviewProcs": 6
+  },
+  "P1_selectedRow": "{\"path\":\"<test area>\\\\wt-lot-c2\\\\vaults\\\\x20\\\\TASKS\\\\format 005-27\\\\Plan plan 02767.md\",\"line\":94,\"col\":5,\"len\":4}",
+  "P1_enterToFlashMs": 122,
+  "P1_openedFromKeyboard": "{\"doc\":\"Plan plan 02767\",\"line0\":94,\"col\":5,\"selected\":\"Plan\",\"selectedIsTerm\":true,\"termMarks\":1,\"flash\":1}",
+  "P1_searchLatency_realTyping": "{\"searches\":86,\"keystrokeToPainted\":{\"median\":103.1,\"p95\":123.4,\"max\":132},\"callRoundTrip\":{\"median\":7.7,\"p95\":18.7,\"max\":22.6},\"backendMs\":{\"median\":4.628,\"p95\":15.154,\"max\":19.348},\"uiOverhead\":{\"median\":14.6,\"p95\":27.8},\"filesMax\":9760}",
+  "P1_tenRandomResults_checkedAgainstFile": "[{\"q\":\"plan\",\"total\":3685,\"ms\":3.492,\"file\":\"Plan périmètre 03856.md\",\"line\":3,\"col\":10,\"len\":4,\"atPos\":\"plan\",\"ok\":true,\"excerptMarks\":[\"plan\"],\"marksOk\":true,\"nameMatch\":true,\"matchCount\":1},{\"q\":\"budget\",\"total\":3612,\"ms\":3.374,\"file\":\"Décision budget 03809.md\",\"line\":29,\"col\":247,\"len\":6,\"atPos\":\"budget\",\"ok\":true,\"excerptMarks\":[\"budget\"],\"marksOk\":true,\"nameMatch\":true,\"matchCount\":1},{\"q\":\"strategie\",\"total\":3575,\"ms\":3.303,\"file\":\"Audit stratégie 03355.md\",\"line\":3,\"col\":13,\"len\":9,\"atPos\":\"stratégie\",\"ok\":true,\"excerptMarks\":[\"stratégie\"],\"marksOk\":true,\"nameMatch\":true,\"matchCount\":1},{\"q\":\"reunion audit\",\"total\":1720,\"ms\":4.636,\"file\":\"Audit synthèse 06834.md\",\"line\":122,\"col\":3,\"len\":5,\"atPos\":\"Audit\",\"ok\":true,\"excerptMarks\":[\"Audit\"],\"marksOk\":true,\"nameMatch\":false,\"matchCount\":3},{\"q\":\"\\\"plan decision\\\"\",\"total\":26,\"ms\":4.402,\"file\":\"Revue scénario 00382.md\",\"line\":19,\"col\":4,\"len\":13,\"atPos\":\"Plan décision\",\"ok\":true,\"excerptMarks\":[\"Plan décision\"],\"marksOk\":true,\"nameMatch\":false,\"matchCount\":1},{\"q\":\"archi\",\"total\":3676,\"ms\":7.955,\"file\":\"Roadmap architecture 03814.md\",\"line\":15,\"col\":5,\"len\":12,\"atPos\":\"Architecture\",\"ok\":true,\"excerptMarks\":[\"Architecture\"],\"marksOk\":true,\"nameMatch\":true,\"matchCount\":1},{\"q\":\"kolueux\",\"total\":3769,\"ms\":3.112,\"file\":\"Atelier stratégie 03724.md\",\"line\":20,\"col\":171,\"len\":7,\"atPos\":\"kolueux\",\"ok\":true,\"excerptMarks\":[\"kolueux\"],\"marksOk\":true,\"nameMatch\":false,\"matchCount\":2},{\"q\":\"tag:projet risque\",\"total\":1451,\"ms\":4.434,\"file\":\"Atelier risque 06601.md\",\"line\":38,\"col\":5,\"len\":6,\"atPos\":\"Risque\",\"ok\":true,\"excerptMarks\":[\"Risque\"],\"marksOk\":true,\"nameMatch\":true,\"matchCount\":1},{\"q\":\"path:meetings client\",\"total\":573,\"ms\":14.967,\"file\":\"Client cadre 02065.md\",\"line\":45,\"col\":25,\"len\":6,\"atPos\":\"client\",\"ok\":true,\"excerptMarks\":[\"client\"],\"marksOk\":true,\"nameMatch\":true,\"matchCount\":2},{\"q\":\"equipe\",\"total\":4501,\"ms\":3.55,\"file\":\"Note équipe 00148.md\",\"line\":39,\"col\":5,\"len\":6,\"atPos\":\"Équipe\",\"ok\":true,\"excerptMarks\":[\"Équipe\"],\"marksOk\":true,\"nameMatch\":true,\"matchCount\":2}]",
+  "P7_weirdQueries": "{\"\\\"\":{\"ms\":5,\"err\":null,\"direct\":{\"total\":0,\"ready\":true},\"info\":\"0 fichier · 0 ms\",\"msg\":\"Aucun résultat pour « \\\" »\"},\"-\":{\"ms\":5,\"err\":null,\"direct\":{\"total\":0,\"ready\":true},\"info\":\"0 fichier · 0 ms\",\"msg\":\"Aucun résultat pour « - »\"},\"tag:\":{\"ms\":6,\"err\":null,\"direct\":{\"total\":0,\"ready\":true},\"info\":\"0 fichier · 0 ms\",\"msg\":\"Aucun résultat pour « tag: »\"},\"path:\":{\"ms\":6,\"err\":null,\"direct\":{\"total\":0,\"ready\":true},\"info\":\"0 fichier · 0 ms\",\"msg\":\"Aucun résultat pour « path: »\"},\"\\\"non fermé\":{\"ms\":6,\"err\":null,\"direct\":{\"total\":0,\"ready\":true},\"info\":\"0 fichier · 0,2 ms\",\"msg\":\"Aucun résultat pour « \\\"non fermé »\"},\"-mot\":{\"ms\":5,\"err\":null,\"direct\":{\"total\":0,\"ready\":true},\"info\":\"0 fichier · 0 ms\",\"msg\":\"Aucun résultat pour « -mot »\"},\"(a+b)*[c]?^$.\\\\\\\\|\":{\"ms\":7,\"err\":null,\"direct\":{\"total\":0,\"ready\":true},\"info\":\"0 fichier · 0,9 ms\",\"msg\":\"Aucun résultat pour « (a+b)*[c]?^$.\\\\\\\\| »\"},\"😀 plan\":{\"ms\":36,\"err\":null,\"direct\":{\"total\":3685,\"ready\":true},\"info\":\"3 685 fichiers · 4,3 ms · 50 premiers affichés\",\"msg\":null},\"plan 😀\":{\"ms\":15,\"err\":null,\"direct\":{\"total\":3685,\"ready\":true},\"info\":\"3 685 fichiers · 1,8 ms · 50 premiers affichés\",\"msg\":null},\"   \":{\"ms\":4,\"err\":null,\"direct\":{\"total\":0,\"ready\":true},\"info\":\"\",\"msg\":null},\"xxxxxxxxxxxxxxxxxxxxxxxx\":{\"ms\":7,\"err\":null,\"direct\":{\"total\":0,\"ready\":true},\"info\":\"0 fichier · 0 ms\",\"msg\":\"Aucun résultat pour « xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx »\"},\"tag:#\":{\"ms\":5,\"err\":null,\"direct\":{\"total\":0,\"ready\":true},\"info\":\"0 fichier · 0 ms\",\"msg\":\"Aucun résultat pour « tag:# »\"},\"\\\"\\\"\":{\"ms\":5,\"err\":null,\"direct\":{\"total\":0,\"ready\":true},\"info\":\"0 fichier · 0 ms\",\"msg\":\"Aucun résultat pour « \\\"\\\" »\"},\"path:\\\\\\\\ plan\":{\"ms\":33,\"err\":null,\"direct\":{\"total\":0,\"ready\":true},\"info\":\"0 fichier · 12 ms\",\"msg\":\"Aucun résultat pour « path:\\\\\\\\ plan »\"},\"*\":{\"ms\":7,\"err\":null,\"direct\":{\"total\":0,\"ready\":true},\"info\":\"0 fichier · 0 ms\",\"msg\":\"Aucun résultat pour « * »\"},\"a\":{\"ms\":46,\"err\":null,\"direct\":{\"total\":9720,\"ready\":true},\"info\":\"9 720 fichiers · 12 ms · 50 premiers affichés\",\"msg\":null}}",
+  "openBig": "{\"loaded\":true,\"error\":null,\"ms\":43,\"name\":\"__DAILY NOTES SYNTH\"}",
+  "P2_bigNote_linksPanel": "{\"refreshMs\":[106.7,101.8,48.3,49.3,53.6],\"outgoingIpcMs\":5.2,\"back\":35,\"out\":446,\"unresolvedShown\":15,\"domNodes\":3591,\"sections\":[\"Liens entrants35\",\"Liens sortants15 non résolus446\"]}",
+  "P5_typingLatency_linksPanelOpen": "{\"n\":151,\"update\":{\"median\":2.8,\"p95\":4.1,\"max\":10.1},\"withLayout\":{\"median\":2.9,\"p95\":4.3,\"max\":10.5}}",
+  "termMarksInBigNote": 0,
+  "P5_typingLatency_searchPanelOpen_termsHighlighted": "{\"n\":156,\"update\":{\"median\":2.2,\"p95\":3.5,\"max\":4.2},\"withLayout\":{\"median\":2.3,\"p95\":3.5,\"max\":4.4}}",
+  "P2_backlinksOfNote": "{\"note\":\"Audit processus 00402\",\"back\":2,\"out\":0,\"sources\":[\"__DAILY NOTES SYNTH\",\"Réunion arbitrage 00302\"]}",
+  "P2_backlinkClick_cursorOnLink": "{\"doc\":\"__DAILY NOTES SYNTH\",\"atCursor\":\"[[Audit processus 00402]]\\n- [[\"}",
+  "P2_backlinksOfImage": "{\"doc\":\"Pasted image 0000397.png\",\"back\":1,\"embeds\":1,\"sections\":[\"Liens entrants1\",\"Liens sortants\"]}",
+  "P2_embedBacklinkClick_cursorOnBang": "{\"doc\":\"__DAILY NOTES SYNTH\",\"atCursor\":\"![[Pasted image 0000397.png]]\\n\"}",
+  "P3_unresolvedList": "{\"placeholder\":\"Liens non résolus (398 cibles)…\",\"first\":[\"Missing 001-304 liens · 01_WORK/hypothèse 001-01/données 001-23/backlog 001-35/Séance hypothèse 00568 (+3)\",\"Missing 001-64 liens · 01_WORK/hypothèse 001-01/données 001-23/backlog 001-35/plan 001-60/Revue qualité 00795 (+3)\",\"Missing 000-03 liens · 00_INBOX/équipe 000-00/Décision revue 00395 (+2)\"]}",
+  "P3_unresolvedPick_cursorOnLink": "{\"doc\":\"__DAILY NOTES SYNTH\",\"atCursor\":\"![[Pasted image 0000397.png]]\\n\"}",
+  "sessionForRelaunch": "[\"__DAILY NOTES SYNTH\",\"Séance hypothèse 00568\"]",
+  "P6_dataDir": [
+   "search",
+   "session.json",
+   "tags",
+   "timings.jsonl",
+   "trees",
+   "vaults.json",
+   "webview"
+  ],
+  "P6_dataDir_search": [
+   "4759ed77622c6af8"
+  ],
+  "timings_firstLaunch": {
+   "ui-script-start": 668,
+   "ui-vault-requested": 668,
+   "ui-nav-response-end": 669,
+   "ui-backend-ready": 672,
+   "ui-nav-dom-content-loaded": 672,
+   "ui-startup-info": 674,
+   "ui-events-wired": 674,
+   "ui-first-file-prefetched": 674,
+   "vault-listing": 1235,
+   "ui-tree-received": 1439,
+   "ui-tree-applied": 1755,
+   "tree-ready": 1755,
+   "ui-file-read": 16243,
+   "ui-state-created": 16256
+  },
+  "P5_startup_5launches_x20_session": [
+   {
+    "editor-ready": 764,
+    "editor-ready-since-navigation": 764,
+    "vault-listing": 849,
+    "editor-painted-since-navigation": 878,
+    "ui-script-start": 879,
+    "ui-backend-ready": 880,
+    "ui-startup-info": 882,
+    "ui-file-read": 883,
+    "ui-state-created": 883,
+    "ui-events-wired": 885,
+    "ui-vault-requested": 885,
+    "ui-first-frame": 887,
+    "ui-nav-response-end": 889,
+    "ui-nav-dom-content-loaded": 890,
+    "ui-first-file-prefetched": 891,
+    "ui-tree-received": 931,
+    "ui-tree-applied": 979,
+    "tree-ready": 1016
+   },
+   {
+    "editor-ready": 951,
+    "editor-ready-since-navigation": 951,
+    "vault-listing": 1032,
+    "editor-painted-since-navigation": 1066,
+    "ui-script-start": 1067,
+    "ui-backend-ready": 1068,
+    "ui-startup-info": 1069,
+    "ui-file-read": 1070,
+    "ui-state-created": 1071,
+    "ui-events-wired": 1072,
+    "ui-vault-requested": 1073,
+    "ui-first-frame": 1074,
+    "ui-nav-response-end": 1075,
+    "ui-nav-dom-content-loaded": 1075,
+    "ui-first-file-prefetched": 1078,
+    "ui-tree-received": 1102,
+    "ui-tree-applied": 1146,
+    "tree-ready": 1184
+   },
+   {
+    "editor-ready": 923,
+    "editor-ready-since-navigation": 923,
+    "vault-listing": 981,
+    "editor-painted-since-navigation": 1001,
+    "ui-script-start": 1002,
+    "ui-backend-ready": 1003,
+    "ui-startup-info": 1004,
+    "ui-file-read": 1004,
+    "ui-state-created": 1004,
+    "ui-events-wired": 1005,
+    "ui-vault-requested": 1005,
+    "ui-first-frame": 1006,
+    "ui-nav-response-end": 1006,
+    "ui-nav-dom-content-loaded": 1007,
+    "ui-first-file-prefetched": 1008,
+    "ui-tree-received": 1031,
+    "ui-tree-applied": 1068,
+    "tree-ready": 1093
+   },
+   {
+    "editor-ready": 780,
+    "editor-ready-since-navigation": 781,
+    "vault-listing": 871,
+    "editor-painted-since-navigation": 927,
+    "ui-script-start": 928,
+    "ui-backend-ready": 929,
+    "ui-startup-info": 931,
+    "ui-file-read": 931,
+    "ui-state-created": 933,
+    "ui-events-wired": 934,
+    "ui-vault-requested": 935,
+    "ui-first-frame": 936,
+    "ui-nav-response-end": 936,
+    "ui-nav-dom-content-loaded": 938,
+    "ui-first-file-prefetched": 939,
+    "ui-tree-received": 973,
+    "ui-tree-applied": 1020,
+    "tree-ready": 1056
+   },
+   {
+    "editor-ready": 866,
+    "editor-ready-since-navigation": 866,
+    "vault-listing": 961,
+    "editor-painted-since-navigation": 1011,
+    "ui-script-start": 1013,
+    "ui-backend-ready": 1013,
+    "ui-startup-info": 1015,
+    "ui-file-read": 1018,
+    "ui-state-created": 1019,
+    "ui-events-wired": 1021,
+    "ui-vault-requested": 1022,
+    "ui-first-frame": 1023,
+    "ui-nav-response-end": 1023,
+    "ui-nav-dom-content-loaded": 1023,
+    "ui-first-file-prefetched": 1024,
+    "ui-tree-received": 1052,
+    "ui-tree-applied": 1097,
+    "tree-ready": 1142
+   }
+  ],
+  "P4_relaunch_1_indexEvents": "{\"metrics\":{\"editorReadyMs\":222,\"treeReadyMs\":476,\"openVaultMs\":161},\"fromSnapshot\":true,\"events\":[{\"atMs\":444,\"fromCache\":true,\"searchReady\":false,\"ms\":68,\"files\":9760,\"links\":19257,\"unresolved\":398,\"searchDocs\":0},{\"atMs\":444,\"fromCache\":true,\"searchReady\":true,\"ms\":98,\"files\":9760,\"links\":19257,\"unresolved\":398,\"searchDocs\":9760},{\"atMs\":525,\"fromCache\":false,\"searchReady\":true,\"reread\":0,\"removed\":0,\"ms\":89,\"files\":9760,\"links\":19257,\"unresolved\":398,\"searchDocs\":9760}]}",
+  "P4_relaunch_2_indexEvents": "{\"metrics\":{\"editorReadyMs\":228,\"treeReadyMs\":462,\"openVaultMs\":146},\"fromSnapshot\":true,\"events\":[{\"atMs\":431,\"fromCache\":true,\"searchReady\":false,\"ms\":65,\"files\":9760,\"links\":19257,\"unresolved\":398,\"searchDocs\":0},{\"atMs\":437,\"fromCache\":true,\"searchReady\":true,\"ms\":98,\"files\":9760,\"links\":19257,\"unresolved\":398,\"searchDocs\":9760},{\"atMs\":524,\"fromCache\":false,\"searchReady\":true,\"reread\":0,\"removed\":0,\"ms\":86,\"files\":9760,\"links\":19257,\"unresolved\":398,\"searchDocs\":9760}]}",
+  "P4_relaunch_3_indexEvents": "{\"metrics\":{\"editorReadyMs\":172,\"treeReadyMs\":343,\"openVaultMs\":104},\"fromSnapshot\":true,\"events\":[{\"atMs\":324,\"fromCache\":true,\"searchReady\":false,\"ms\":48,\"files\":9760,\"links\":19257,\"unresolved\":398,\"searchDocs\":0},{\"atMs\":325,\"fromCache\":true,\"searchReady\":true,\"ms\":79,\"files\":9760,\"links\":19257,\"unresolved\":398,\"searchDocs\":9760},{\"atMs\":390,\"fromCache\":false,\"searchReady\":true,\"reread\":0,\"removed\":0,\"ms\":64,\"files\":9760,\"links\":19257,\"unresolved\":398,\"searchDocs\":9760}]}",
+  "P4_relaunch_4_indexEvents": "{\"metrics\":{\"editorReadyMs\":239,\"treeReadyMs\":517,\"openVaultMs\":187},\"fromSnapshot\":true,\"events\":[{\"atMs\":433,\"fromCache\":true,\"searchReady\":false,\"ms\":70,\"files\":9760,\"links\":19257,\"unresolved\":398,\"searchDocs\":0},{\"atMs\":488,\"fromCache\":true,\"searchReady\":true,\"ms\":107,\"files\":9760,\"links\":19257,\"unresolved\":398,\"searchDocs\":9760},{\"atMs\":550,\"fromCache\":false,\"searchReady\":true,\"reread\":0,\"removed\":0,\"ms\":92,\"files\":9760,\"links\":19257,\"unresolved\":398,\"searchDocs\":9760}]}",
+  "P4_relaunch_5_indexEvents": "{\"metrics\":{\"editorReadyMs\":281,\"treeReadyMs\":569,\"openVaultMs\":190},\"fromSnapshot\":true,\"events\":[{\"atMs\":534,\"fromCache\":true,\"searchReady\":false,\"ms\":81,\"files\":9760,\"links\":19257,\"unresolved\":398,\"searchDocs\":0},{\"atMs\":534,\"fromCache\":true,\"searchReady\":true,\"ms\":118,\"files\":9760,\"links\":19257,\"unresolved\":398,\"searchDocs\":9760},{\"atMs\":607,\"fromCache\":false,\"searchReady\":true,\"reread\":0,\"removed\":0,\"ms\":81,\"files\":9760,\"links\":19257,\"unresolved\":398,\"searchDocs\":9760}]}",
+  "P5_memAfterRelaunch_x20": {
+   "webviewMb": 404,
+   "appPrivateMb": 40,
+   "appMb": 122,
+   "webviewProcs": 6
+  },
+  "P4_statusAfterRelaunch": "{\"ready\":true,\"total\":3685,\"ms\":4.073,\"roundTrip\":7.7,\"status\":\"Index ✓\",\"title\":\"9 760 notes · 4 199 tags · 19 257 liens (398 non résolus) · recherche : 9 760 notes\"}",
+  "x20_bigNoteUntouched": {
+   "before": {
+    "size": 318443,
+    "sha1": "99a3f8c58e6c74c7066c4b9c00c3360e6665e14c",
+    "bom": false,
+    "crlf": 0,
+    "lf": 4371,
+    "endsWithNewline": true,
+    "tailHex": "6c736f6c206575786d61720a"
+   },
+   "after": {
+    "size": 318443,
+    "sha1": "99a3f8c58e6c74c7066c4b9c00c3360e6665e14c",
+    "bom": false,
+    "crlf": 0,
+    "lf": 4371,
+    "endsWithNewline": true,
+    "tailHex": "6c736f6c206575786d61720a"
+   },
+   "changedBlocks": 0,
+   "changes": []
+  }
+ },
+ "errors": [],
+ "exe": "<test area>\\wt-lot-c2\\final\\rocksy.exe",
+ "pids": [
+  23768,
+  32840,
+  31852,
+  32420,
+  32052,
+  40416
+ ],
+ "cspBeforeRestart": [],
+ "csp": [],
+ "log": [
+  {
+   "source": "network",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "url": "http://asset.localhost/C%3A%5CUsers%5Caleca%5Crocksy-test%5Cwt-lot-c2%5Cvaults%5Cx20%5C01_WORK%5Chypoth%C3%A8se%20001-01"
+  },
+  {
+   "source": "network",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "url": "http://asset.localhost/C%3A%5CUsers%5Caleca%5Crocksy-test%5Cwt-lot-c2%5Cvaults%5Cx20%5C01_WORK%5Chypoth%C3%A8se%20001-01"
+  },
+  {
+   "source": "network",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "url": "http://asset.localhost/C%3A%5CUsers%5Caleca%5Crocksy-test%5Cwt-lot-c2%5Cvaults%5Cx20%5C01_WORK%5Chypoth%C3%A8se%20001-01"
+  },
+  {
+   "source": "network",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "url": "http://asset.localhost/C%3A%5CUsers%5Caleca%5Crocksy-test%5Cwt-lot-c2%5Cvaults%5Cx20%5C01_WORK%5Chypoth%C3%A8se%20001-01"
+  },
+  {
+   "source": "network",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "url": "http://asset.localhost/C%3A%5CUsers%5Caleca%5Crocksy-test%5Cwt-lot-c2%5Cvaults%5Cx20%5C01_WORK%5Chypoth%C3%A8se%20001-01"
+  }
+ ],
+ "ourPidsStillAlive": []
+}

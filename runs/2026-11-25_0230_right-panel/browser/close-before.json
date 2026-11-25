@@ -1,0 +1,48 @@
+{
+ "scenario": "close",
+ "saved": {
+  "A1_ackImmediately": "{\"ackSentAtOnce\":\"close_ack\",\"quitYet\":0}",
+  "A2_savedThenQuit": "{\"calls\":[\"close_ack\"],\"savesDoneAndStartedAtQuit\":null,\"diskEndsWithTyped\":false,\"dialog\":true,\"dirty\":true}",
+  "B1_dialogOnFailure": "{\"dialogs\":1,\"closeAcks\":4,\"quits\":0,\"title\":\"Un document n'est pas enregistré\",\"items\":[\"Journal — modifications non enregistrées (enregistrement automatique désactivé)\"],\"buttons\":[\"Annuler\",\"Quitter sans enregistrer\",\"Enregistrer et quitter\"],\"focus\":\"JournalNote courte liée depuis la démonstration. #demo fin1 fin2\"}",
+  "B1b_shortcutsSuspendedDuringDialog": "{\"paletteOpened\":false,\"dialogStillThere\":true}",
+  "B2_cancelKeepsAppOpen": "{\"dialog\":true,\"quits\":0,\"tabs\":1,\"dirty\":true,\"textKept\":true,\"banner\":\"\",\"status\":\"Modifié\"}",
+  "B3_secondRequestSavesAndQuits": "{\"quits\":0,\"dialog\":true,\"onDisk\":false,\"dirty\":true}",
+  "C0_autosave": true,
+  "C1_dialogWhenAutosaveOff": "{\"items\":[\"Journal — modifications non enregistrées (enregistrement automatique désactivé)\"],\"buttons\":[\"Annuler\",\"Quitter sans enregistrer\",\"Enregistrer et quitter\"],\"quits\":0}",
+  "C2_quitWithoutSaving": "{\"quits\":1,\"savesSince\":1,\"onDisk\":true}",
+  "D0_conflict": null,
+  "D1_conflictOffersNoSave": "{\"buttons\":[],\"items\":[]}",
+  "E0_closeDuringSave": "{\"saving\":true}",
+  "E1_tabKeptAndAsked": "{\"tabStillOpen\":true,\"title\":\"« Journal » a des modifications non enregistrées\",\"reason\":\"Échec de l'enregistrement : disque plein\",\"buttons\":[\"Annuler\",\"Fermer sans enregistrer\",\"Enregistrer et fermer\"]}",
+  "E2_textKept_errorVisible": "{\"text\":true,\"dirty\":true,\"saveError\":\"io\",\"retries\":1,\"banner\":\"Échec de l'enregistrement : disque plein Nouvel essai automatique tant que le document reste modifié.Réessayer maintenant\",\"status\":\"Échec de l'enregistrement · nouvel essai\"}",
+  "F1_retrySavedByItself": "{\"saveError\":null,\"error\":null,\"bannerHidden\":true,\"status\":\"Enregistré\",\"onDisk\":true}"
+ },
+ "errors": [
+  {
+   "step": 5,
+   "what": "{\"wait\": \"rocksyMock.quits===1\", \"timeout\": 5000}",
+   "error": "wait timed out: rocksyMock.quits===1"
+  },
+  {
+   "step": 32,
+   "what": "{\"wait\": \"rocksyMock.quits===3\", \"timeout\": 5000}",
+   "error": "wait timed out: rocksyMock.quits===3"
+  },
+  {
+   "step": 36,
+   "what": "{\"wait\": \"document.querySelector('.dialog')\", \"timeout\": 5000}",
+   "error": "wait timed out: document.querySelector('.dialog')"
+  },
+  {
+   "step": 38,
+   "what": "{\"click\": \".dialog button[data-choice='cancel']\"}",
+   "error": "click target not found: .dialog button[data-choice='cancel']"
+  },
+  {
+   "step": 39,
+   "what": "{\"click\": \".banner button[data-act='overwrite']\"}",
+   "error": "click target not found: .banner button[data-act='overwrite']"
+  }
+ ],
+ "csp": []
+}

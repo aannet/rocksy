@@ -9,7 +9,6 @@ const en: Translation<typeof fr> = {
   "links.networkRefused": "Link to a network path: not opened ({target})",
   "links.notOpened": "Link not opened: {detail}",
   "links.noVault": "No vault open: links are computed inside a vault.",
-  "links.noNote": "No active note.",
   "links.outside": "File outside the vault: its links are not indexed.",
   "links.unavailable": "Links unavailable: {message}",
   "links.incoming": "Incoming links",

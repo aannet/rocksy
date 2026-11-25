@@ -1,0 +1,19 @@
+{
+ "scenario": "lat-c-before",
+ "saved": {
+  "attachMs": 1188,
+  "setup": "{\"chars\":309938,\"autosave\":true}",
+  "closed_1": "{\"n\":119,\"update\":{\"median\":2.5,\"p95\":3.5,\"max\":7.6},\"withLayout\":{\"median\":2.6,\"p95\":3.6,\"max\":8},\"panelRenders\":0}",
+  "closed_2": "{\"n\":119,\"update\":{\"median\":2.2,\"p95\":3.5,\"max\":4.6},\"withLayout\":{\"median\":2.3,\"p95\":3.6,\"max\":4.7},\"panelRenders\":0}",
+  "closed_3": "{\"n\":119,\"update\":{\"median\":2.4,\"p95\":3.5,\"max\":4},\"withLayout\":{\"median\":2.5,\"p95\":3.6,\"max\":4.2},\"panelRenders\":0}",
+  "closed_paced": "{\"n\":30,\"update\":{\"median\":3.2,\"p95\":4.1,\"max\":4.1},\"withLayout\":{\"median\":3.4,\"p95\":4.2,\"max\":4.3},\"panelRenders\":0}",
+  "closed": "True True"
+ },
+ "errors": [],
+ "exe": "<test area>\\wt-lot-c2\\before\\rocksy.exe",
+ "pids": [
+  39620
+ ],
+ "csp": null,
+ "ourPidsStillAlive": []
+}

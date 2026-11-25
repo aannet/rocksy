@@ -8,7 +8,6 @@ const fr = {
   "links.networkRefused": "Lien vers un chemin réseau : non ouvert ({target})",
   "links.notOpened": "Lien non ouvert : {detail}",
   "links.noVault": "Aucun vault ouvert : les liens sont calculés dans un vault.",
-  "links.noNote": "Aucune note active.",
   "links.outside": "Fichier hors vault : ses liens ne sont pas indexés.",
   "links.unavailable": "Liens indisponibles : {message}",
   "links.incoming": "Liens entrants",
