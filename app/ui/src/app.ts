@@ -345,6 +345,7 @@ export class App implements EditorHost {
   private marksSent = false;
   private pendingMarks: [string, number][] = [];
   private epochN = 0;
+  private readonly treeListeners = new Set<() => void>();
   private sessionTimer = 0;
   private statusTimer = 0;
   private toastTimer = 0;
@@ -1130,7 +1131,18 @@ export class App implements EditorHost {
     this.sidebar?.focusFilter();
   }
 
+  /** Calls `cb` after every change of `tree` or `vaultRoot`; returns the unsubscribe function. */
+  onTreeChange(cb: () => void): () => void {
+    this.treeListeners.add(cb);
+    return () => void this.treeListeners.delete(cb);
+  }
+
+  private treeChanged(): void {
+    for (const cb of [...this.treeListeners]) cb();
+  }
+
   async openVault(path: string): Promise<void> {
+    this.sidebar?.closeMenu();
     const t0 = performance.now();
     const previous = this.vaultRoot;
     // Changing vault: the backend stops following the previous one and releases its index.
@@ -1150,6 +1162,7 @@ export class App implements EditorHost {
     if (!previous || !samePath(previous, path)) this.sidebar?.resetFilter();
     this.updateStatus();
     this.panelChanged();
+    this.treeChanged();
     // The index is requested at the same time as the tree, in either order: the backend makes one listing serve
     // both and never drops the index pass of the vault being opened (see CONTRACT.md, `build_tags`).
     const opening = this.backend.openVault(path);
@@ -1176,6 +1189,7 @@ export class App implements EditorHost {
         this.reserveSidebar();
         this.refreshOutside();
         this.panelChanged();
+        this.treeChanged();
         void this.backend.closeVault(path).catch(() => undefined);
       }
     }
@@ -1183,6 +1197,7 @@ export class App implements EditorHost {
   }
 
   closeVault(): void {
+    this.sidebar?.closeMenu();
     const closed = this.vaultRoot;
     this.vaultRoot = null;
     this.dormantVault = null;
@@ -1201,6 +1216,7 @@ export class App implements EditorHost {
     this.sidebar?.setTree(null);
     this.updateStatus();
     this.panelChanged();
+    this.treeChanged();
     this.queueSession();
     // The backend stops the watcher and the reconciliations of this vault, persists and releases its index.
     if (closed) void this.backend.closeVault(closed).catch(() => undefined);
@@ -1213,6 +1229,7 @@ export class App implements EditorHost {
     if (samePaths) {
       // Same set of files: links and images resolve as before. Nothing is rebuilt, images are not recreated.
       this.sidebar?.setTree(tree, true);
+      this.treeChanged();
       return;
     }
     const hadIndex = !!this.index;
@@ -1224,6 +1241,7 @@ export class App implements EditorHost {
     this.refreshPreviews();
     // A canvas shown before the tree was known could not resolve its files: mount it again, once.
     if (!hadIndex) for (const p of this.panes) if (p.active?.kind === "canvas" && p.active.loaded && !p.active.outside) p.show();
+    this.treeChanged();
   }
 
   /** Forgets the cached tag list (`tags-ready`, `index-ready`, a save, a vault change): the next use asks the backend once. */

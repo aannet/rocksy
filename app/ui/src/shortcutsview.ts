@@ -126,9 +126,20 @@ export const FIELD_KEYS: readonly { title: TextKey; file: string; command?: stri
   },
   { title: "shortcuts.tagField", file: "sidebar.ts", rows: [["shortcuts.clearFilter", ["Escape"]]] },
   {
+    title: "shortcuts.treeMenu",
+    file: "contextmenu.ts",
+    rows: [
+      ["shortcuts.nextItem", ["ArrowDown"]],
+      ["shortcuts.previousItem", ["ArrowUp"]],
+      ["shortcuts.runItem", ["Enter"]],
+      ["shortcuts.closeMenu", ["Escape"]],
+    ],
+  },
+  {
     title: "shortcuts.dialogs",
     file: "dialog.ts",
     rows: [
+      ["shortcuts.confirmName", ["Enter"]],
       ["shortcuts.cancelDialog", ["Escape"]],
       ["shortcuts.nextButton", ["Tab"]],
       ["shortcuts.previousButton", ["Shift-Tab"]],
