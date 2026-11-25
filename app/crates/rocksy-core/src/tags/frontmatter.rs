@@ -212,6 +212,39 @@ fn line_links(line_idx: usize, line: &str, out: &mut Vec<(u32, LinkHit)>) {
     }
 }
 
+/// The quote (`"` or `'`) of the quoted value of a frontmatter `line` that
+/// contains byte `at`, found the way [`line_links`] finds the values; `None`
+/// when `at` is in no quoted value. For the move engine, which may not put
+/// some characters in such a value.
+pub(crate) fn quote_around(line: &str, at: usize) -> Option<char> {
+    let b = line.as_bytes();
+    let mut prev: Option<u8> = None;
+    let mut i = 0;
+    while i < b.len() && i <= at {
+        let c = b[i];
+        match c {
+            b' ' | b'\t' => {
+                i += 1;
+                continue;
+            }
+            b'#' if prev.is_none() || is_ws(b[i - 1]) => return None,
+            b'"' | b'\'' if matches!(prev, None | Some(b':' | b'-' | b'[' | b',' | b'{' | b'?')) => {
+                let (close, _) = closing_quote(b, i + 1, c)?;
+                if i < at && at < close {
+                    return Some(c as char);
+                }
+                prev = Some(c);
+                i = close + 1;
+                continue;
+            }
+            _ => {}
+        }
+        prev = Some(c);
+        i += 1;
+    }
+    None
+}
+
 /// Wikilinks and embeds written in quoted values of the frontmatter that
 /// closes at `close_line`: (line, link), in document order.
 pub(crate) fn frontmatter_links(lines: &[&str], close_line: usize, out: &mut Vec<(u32, LinkHit)>) {

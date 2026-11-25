@@ -238,6 +238,49 @@ impl VaultGuard {
         self.style == PathStyle::Windows
     }
 
+    /// The vault root, as given in `Tree.root`.
+    pub fn root(&self) -> &str {
+        &self.root
+    }
+
+    /// Relative path of every listed file (folders aside), in no order.
+    pub(crate) fn listed_files(&self) -> impl Iterator<Item = &str> {
+        self.entries.iter().filter(|(_, dir)| !**dir).map(|(rel, _)| rel.as_str())
+    }
+
+    /// The absolute path of a relative one, as the guard builds it.
+    pub(crate) fn abs(&self, rel: &str) -> PathBuf {
+        if rel.is_empty() {
+            PathBuf::from(&self.root)
+        } else {
+            PathBuf::from(join_rel_for(&self.root, rel, self.windows()))
+        }
+    }
+
+    /// The guard of the same vault once the entry `from` (relative) has been
+    /// moved to `to`: its entries and everything below them are listed under
+    /// the new path. Used to check, right before each write, the notes an
+    /// operation rewrites after its move; the disk is still checked by every
+    /// method.
+    pub(crate) fn after_move(&self, from: &str, to: &str) -> VaultGuard {
+        let prefix = format!("{from}/");
+        let entries = self
+            .entries
+            .iter()
+            .map(|(rel, dir)| {
+                let moved = if rel == from {
+                    to.to_string()
+                } else if let Some(rest) = rel.strip_prefix(&prefix) {
+                    format!("{to}/{rest}")
+                } else {
+                    rel.clone()
+                };
+                (moved, *dir)
+            })
+            .collect();
+        VaultGuard { root: self.root.clone(), canonical_root: self.canonical_root.clone(), entries, style: self.style }
+    }
+
     /// Rules 1 and 2, and membership of the listed tree: the relative path and
     /// kind of a path sent by the caller. No file-system access.
     fn listed(&self, abs: &str) -> Result<(String, EntryKind)> {
