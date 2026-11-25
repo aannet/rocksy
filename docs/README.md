@@ -32,6 +32,7 @@ Status values: `normative` (the rule; code and tests follow it), `living` (kept 
 | `docs/status.md` | living | release 0.2.1 | Unverified items, known defects, open findings, owner-only measurements |
 | `docs/handoffs/code-signing.md` | living | not applicable | Open handoff: signing `rocksy.exe` |
 | `docs/handoffs/2026-11-25_acceptance-feedback-0.2.1.md` | living | release 0.2.1 | Open handoff: requested changes, impact, lots and order |
+| `docs/handoffs/2026-11-25_night-run.md` | living | release 0.2.1 | Open handoff: unattended run of waves W1 to W5, state and gates |
 | `release/README.md` | living | release 0.2.1 | Install and usage, shipped with the release |
 | `app/crates/rocksy-core/README.md`, `app/ui/README.md` | living | 0.2.1 | French component readmes (no header), moved with the code, not translated |
 | `docs/archive/` | historical | not applicable | First sessions: plan, audits, spikes, dashboard (French, untouched) |
