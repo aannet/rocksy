@@ -257,11 +257,13 @@ input { font: inherit; color: inherit; }
 .tree-row.is-dir .ti { color: #6f9be0; }
 .tree-row .tn { overflow: hidden; text-overflow: ellipsis; }
 .tree-row .tx { color: var(--faint); font-size: 10.5px; text-transform: uppercase; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; margin-left: auto; flex: none; }
-.tree-foot { flex: none; padding: 4px 10px; font-size: 11.5px; color: var(--faint); border-top: 1px solid var(--border); display: flex; justify-content: space-between; }
+.tree-foot { flex: none; padding: 4px 10px; font-size: 11.5px; color: var(--faint); border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; }
+.tree-empty { padding: 6px 12px; color: var(--faint); }
 
-.tags-search { margin: 8px; display: flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0 8px; color: var(--faint); flex: none; }
-.tags-search:focus-within { border-color: var(--accent); }
-.tags-search input { flex: 1; background: none; border: 0; outline: none; height: 28px; min-width: 0; color: var(--text); }
+.tags-search, .tree-search { margin: 8px; display: flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0 8px; color: var(--faint); flex: none; }
+.tags-search:focus-within, .tree-search:focus-within { border-color: var(--accent); }
+.tags-search input, .tree-search input { flex: 1; background: none; border: 0; outline: none; height: 28px; min-width: 0; color: var(--text); }
+.tree-search { margin-bottom: 2px; }
 .tags-mode { display: flex; gap: 4px; margin: 0 8px 6px; flex: none; }
 .tags-mode button { flex: 1; padding: 3px 0; border-radius: 5px; color: var(--text-muted); border: 1px solid var(--border); font-size: 12px; }
 .tags-mode button.is-on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }

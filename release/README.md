@@ -65,12 +65,14 @@ Commands and labels are given in English, followed by the French label in parent
 | Save | Ctrl+S, and autosave 2 s after the last keystroke (can be turned off in the status bar) |
 | Search the vault | Ctrl+Shift+F or the magnifier: search as you type, case and accents ignored, words combined with AND. `"exact phrase"`, `-word` to exclude, `path:text`, `tag:a/b` |
 | Links of a note | "Links of the note" ("Liens de la note") tab of the side panel: incoming links (backlinks) and outgoing links of the active note; Ctrl+P > "Unresolved links" ("Liens non résolus") |
+| Filter the file tree (from 0.3.0) | Field above the tree, or Ctrl+Shift+H (Ctrl+Maj+H), or Ctrl+P > "Filter the files of the tree" ("Filtrer les fichiers de l'arborescence"): part of a name, case and accents ignored, several words combined with AND (folder names too, not paths). Enter opens the first matching file; Esc clears, then returns to the note |
 | Tags | Tag panel: filter, click a tag to see its fragments, click a fragment to open the note at the exact spot |
 | Canvas, `.txt` and other non-Markdown files | Read-only (padlock on the tab) |
 | Close | The close button first saves everything that is modified. If a save is impossible, or if autosave is turned off, Rocksy asks: save, quit without saving, or cancel |
 
 ## What's new in 0.3.0 (not released)
 
+- **Filter field above the file tree** (Ctrl+Shift+H), to narrow the tree to the files and folders whose name matches.
 - **English interface**, next to the French one, chosen from the command palette (see "Interface language").
 - **List of keyboard shortcuts**, from the command palette.
 - **Shortcuts need their exact keys.** An extra modifier no longer triggers a shortcut: Ctrl+Shift+E no longer toggles Live Preview, Ctrl+Shift+S, Ctrl+Shift+O, Ctrl+Shift+W and Ctrl+Shift+P no longer run the command of the shorter combination.

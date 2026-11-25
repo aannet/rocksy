@@ -1,0 +1,661 @@
+{
+ "app": {
+  "dataDir": "{IT}\\data-tf-x20",
+  "args": []
+ },
+ "before": [
+  {
+   "py": "write",
+   "path": "{IT}\\v-tf\\Alpha.md",
+   "text": "# Alpha\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\v-tf\\Beta.md",
+   "text": "# Beta\n"
+  }
+ ],
+ "steps": [
+  {
+   "py": "hash",
+   "dir": "{VAULTS}\\x20",
+   "save": "h0"
+  },
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 30000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "(()=>{if(rocksy.autosave) rocksy.toggleAutosave();return rocksy.autosave})()",
+   "save": "autosaveOff"
+  },
+  {
+   "eval": "(async()=>{const n=await T.addVault(T.ref('x20'));return n})()",
+   "save": "entries"
+  },
+  {
+   "wait": "rocksy.indexInfo && rocksy.indexInfo.searchReady && !rocksy.tagsProgress && !rocksy.tree.fromSnapshot",
+   "timeout": 300000,
+   "save": "indexWaitMs"
+  },
+  {
+   "eval": "(async()=>{await rocksy.showSidebar('files');await rocksy.openPath(T.vault('01_WORK','__DAILY NOTES SYNTH.md'));return 1})()"
+  },
+  {
+   "sleep": 4000
+  },
+  {
+   "eval": "(()=>{rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "eval": "(()=>{window.__calls=[];const b=rocksy.backend;const names=Object.keys(b);let n=0;for(const k of names){const f=b[k];if(k!=='constructor'&&typeof f==='function'){b[k]=(...a)=>{__calls.push(k);return f.apply(b,a)};n++}}return n})()",
+   "save": "wrapped"
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "before"
+  },
+  {
+   "key": "h",
+   "mods": "ctrl+shift"
+  },
+  {
+   "wait": "document.activeElement===rocksy.sidebar.filterInput",
+   "timeout": 4000
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "afterShortcut"
+  },
+  {
+   "eval": "(()=>{window.__m=[];const i=rocksy.sidebar.filterInput;if(i.__hooked)return 0;i.__hooked=1;let t0=0,last;i.addEventListener('keydown',()=>{t0=performance.now()},true);i.addEventListener('input',()=>{const s=t0,h=rocksy.metrics.treeFilterMs,v=i.value,rows=rocksy.sidebar.rows.length,fresh=h!==last;last=h;requestAnimationFrame(()=>setTimeout(()=>__m.push({q:v,handlerMs:h,toFrameMs:+(performance.now()-s).toFixed(1),rows,fresh}),0))});return 1})()"
+  },
+  {
+   "eval": "(()=>{window.__calls.length=0;return 1})()"
+  },
+  {
+   "type": "budget 0012",
+   "delay": 200
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "typed"
+  },
+  {
+   "shot": "tf-x20-typed.png"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "type": "revue",
+   "delay": 200
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "type": "réunion",
+   "delay": 200
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "type": "plan 00",
+   "delay": 200
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "type": "e",
+   "delay": 200
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "type": "00",
+   "delay": 200
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "type": "xyzq",
+   "delay": 200
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "noMatch"
+  },
+  {
+   "shot": "tf-x20-empty.png"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "type": "daily notes",
+   "delay": 200
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "key": "Backspace"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "key": "Backspace"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "key": "Backspace"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "key": "Backspace"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "key": "Backspace"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "key": "Backspace"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "afterTyping"
+  },
+  {
+   "eval": "JSON.stringify(window.__m)",
+   "save": "keystrokes"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.setTree(rocksy.tree);window.__m=[];return rocksy.metrics.treeBuildMs})()"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "type": "a"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "JSON.stringify(window.__m.filter(m=>m.q==='a')[0])",
+   "collect_eval": "firstKeystroke"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.setTree(rocksy.tree);window.__m=[];return rocksy.metrics.treeBuildMs})()"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "type": "a"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "JSON.stringify(window.__m.filter(m=>m.q==='a')[0])",
+   "collect_eval": "firstKeystroke"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.setTree(rocksy.tree);window.__m=[];return rocksy.metrics.treeBuildMs})()"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "type": "a"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "JSON.stringify(window.__m.filter(m=>m.q==='a')[0])",
+   "collect_eval": "firstKeystroke"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.setTree(rocksy.tree);window.__m=[];return rocksy.metrics.treeBuildMs})()"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "type": "a"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "JSON.stringify(window.__m.filter(m=>m.q==='a')[0])",
+   "collect_eval": "firstKeystroke"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.setTree(rocksy.tree);window.__m=[];return rocksy.metrics.treeBuildMs})()"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "type": "a"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "JSON.stringify(window.__m.filter(m=>m.q==='a')[0])",
+   "collect_eval": "firstKeystroke"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.setTree(rocksy.tree);window.__m=[];return rocksy.metrics.treeBuildMs})()"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "type": "a"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "JSON.stringify(window.__m.filter(m=>m.q==='a')[0])",
+   "collect_eval": "firstKeystroke"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.setTree(rocksy.tree);window.__m=[];return rocksy.metrics.treeBuildMs})()"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "type": "a"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "JSON.stringify(window.__m.filter(m=>m.q==='a')[0])",
+   "collect_eval": "firstKeystroke"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.setTree(rocksy.tree);window.__m=[];return rocksy.metrics.treeBuildMs})()"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "type": "a"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "JSON.stringify(window.__m.filter(m=>m.q==='a')[0])",
+   "collect_eval": "firstKeystroke"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "eval": "(()=>{window.__calls.length=0;rocksy.sidebar.filterInput.focus();return 1})()"
+  },
+  {
+   "type": "daily notes",
+   "delay": 40
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "beforeFolderClick"
+  },
+  {
+   "click": ".tree-row.is-dir"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "folderClosed"
+  },
+  {
+   "click": ".tree-row.is-dir"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "folderReopened"
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.filterInput.focus();return 1})()"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "escapeClears"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "escapeToEditor"
+  },
+  {
+   "key": "h",
+   "mods": "ctrl+shift"
+  },
+  {
+   "wait": "document.activeElement===rocksy.sidebar.filterInput",
+   "timeout": 4000
+  },
+  {
+   "type": "budget 0012"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "beforeEnter"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 1200
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "enterOpens"
+  },
+  {
+   "key": "h",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "ctrlHOnly"
+  },
+  {
+   "key": "h",
+   "mods": "ctrl+shift+alt"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "ctrlShiftAltH"
+  },
+  {
+   "eval": "(()=>{rocksy.toggleSidebar();rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "key": "h",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "fromHiddenSidebar"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "clearedReveals"
+  },
+  {
+   "eval": "JSON.stringify(window.rocksyCsp)",
+   "save": "csp2"
+  },
+  {
+   "py": "close",
+   "waitMs": 15000,
+   "report": "closeResult"
+  },
+  {
+   "restart": {
+    "args": []
+   }
+  },
+  {
+   "wait": "window.rocksy && rocksy.sidebar && rocksy.tree && rocksy.sidebar.rows.length",
+   "timeout": 60000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "(()=>{if(rocksy.sidebar.tab!=='files')rocksy.sidebar.setTab('files');return JSON.stringify({fromSnapshot:rocksy.tree.fromSnapshot,value:rocksy.sidebar.filterInput.value})})()",
+   "save": "relaunch"
+  },
+  {
+   "key": "h",
+   "mods": "ctrl+shift"
+  },
+  {
+   "wait": "document.activeElement===rocksy.sidebar.filterInput",
+   "timeout": 4000
+  },
+  {
+   "type": "budget 0012"
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "snapshotTyped"
+  },
+  {
+   "shot": "tf-x20-snapshot.png"
+  },
+  {
+   "py": "hash",
+   "dir": "{VAULTS}\\x20",
+   "save": "h1"
+  },
+  {
+   "py": "diff",
+   "a": "h0",
+   "b": "h1",
+   "report": "x20Diff"
+  },
+  {
+   "py": "write",
+   "path": "{VAULTS}\\x20\\01_WORK\\Budget 0012 ajout externe.md",
+   "text": "# ajout externe pour le scenario\n"
+  },
+  {
+   "wait": "!rocksy.tree.fromSnapshot",
+   "timeout": 60000,
+   "save": "checkedTreeWaitMs"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "checkedTree"
+  },
+  {
+   "py": "delete",
+   "path": "{VAULTS}\\x20\\01_WORK\\Budget 0012 ajout externe.md"
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "eval": "(async()=>{await T.addVault(T.it('v-tf'));return 1})()",
+   "save": "secondVault"
+  },
+  {
+   "sleep": 800
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "afterVaultChange"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='alp';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value,focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)),selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null,tab:sb.tab,hidden:document.getElementById('sidebar').hidden,rows:sb.rows.length,first:sb.rows.slice(0,4).map(r=>r.path),inDom:document.querySelectorAll('.tree-row').length,foot:document.querySelector('.tree-foot').textContent,empty:(document.querySelector('.tree-empty')||{}).textContent||null,fromSnapshot:rocksy.tree&&rocksy.tree.fromSnapshot,calls:window.__calls&&window.__calls.slice(),expanded:[...sb.expanded],stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot),active:rocksy.activeDoc()&&rocksy.activeDoc().name,dialog:!!document.querySelector('.dialog')})})()",
+   "save": "secondVaultFiltered"
+  },
+  {
+   "eval": "(()=>{rocksy.closeVault();return rocksy.sidebar.filterInput.value})()",
+   "save": "afterClose"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "JSON.stringify(window.rocksyCsp)",
+   "save": "csp1"
+  },
+  {
+   "py": "close",
+   "waitMs": 15000,
+   "report": "closeResult2"
+  }
+ ]
+}

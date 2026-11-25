@@ -27,6 +27,7 @@ Sous Tauri, l'interface utilise l'API globale (`withGlobalTauri`) : `window.__TA
 | `src/dialog.ts` | Dialogue de l'application (fermeture avec modifications non enregistrées) ; jamais `window.confirm` |
 | `src/shortcuts.ts` | Déclarations des raccourcis de l'application, correspondance clavier, noms de touches traduits |
 | `src/shortcutsview.ts` | Liste des raccourcis (`view.shortcuts`), en lecture seule, chargée à la première ouverture |
+| `src/treefilter.ts` | Filtre de l'arborescence : correspondance des noms et construction des lignes (sans DOM) |
 | `src/vaultevents.ts` | Filtre des événements d'index par vault |
 | `src/i18n/` | Langues de l'interface (français, anglais) : un catalogue par fonction et par langue, `index.ts` pour le choix, la recherche, les pluriels et les nombres (voir « Langues ») |
 | `src/editor/mdlang.ts` | Grammaire : `@lezer/markdown` + GFM + frontmatter, wikilinks, embeds, `==surligné==`, tags |
@@ -60,6 +61,7 @@ Règles : `../../docs/specs/i18n.md`. Pour ajouter une chaîne : l'écrire dans 
 Ctrl+S enregistrer · Ctrl+Maj+F rechercher dans le vault · Ctrl+O ouvrir une note · Ctrl+P palette · Ctrl+W fermer l'onglet · Ctrl+Tab onglet suivant · Ctrl+E Live Preview / source · Ctrl+\ deux volets · Ctrl+F rechercher · Ctrl+B / Ctrl+I gras / italique · Ctrl+clic sur un tag : panneau des tags. La liste complète est dans l'application : palette, « Raccourcis clavier ».
 
 Règles : `../../docs/specs/keyboard-shortcuts.md`. Un raccourci d'application se déclare en une ligne dans `APP_SHORTCUTS` (`src/shortcuts.ts`) sous l'identifiant de sa commande ; il est sans effet et non listé tant que la commande n'existe pas. Les modificateurs sont exacts. Raccourcis d'éditeur de Rocksy : `ROCKSY_EDITOR_KEYS` (`src/editor/editor.ts`). Touches d'une liste, d'un champ ou d'un dialogue : ajouter leurs lignes à `FIELD_KEYS` (`src/shortcutsview.ts`), un test compare avec les sources.
+Ctrl+S enregistrer · Ctrl+Maj+F rechercher dans le vault · Ctrl+Maj+H filtrer l'arborescence · Ctrl+O ouvrir une note · Ctrl+P palette · Ctrl+W fermer l'onglet · Ctrl+Tab onglet suivant · Ctrl+E Live Preview / source · Ctrl+\ deux volets · Ctrl+F rechercher · Ctrl+B / Ctrl+I gras / italique · Ctrl+clic sur un tag : panneau des tags.
 
 ## Tests dans Edge headless
 
@@ -81,9 +83,10 @@ Il n'y a pas de navigateur sous WSL. `tools/run.sh <scénario>…` copie `dist/`
 | `readonly` | Lecture seule (`FileContent.readOnly`), chemin refusé, fichier trop gros, liens et images en chemin réseau |
 | `reload` | Frappe pendant un rechargement, fichier supprimé, `tree-updated` sans changement de chemins, événements d'un autre vault, panneau des liens et `linksGeneration`, filtre des tags en cache, écouteurs du canvas, `close_vault`, `firstFile` |
 | `security` | Canvas hostile, cellule de tableau pathologique |
+| `treefilter` | Filtre de l'arborescence : frappe, dossiers, Échap, Entrée, Ctrl+Maj+H, palette, mise à jour de l'arbre, changement de vault, durée par frappe sur ~19 000 entrées |
 | `i18n` | Les deux langues : textes de l'interface en anglais (aucun français hors contenu), sélecteur, application au démarrage suivant sans rechargement |
 
-App réelle (WebView2 + cœur Rust) : `tools/run-app.sh <scénario>…` joue les scénarios de `tools/app/` (`it-*` pour la 0.1, `is-*` pour la recherche et les liens, `a5-*` pour les correctifs d'audit de la 0.2.1) avec un profil `ROCKSY_DATA_DIR` neuf sous le dossier d'essai ; résultats dans `...\ui\shots-app\`. L'exe joué est par défaut celui de `rocksy-test\wip` (jamais celui de `bin`, qu'Alec utilise). Variables (chemins Windows) : `ROCKSY_EXE` (exe à essayer), `ROCKSY_IT` (dossier d'essai : profils et copies de travail, par défaut `rocksy-test\it`), `ROCKSY_VAULTS` (dossier visé par `T.ref()` : y mettre des copies pour ne jamais ouvrir les vaults de référence). À la fin de chaque scénario, le pilote relève les violations de la politique de sécurité du contenu (`window.rocksyCsp`, aucune attendue ; `"allowCspLog": true` dans un scénario qui injecte volontairement du contenu hostile), les erreurs de console et les requêtes sorties de l'application.
+App réelle (WebView2 + cœur Rust) : `tools/run-app.sh <scénario>…` joue les scénarios de `tools/app/` (`it-*` pour la 0.1, `is-*` pour la recherche et les liens, `a5-*` pour les correctifs d'audit de la 0.2.1, `tf-x20` pour le filtre de l'arborescence) avec un profil `ROCKSY_DATA_DIR` neuf sous le dossier d'essai ; résultats dans `...\ui\shots-app\`. L'exe joué est par défaut celui de `rocksy-test\wip` (jamais celui de `bin`, qu'Alec utilise). Variables (chemins Windows) : `ROCKSY_EXE` (exe à essayer), `ROCKSY_IT` (dossier d'essai : profils et copies de travail, par défaut `rocksy-test\it`), `ROCKSY_VAULTS` (dossier visé par `T.ref()` : y mettre des copies pour ne jamais ouvrir les vaults de référence). À la fin de chaque scénario, le pilote relève les violations de la politique de sécurité du contenu (`window.rocksyCsp`, aucune attendue ; `"allowCspLog": true` dans un scénario qui injecte volontairement du contenu hostile), les erreurs de console et les requêtes sorties de l'application.
 
 Langue : le réglage de scénario `app.lang` (`fr` par défaut, ou `en`) fixe la langue système de la WebView (`--lang`) ; `i18n-en` et `i18n-fr` vérifient les deux langues, la détection et le changement.
 
