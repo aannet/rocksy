@@ -1,0 +1,417 @@
+{
+ "steps": [
+  {
+   "nav": "{DIST}?open=00__DEMO/Live%20Preview.md"
+  },
+  {
+   "wait": "window.rocksyReady && window.rocksy.tree && !window.rocksy.tree.fromSnapshot && rocksyMock.tagsReady && document.querySelector('.cm-title-input')",
+   "timeout": 30000
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "(()=>{window.H={v:()=>rocksy.focused.view,in:()=>rocksy.focused.view.dom.querySelector('.cm-title-input'),\nst(){const v=H.v(),i=H.in(),p=v.dom.querySelector('.cm-title-plain'),r=v.dom.querySelector('.cm-title-reason'),a=document.activeElement,d=document.querySelector('.dialog'),doc=rocksy.activeDoc();\nreturn {name:doc&&doc.name,tab:document.querySelector('.pane.is-focused .tab.is-active .tab-name')?.textContent,status:document.querySelector('.st-path').textContent,input:i&&{value:i.value,hidden:i.hidden,disabled:i.disabled,invalid:i.getAttribute('aria-invalid')},plain:p&&!p.hidden?[p.textContent,p.title]:null,reason:r&&!r.hidden?r.textContent:null,focus:a===i?'title':a===v.contentDOM?'editor':a.tagName+'.'+a.className,sel:[v.state.selection.main.anchor,v.state.selection.main.head],dirty:doc&&doc.dirty,len:v.state.doc.length,toast:document.querySelector('.st-toast').textContent,dialog:d?d.querySelector('h2').textContent:null,scroll:Math.round(v.scrollDOM.scrollTop),calls:rocksyMock.calls.filter(c=>c==='plan_move'||c==='apply_plan').length}},\nfirst(){const v=H.v();const c=v.contentDOM.firstElementChild;const l=v.contentDOM.querySelector('.cm-title').getBoundingClientRect();const n=v.contentDOM.querySelector('.cm-title').nextElementSibling;return {firstIsTitle:c.classList.contains('cm-title'),h:Math.round(l.height),next:n&&n.className,nextBelow:n&&n.getBoundingClientRect().top>=l.bottom-1,left:[Math.round(H.in().getBoundingClientRect().left),Math.round(v.contentDOM.querySelector('.cm-line')?.getBoundingClientRect().left||0)]}}};return 1})()"
+  },
+  {
+   "eval": "JSON.stringify([H.st(),H.first()])",
+   "save": "T1_open"
+  },
+  {
+   "shot": "title-open.png"
+  },
+  {
+   "eval": "(()=>{const v=H.v();v.focus();v.dispatch({selection:{anchor:40,head:46}});return 1})()"
+  },
+  {
+   "click": ".cm-title-input"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "key": "End"
+  },
+  {
+   "eval": "JSON.stringify(H.st())",
+   "save": "T2_clicked"
+  },
+  {
+   "type": " a/b",
+   "delay": 20
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "JSON.stringify(H.st())",
+   "save": "T2_forbidden"
+  },
+  {
+   "shot": "title-forbidden.png"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "JSON.stringify(H.st())",
+   "save": "T2_enterRefused"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "JSON.stringify(H.st())",
+   "save": "T2_escape"
+  },
+  {
+   "click": ".cm-title-input"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "key": "a",
+   "mods": "ctrl"
+  },
+  {
+   "type": "Callouts",
+   "delay": 20
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "JSON.stringify(H.st())",
+   "save": "T3_exists"
+  },
+  {
+   "eval": "(()=>{window.L=[];for(const t of ['mousedown','focusin','focusout'])document.addEventListener(t,e=>L.length<40&&L.push(t+' '+(e.target.className||e.target.nodeName)),true);return 1})()"
+  },
+  {
+   "click": ".cm-content .cm-line",
+   "dx": 40
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "eval": "JSON.stringify({st:H.st(),L:L.slice()})",
+   "save": "T3_blurRefused"
+  },
+  {
+   "eval": "(()=>{const v=H.v();v.focus();v.dispatch({selection:{anchor:40,head:46}});return 1})()"
+  },
+  {
+   "eval": "(()=>{window.__before={text:H.v().state.doc.toString(),back:null};return 1})()"
+  },
+  {
+   "click": ".cm-title-input"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "key": "a",
+   "mods": "ctrl"
+  },
+  {
+   "type": "Essai Live",
+   "delay": 15
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "JSON.stringify(H.st())",
+   "save": "T4_afterEnterEarly"
+  },
+  {
+   "eval": "(async()=>{for(let i=0;i<100&&document.querySelector('.dialog');i++){document.querySelector('.dialog-buttons [data-choice=apply]')?.click();await new Promise(r=>setTimeout(r,50))}return 1})()"
+  },
+  {
+   "wait": "!rocksy.fileOps.running && rocksy.activeDoc().name==='Essai Live' && H.in().value==='Essai Live' && !H.in().hidden",
+   "timeout": 8000
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "JSON.stringify({st:H.st(),same:H.v().state.doc.toString()===window.__before.text})",
+   "save": "T4_renamed"
+  },
+  {
+   "eval": "(()=>{H.v().focus();return 1})()"
+  },
+  {
+   "type": "zz"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "key": "z",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "JSON.stringify({same:H.v().state.doc.toString()===window.__before.text,st:H.st()})",
+   "save": "T4_ctrlZ"
+  },
+  {
+   "sleep": 2600
+  },
+  {
+   "eval": "(()=>{const v=H.v();v.focus();v.dispatch({selection:{anchor:0},scrollIntoView:true});window.__len=v.state.doc.length;return 1})()"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "key": "ArrowUp"
+  },
+  {
+   "sleep": 80
+  },
+  {
+   "key": "Backspace"
+  },
+  {
+   "sleep": 80
+  },
+  {
+   "key": "ArrowLeft"
+  },
+  {
+   "sleep": 80
+  },
+  {
+   "eval": "JSON.stringify({st:H.st(),len:[window.__len,H.v().state.doc.length]})",
+   "save": "T5_startOfText"
+  },
+  {
+   "type": "X"
+  },
+  {
+   "sleep": 80
+  },
+  {
+   "eval": "JSON.stringify({head:H.v().state.doc.sliceString(0,20),first:H.first(),st:H.st()})",
+   "save": "T5_typeAtStart"
+  },
+  {
+   "key": "z",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 2600
+  },
+  {
+   "click": ".cm-title-input"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "key": "a",
+   "mods": "ctrl"
+  },
+  {
+   "type": "Essai Blur",
+   "delay": 15
+  },
+  {
+   "click": ".cm-content .cm-line",
+   "dx": 40
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "(async()=>{for(let i=0;i<100&&(document.querySelector('.dialog')||rocksy.fileOps.running);i++){document.querySelector('.dialog-buttons [data-choice=apply]')?.click();await new Promise(r=>setTimeout(r,50))}return 1})()"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "JSON.stringify(H.st())",
+   "save": "T6_blurRename"
+  },
+  {
+   "eval": "(async()=>{const a=rocksy.activeDoc();await rocksy.openPath(rocksyMock.root+'\\\\00__DEMO\\\\Callouts.md');await new Promise(r=>setTimeout(r,300));await rocksy.activate(a);window.__a=a;return 1})()"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "click": ".cm-title-input"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "key": "a",
+   "mods": "ctrl"
+  },
+  {
+   "type": "Essai Onglet",
+   "delay": 15
+  },
+  {
+   "click": ".tab[data-i=\"1\"] .tab-name"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(async()=>{for(let i=0;i<100&&(document.querySelector('.dialog')||rocksy.fileOps.running);i++){document.querySelector('.dialog-buttons [data-choice=apply]')?.click();await new Promise(r=>setTimeout(r,50))}return 1})()"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "JSON.stringify({st:H.st(),captured:window.__a.name,tabs:rocksy.docs().map(d=>d.name)})",
+   "save": "T7_tabSwitch"
+  },
+  {
+   "click": ".cm-title-input"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "key": "a",
+   "mods": "ctrl"
+  },
+  {
+   "type": "Essai Fenetre",
+   "delay": 15
+  },
+  {
+   "eval": "(()=>{window.__n=H.st().calls;document.hasFocus=()=>false;H.in().blur();return 1})()"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "JSON.stringify({st:H.st(),newCalls:H.st().calls-window.__n})",
+   "save": "T8_windowBlurSimulated"
+  },
+  {
+   "eval": "(()=>{delete document.hasFocus;H.in().focus();return 1})()"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "JSON.stringify({st:H.st(),newCalls:H.st().calls-window.__n})",
+   "save": "T8_escapeAfter"
+  },
+  {
+   "eval": "(async()=>{await rocksy.openPath(rocksyMock.bigPath);await new Promise(r=>setTimeout(r,600));return JSON.stringify([H.st(),H.first()])})()",
+   "save": "T9_longNote"
+  },
+  {
+   "shot": "title-frontmatter.png"
+  },
+  {
+   "eval": "(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const j=rocksy.activeDoc();const v=H.v();v.scrollDOM.scrollTop=4000;await w(500);const top=()=>{const r=v.scrollDOM.getBoundingClientRect();const p=v.posAtCoords({x:r.left+r.width/2,y:r.top+60});return [Math.round(v.scrollDOM.scrollTop),p==null?null:v.state.doc.lineAt(p).number]};const a=top();const other=rocksy.docs().find(d=>d!==j);await rocksy.activate(other);await w(400);await rocksy.activate(j);await w(700);return JSON.stringify({before:a,after:top()})})()",
+   "save": "T9_scrollRestore"
+  },
+  {
+   "eval": "(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const p=rocksy.activeDoc().path;await rocksy.openAt(p,200,0,4);await w(700);const v=H.v();const c=v.coordsAtPos(v.state.selection.main.anchor);const r=v.scrollDOM.getBoundingClientRect();return JSON.stringify({line:v.state.doc.lineAt(v.state.selection.main.head).number,offsetFromTop:c&&Math.round(c.top-r.top)})})()",
+   "save": "T9_openAt"
+  },
+  {
+   "eval": "(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const v=H.v();v.dispatch({selection:{anchor:0}});v.scrollDOM.scrollTop=0;await w(500);window.__n=H.st().calls;H.in().focus();H.in().value='Essai defile';H.in().dispatchEvent(new Event('input'));v.scrollDOM.scrollTop=6000;await w(700);const during={connected:!!H.in()&&H.in().isConnected,value:H.in()&&H.in().value,toast:document.querySelector('.st-toast').textContent};v.scrollDOM.scrollTop=0;await w(500);return JSON.stringify({during,after:H.st(),newCalls:H.st().calls-window.__n})})()",
+   "save": "T10_scrolledAway"
+  },
+  {
+   "eval": "(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const v=H.v();v.dispatch({selection:{anchor:v.state.doc.line(300).from},scrollIntoView:true});await w(400);v.dispatch({selection:{anchor:v.state.doc.line(300).from}});v.scrollDOM.scrollTop=0;await w(500);window.__n=H.st().calls;H.in().focus();H.in().value='Essai defile 2';H.in().dispatchEvent(new Event('input'));v.scrollDOM.scrollTop=6000;await w(700);const during={connected:!!H.in()&&H.in().isConnected,focus:document.activeElement.className,toast:document.querySelector('.st-toast').textContent};v.scrollDOM.scrollTop=0;await w(500);const out={during,after:H.st(),newCalls:H.st().calls-window.__n};H.in().focus();H.in().dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return JSON.stringify(out)})()",
+   "save": "T10_scrolledAwayCaretFar"
+  },
+  {
+   "eval": "(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const v=H.v();v.focus();v.dispatch({selection:{anchor:20000}});v.scrollDOM.scrollTop=0;await w(500);window.__n=H.st().calls;return 1})()"
+  },
+  {
+   "click": ".cm-title-input"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "key": "End"
+  },
+  {
+   "type": " suite?",
+   "delay": 30
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "eval": "JSON.stringify({st:H.st(),newCalls:H.st().calls-window.__n})",
+   "save": "T10_typedCaretFar"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "JSON.stringify(H.st())",
+   "save": "T10_escapeCaretFar"
+  },
+  {
+   "eval": "(async()=>{H.v().scrollDOM.scrollTop=0;await new Promise(r=>setTimeout(r,500));return 1})()"
+  },
+  {
+   "key": "e",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "JSON.stringify([H.st(),H.first()])",
+   "save": "T11_sourceMode"
+  },
+  {
+   "key": "e",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const d=rocksy.activeDoc();d.conflict='external';rocksy.titles.refresh();await w(100);const a=H.st();d.conflict=null;rocksy.titles.refresh();await w(100);return JSON.stringify([a,H.st()])})()",
+   "save": "T12_conflict"
+  },
+  {
+   "eval": "(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));rocksy.closeVault();await w(500);const a=H.st();return JSON.stringify([a])})()",
+   "save": "T13_outsideVault"
+  },
+  {
+   "shot": "title-plain.png"
+  },
+  {
+   "eval": "JSON.stringify(window.rocksyCsp||[])",
+   "save": "csp"
+  }
+ ]
+}

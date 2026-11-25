@@ -40,6 +40,8 @@ export interface FileOpsHost<D extends SyncDoc> {
   showSkipped(result: ApplyResult, canUndo: boolean): Promise<"undo" | "close">;
   /** The interrupted journal: undo it, dismiss it (confirmed), or decide later. */
   askJournal(journal: FileOpJournal): Promise<"undo" | "dismiss" | "later">;
+  /** `running` changed (the editable titles follow it). */
+  runningChanged?(): void;
 }
 
 /** The sentence for a refused or failed rename, move or undo, chosen on the stable code (never the message). */
@@ -156,14 +158,23 @@ export function previewLines(plan: MovePlan, root: string | null): { lines: stri
 }
 
 export class FileOps<D extends SyncDoc> {
-  /** An operation of this window is running (its documents are held). */
-  running = false;
+  private busy = false;
   /** The journal of the open vault as last read, or null. */
   journal: FileOpJournal | null = null;
   private clip: ClipEntry | null = null;
   private clipListeners = new Set<() => void>();
 
   constructor(private host: FileOpsHost<D>) {}
+
+  /** An operation of this window is running (its documents are held). */
+  get running(): boolean {
+    return this.busy;
+  }
+
+  set running(value: boolean) {
+    this.busy = value;
+    this.host.runningChanged?.();
+  }
 
   // ---------------------------------------------------------------- clipboard (cut here, copy in lot I)
 

@@ -1,0 +1,124 @@
+{
+ "app": {
+  "dataDir": "{IT}\\data-h-latency",
+  "args": []
+ },
+ "before": [
+  {
+   "py": "rmtree",
+   "path": "{IT}\\gl"
+  },
+  {
+   "py": "copytree",
+   "src": "{VAULTS}\\x1",
+   "dst": "{IT}\\gl"
+  }
+ ],
+ "steps": [
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 20000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "T.addVault(T.it('gl'))"
+  },
+  {
+   "wait": "rocksy.indexEvents.some(e=>!e.fromCache&&e.searchReady)",
+   "timeout": 60000
+  },
+  {
+   "sleep": 3000
+  },
+  {
+   "eval": "(async()=>{await T.open(T.vault('PERMANENT','scénario 000-17','synthèse 000-34','séance 000-65','revue 000-68','Outil note 00366.md'));await new Promise(r=>setTimeout(r,1500));T.lineEnd(20);return {title:T.count('.cm-title'),chars:T.text().length}})()",
+   "save": "small_note"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "type": "warm up ",
+   "delay": 40
+  },
+  {
+   "eval": "(()=>{rocksy.latencyStart();return 1})()"
+  },
+  {
+   "type": "abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz ",
+   "delay": 60
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "rocksy.latencyStop()",
+   "save": "small_1"
+  },
+  {
+   "eval": "(()=>{rocksy.latencyStart();return 1})()"
+  },
+  {
+   "type": "abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz ",
+   "delay": 60
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "rocksy.latencyStop()",
+   "save": "small_2"
+  },
+  {
+   "sleep": 3000
+  },
+  {
+   "eval": "(async()=>{await T.open(T.vault('01_WORK','__DAILY NOTES SYNTH.md'));await new Promise(r=>setTimeout(r,1500));T.lineEnd(20);return {title:T.count('.cm-title'),chars:T.text().length}})()",
+   "save": "big_note"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "type": "warm up ",
+   "delay": 40
+  },
+  {
+   "eval": "(()=>{rocksy.latencyStart();return 1})()"
+  },
+  {
+   "type": "abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz ",
+   "delay": 60
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "rocksy.latencyStop()",
+   "save": "big_1"
+  },
+  {
+   "eval": "(()=>{rocksy.latencyStart();return 1})()"
+  },
+  {
+   "type": "abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz ",
+   "delay": 60
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "rocksy.latencyStop()",
+   "save": "big_2"
+  },
+  {
+   "sleep": 3000
+  },
+  {
+   "py": "close",
+   "save": "closed"
+  }
+ ]
+}

@@ -9,10 +9,14 @@ import { rocksyMarkdown } from "./mdlang";
 import { enterBlock, flashEffect, flashField, livePreview, lpConfig, refreshEffect, type LpHost } from "./livepreview";
 import { listContinuation } from "./syntax";
 import { termHighlight } from "./termhl";
+import { titleExtension } from "./titlewidget";
+import type { Titles } from "../title";
 import type { TextKey } from "../i18n";
 
 export interface EditorHost extends LpHost {
   onUpdate(update: ViewUpdate): void;
+  /** The editable titles of the notes (none in the tests that only need a state). */
+  titles?: Titles<any>;
 }
 
 const highlight = HighlightStyle.define([
@@ -154,6 +158,7 @@ function shared(host: EditorHost): Extension {
     ext = [
       history(),
       EditorView.lineWrapping,
+      host.titles ? titleExtension(host.titles) : [],
       rocksyMarkdown,
       syntaxHighlighting(highlight),
       indentUnit.of("\t"),
