@@ -1,0 +1,482 @@
+# Spec: file operations in the tree
+
+Status: normative
+Last verified at: not implemented yet (target 0.4.0 and 0.5.0; no invariant has been verified, every invariant is not covered by a test yet)
+
+## Scope
+
+The vault writes started from the file tree: new note, new folder, show in the file explorer, copy path, copy and duplicate, move to the system trash, and the context menu that offers them. It also holds the rules shared with rename and move (`docs/specs/link-update.md`): names, guards, no-clobber primitives, error codes, flushing open documents, retargeting the interface, and the mock backend.
+
+Rationale: `docs/decisions/0027-file-operations-in-the-vault.md` (which amends `docs/decisions/0003-vault-read-only-own-registry.md` and `docs/decisions/0012-markdown-only-saves-and-line-endings.md`) and `docs/decisions/0028-link-fidelity-and-rewrite-on-rename.md`. Input: `docs/handoffs/2026-11-25_acceptance-feedback-0.2.1.md` (sections 2, 5.2, 9).
+
+Nothing here is implemented. `app/CONTRACT.md` and `AGENTS.md` are not changed by this spec: each lot adds the contract text given in its section, in the same commit as its code, and the first lot that merges a vault write (E2) replaces rule 2 of `AGENTS.md` with the text of ADR 0027.
+
+## Lots
+
+| Lot | Content | Depends on | Spec |
+|---|---|---|---|
+| E1 | Core primitives, no IPC: name rules, guards, exclusive create, no-replace rename, case-only rename, content hash, tombstones | this spec | here |
+| E2 | IPC: `create_note`, `create_folder`, `reveal_path`, `copy_path` | E1 | here |
+| E | Interface: context menu of the tree, name dialog, new note, new folder, reveal, copy path | E2 | here |
+| F | Move engine in the core: plan, apply, journal, resume, undo | E1, lot D | `docs/specs/link-update.md` |
+| G | IPC and interface: rename, cut and paste, journal dialog | D, E, F | `docs/specs/link-update.md` |
+| H | Editable title above the note | G | `docs/specs/link-update.md` |
+| I | Copy and paste, duplicate | E (G for the clipboard) | here |
+| J | Move to the system trash, with confirmation | E | here |
+
+Keep each lot to what its section lists. A lot that finds its section wrong fixes this file in the same commit and says so in its report.
+
+## Owner decisions applied
+
+- Rename ships only with link rewrite (`docs/specs/link-update.md`).
+- Delete goes to the system trash of the operating system: Windows first, behind a portable interface. There is never a fallback to permanent deletion.
+- Operations apply to every visible item of the tree, files of any type and folders. `.obsidian/` and every entry whose name starts with `.` are untouchable.
+- The content of a `.canvas` file is never written. A canvas can be moved, renamed, copied or trashed as a whole file.
+- Cut, copy and paste use a clipboard internal to the app. Single selection, no drag and drop.
+- No agent tests on Google Drive or with the real Recycle Bin: trash behaviour is tested with a fake (`docs/handoffs/2026-11-25_night-run.md`, rule 5).
+
+## Common rules
+
+### Where operations apply
+
+- Only in the vault open in the tree (the backend's current vault, same string as `Tree.root`). A path in another registered vault, an explicitly opened file outside a vault, or anything else is refused with `protected`.
+- Only on entries of the tree the backend listed itself: the backend's known tree must come from a listing, not from a snapshot (`fromSnapshot: false`), otherwise `index_not_ready`. A source must be an entry of that tree (exact relative path); a destination folder must be the vault root or a folder entry. The tree never lists dot entries or symbolic links (`app/crates/rocksy-core/src/tree.rs`), so this alone excludes them; the disk checks below are repeated anyway because the tree can be stale.
+- One operation at a time, for the whole app: a second mutating command while one runs gets `busy`. While an interrupted journal exists (`docs/specs/link-update.md`, "Journal"), every mutating command of this spec and of the link-update spec gets `busy` until the journal is resumed, undone or dismissed. `reveal_path` and `copy_path` are not mutating.
+- Commands are the app's own (`#[tauri::command]` in `app/src-tauri/src/main.rs`, listed in `app/src-tauri/build.rs` and `app/src-tauri/capabilities/default.json`). No Tauri plugin permission is granted to the page: no fs plugin, no clipboard plugin, and the JavaScript API of the opener plugin stays ungranted (FA-14 of `docs/specs/file-access.md`).
+
+### Names
+
+One rule set, implemented twice (core, UI) and kept identical by a shared case file, app/testdata/name_cases.json (to be created by E1), played by a core test and a Vitest test, the same way as `app/testdata/tags_list_cases.json`. Case format: `{ "name": string, "kind": "file" | "folder", "ok": boolean, "reason"?: string }`, where `reason` is one of the reason identifiers below.
+
+The name checked is what the user types: for a file, the stem (name without its extension, see "Extensions"); for a folder, the whole name. Rules, checked in this order, first failure wins:
+
+| Reason | Refused |
+|---|---|
+| `empty` | the empty string |
+| `too_long` | more than 255 UTF-16 code units for the full name (stem plus extension) |
+| `control` | any character U+0000 to U+001F or U+007F to U+009F |
+| `forbidden_char` | any of `< > : " / \ \| ? *` |
+| `link_char` | any of `# ^ [ ]` (they break wikilinks) |
+| `leading_dot` | a first character `.` (hidden entries, `.obsidian`) |
+| `edge_space` | a first or last character with the Unicode `White_Space` property (Rust `char::is_whitespace`; in the UI `/\p{White_Space}/u`, not `\s`, which also matches U+FEFF) |
+| `trailing_dot` | a last character `.` |
+| `reserved` | Windows reserved device names: `CON`, `PRN`, `AUX`, `NUL`, `COM0` to `COM9`, `LPT0` to `LPT9`, `COM¹`, `COM²`, `COM³`, `LPT¹`, `LPT²`, `LPT³`, `CONIN$`, `CONOUT$`, compared without ASCII case on the part of the name before its first `.`, with trailing spaces removed |
+
+No other normalisation: the name is used exactly as typed (no trimming, no Unicode normalisation, no case change). The rules do not depend on the platform: a vault must stay valid on Windows and in Obsidian whatever machine runs the test.
+
+Path length (core and UI, outside the case file because it needs the vault root): the absolute path of every entry the operation creates or moves, written with the vault root as given in `Tree.root`, must be at most 259 UTF-16 code units, else `invalid_name` (reason `path_too_long` in the UI). For a folder rename, move or copy, the longest descendant path counts.
+
+Sibling collision (outside the case file): a name is taken when an entry of the destination folder on disk, dot entries included, has the same name after Unicode lowercasing (`str::to_lowercase` in Rust, `toLowerCase()` in the UI), except the source itself in a case-only rename. The UI checks the tree while typing; the backend checks the disk, then relies on the no-clobber primitive, which is the last word (NTFS case folding differs from Unicode lowercasing for a few characters).
+
+Cases the file must contain at least (kind `file` unless stated):
+
+| Name | Expected |
+|---|---|
+| `Note` | ok |
+| `Réunion 2026-11-25` | ok |
+| `v1.2 notes` | ok |
+| `a` | ok |
+| `Note (brouillon)` | ok |
+| `l'été` | ok |
+| `emoji 🌿` | ok |
+| `100%` | ok |
+| `console` | ok |
+| `COM10` | ok |
+| `NULL` | ok |
+| `con-notes` | ok |
+| `` (empty) | `empty` |
+| 256 times `a` | `too_long` |
+| `a\tb` | `control` |
+| `a\u007fb` | `control` |
+| `a<b`, `a>b`, `a:b`, `a"b`, `a/b`, `a\b`, `a\|b`, `a?b`, `a*b` | `forbidden_char` |
+| `a#b`, `a^b`, `a[b`, `a]b` | `link_char` |
+| `.hidden` | `leading_dot` |
+| `.obsidian` (folder) | `leading_dot` |
+| ` lead` | `edge_space` |
+| `trail ` | `edge_space` |
+| `a ` | `edge_space` |
+| `trail.` | `trailing_dot` |
+| `...` | `leading_dot` |
+| `CON`, `con`, `Nul`, `COM1`, `lpt9`, `COM0`, `COM¹`, `CONIN$` | `reserved` |
+| `con.notes` | `reserved` |
+| `CON .x` | `reserved` |
+| `aux` (folder) | `reserved` |
+
+The `too_long` case counts the `.md` extension for a note: the UI and the core append it before measuring.
+
+### Extensions
+
+- A new note is always `<stem>.md`.
+- Rename and title edit never change an extension. The UI edits the stem only and shows the extension as fixed text; the backend refuses a new name whose extension differs from the old one, byte for byte, with `invalid_name`. The extension is the text after the last `.` of the name, when that dot is not the first character; a name without such a dot has no extension and keeps none.
+- A folder name has no extension rule.
+
+### Guards
+
+Run by the backend on every source, destination folder and new path, after the access policy check of `app/crates/rocksy-core/src/access.rs` (`check_write`, origin page), and again right before each disk change:
+
+1. The path is absolute, well formed, under the current vault. A source is never the vault root (`protected`).
+2. No component of the path relative to the vault root starts with `.` once trailing dots and spaces are removed (the rule of `forbidden_reason` in `app/crates/rocksy-core/src/files.rs`), and on Windows no component looks like an 8.3 short name (`~` followed by a digit) unless it is spelled exactly as in the listed tree (`protected`).
+3. Walk from the vault root to the item, one component at a time, with `symlink_metadata`: no component, the item included, is a symbolic link, and on Windows no component is a junction or mount point (`FileType::is_symlink` of Rust's standard library covers name-surrogate reparse points, which are symbolic links, junctions and mount points; cloud placeholders are not refused by this rule) (`protected`).
+4. When the vault root canonicalises, the item (or, for a path not yet created, its parent) canonicalises to the canonical root joined with the relative components, compared with the path keys of `app/crates/rocksy-core/src/paths.rs` (case folded on Windows). When canonicalisation fails (some virtual drives), rule 3 alone applies; this fallback is to be verified on the Drive volume by the owner.
+5. A folder source contains no entry named `.obsidian` (any case, trailing dots and spaces removed) at any depth: a nested vault is never moved, copied or trashed (`protected`). Other dot entries inside a folder move or go to the trash with it; copy skips them (see I).
+6. A destination folder is never the source or inside it (`invalid_target`).
+7. The result of a write stays a name that the rules above accept: no operation creates a dot entry, a reserved name, or a path in `.obsidian/`.
+
+### No-clobber primitives (E1)
+
+The existing `rename_with_retry` of `app/crates/rocksy-core/src/atomic.rs` replaces its destination: it is for atomic saves only and must not be used by file operations. E1 adds, in a new core module (app/crates/rocksy-core/src/fsops/, to be created):
+
+- `create_file_new(path) -> Result<FileStamp>`: creates an empty file with exclusive creation (`OpenOptions::create_new`), fails with `exists` if anything is there. Never truncates.
+- `create_dir_new(path) -> Result<()>`: `fs::create_dir` (not `create_dir_all`), fails with `exists` if anything is there. Missing parents are not created.
+- `rename_no_replace(from, to) -> Result<()>`: Windows `MoveFileExW(from, to, 0)` (no `MOVEFILE_REPLACE_EXISTING`, no `MOVEFILE_COPY_ALLOWED`); Linux `renameat2(..., RENAME_NOREPLACE)` (dependency `libc` for Linux, `windows-sys` for Windows, both target-specific, both already in the dependency tree through `notify`). Any other platform, or a file system that refuses the flag (`EINVAL`), returns `io`: there is no fallback to a replacing rename, to copy then delete, or to link then unlink. An existing destination gives `exists`. A rename across volumes fails (`io`) and is never turned into a copy. Transient Windows errors (sharing and lock violations, as `is_transient_rename_error`) are retried with the user-file budget of `atomic.rs` (about 2 s); a callback runs before every attempt, the first included, and can abort.
+- `rename_case_only(from, to) -> Result<()>`: when the two names differ only after Unicode lowercasing and share the parent: first `rename_no_replace(from, tmp)`, then `rename_no_replace(tmp, to)`, where `tmp` is `.<name>.rocksy-case-<pid>-<n>` in the same folder. If the second step fails, the first is reversed with `rename_no_replace(tmp, from)`; if that fails too, the error says where the item is. The suffix is not `.rocksy-tmp`, so the cleanup of orphaned temporary files at `open_vault` never deletes it. Two steps are used on every platform: a direct case-only rename is not relied on (spike 0 of the handoff is not done).
+- `copy_file_new(from, to) -> Result<FileStamp>` (used by I): copies the bytes to an atomic-save temporary file (`.<name>.<pid>-<n>.rocksy-tmp`, the pattern of `atomic.rs`) in the destination folder, syncs it, then `rename_no_replace(tmp, to)`; on any failure the temporary file is removed. The source is opened read-only and never changed. Timestamps are not copied.
+- `content_hash(bytes) -> ContentHash { len: u64, fnv: u64 }`: length plus `fnv1a64` of `app/crates/rocksy-core/src/paths.rs`. It detects changes, not attacks.
+- `Tombstones`: paths moved away or trashed by the app in the last 60 s, compared with Windows path keys, bounded to 4096 entries (oldest dropped), same structure as `OwnWrites` in `app/crates/rocksy-core/src/own_writes.rs`. `save_file` checks it: a save to a tombstoned path that does not exist on disk is refused with `conflict`, code `gone`, even without `expectedMtimeMs` (finding 8 of the handoff: a forced autosave retry must not recreate a moved or trashed file). Wired in by G and J.
+- `validate_name(name, kind) -> Result<(), NameReason>` and `check_extension_kept(old, new)`.
+- `VaultGuard`: built from the current vault root and the known tree; runs the guards above and returns checked paths. Every command of E2, F, G, I and J goes through it.
+
+### Error codes
+
+New stable codes (ADR 0016: the interface reacts to `code`, never to `message`). Each lot adds the codes it returns to the `ErrorCode` enum of the core, the Errors table and the `ApiError` type of `app/CONTRACT.md`, the mock and `app/ui/src/types.ts`.
+
+| `code` | `kind` | Cause | Added by |
+|---|---|---|---|
+| `invalid_name` | `invalid` | the name breaks a rule of "Names", the path is too long, or the extension would change | E2 |
+| `exists` | `conflict` | an entry with this name (case-insensitive) is already in the destination folder | E2 |
+| `protected` | `invalid` | vault root as a source, dot entry, `.obsidian` inside, symbolic link or junction, outside the open vault, not an entry of the listed tree | E2 |
+| `invalid_target` | `invalid` | destination folder is the source or inside it, is not a folder, or the operation would change nothing | E2 |
+| `busy` | `conflict` | another file operation is running, or an interrupted journal waits for a decision | E2 |
+| `index_not_ready` | `conflict` | the tree comes from a snapshot, or (rename and move) the index is not reconciled | E2 |
+| `plan_stale` | `conflict` | the plan expired, was replaced, or the vault changed since it was computed | G |
+| `too_many` | `invalid` | the operation exceeds a size cap of this spec or of the link-update spec | G |
+| `trash_unavailable` | `io` | no system trash for this item: unsupported platform, volume without a recycle bin, or the shell would have deleted it permanently | J |
+
+Existing codes keep their meaning; `gone` is also returned by `save_file` for a tombstoned path (E1, wired by G and J).
+
+### Open documents (flush and block)
+
+Shared by every operation that moves, rewrites or trashes an existing file (F, G, H, J; not create, not copy). It lives in a new UI module (app/ui/src/fileops.ts, to be created by G, or by J if J merges first) with no DOM, tested with the mock:
+
+1. Lock every Markdown editor of the vault (the lock compartment of `app/ui/src/editor/editor.ts`, as for a read-only document), so no keystroke lands during the operation.
+2. For every open document of the vault: wait for the save in flight (`DocSync.settle`); if it is unsaved and not in conflict, save it normally (with its mtime check, never forced) and wait; then wait for the save in flight again and cancel its timer (`DocSync.cancelTimer`). This order matters: a finishing save can schedule a forced `io` retry (`app/ui/src/docsync.ts`, finding 8 of the handoff).
+3. Suspend saving for those documents: `DocSync.save` and `scheduleAutosave` do nothing for a suspended document until it is resumed.
+4. After the backend says which files the operation touches (`MovePlan.touched`, or the trashed item and its descendants), any open document among them that is still unsaved or in conflict aborts the operation before any disk change, with a message naming it.
+5. When the operation ends, in success or failure: retarget (below), reload from disk the open documents whose files were rewritten (without the "reloaded" toast), restore each editor's own read-only state, resume saving.
+
+### Retargeting the interface and the shell
+
+After a successful move or rename (G, H), and after a trash (J):
+
+- Shell (`app/src-tauri/src/main.rs`): the entries of the watched open files (`watched`) of moved files are re-keyed to their new paths, so the poller reports no deletion; old paths go to the tombstones; edited files are recorded as own writes and their new size and mtime update `watched`, as `save_file` does; a refresh with unknown changes is posted (one listing, then `tree-updated` and index reconciliation, `docs/specs/external-changes.md`). Moved notes are reread by that reconciliation (cost: one read per moved note; not measured on Drive). Notes rewritten by the operation are fed to the index from the text written, as `save_file` does, and are not reread.
+- Interface (`app/ui/src/app.ts`, `app/ui/src/sidebar.ts`): open documents whose path is the source or under it get the new path and name (tab, title, editor path facet, see `docs/specs/link-update.md` RN-9); the session is queued (`set_session`); the expanded folders stored in `localStorage` (`rocksy.tree.<root>`) have the moved prefix replaced; the active-file highlight follows; the in-app clipboard drops or follows its entry; the quick switcher caches are rebuilt by the `tree-updated` that follows.
+- After a trash: open documents under the trashed path are closed without a prompt (they were flushed at step 2); the clipboard drops the entry.
+
+### Mock backend
+
+`app/ui/src/mock/mock.ts` implements every new command of this spec on its in-memory vault, with the same refusals: shared name rules (it imports the UI module that plays the case file), `exists` with case-insensitive siblings, `protected` for dot components and the vault root, `invalid_target`, `busy` while an operation is in flight, `index_not_ready` when `control.indexReady` is false. It emits `tree-updated` after each change, as the real backend does through its listing. It records `reveal_path` calls and the text of `copy_path` in `control` (no real clipboard, no process started). Its trash moves entries into `control.trash` and refuses with `trash_unavailable` when `control.trashUnavailable` is set. Each lot extends the mock with its own commands (the command surface check of `tools/check-consistency.py` requires it).
+
+## E1: core primitives (no IPC)
+
+Content: the "Names", "Extensions", "Guards" and "No-clobber primitives" sections above, in the core, with their tests. No command, no UI, no change to `app/CONTRACT.md`. The UI half of the name rules (app/ui/src/names.ts, to be created) and the shared case file are part of E1, so later UI lots import them.
+
+Core API (module app/crates/rocksy-core/src/fsops/, exported from `app/crates/rocksy-core/src/lib.rs`):
+
+```rust
+pub enum EntryKind { File, Folder }
+pub enum NameReason { Empty, TooLong, Control, ForbiddenChar, LinkChar, LeadingDot, EdgeSpace, TrailingDot, Reserved }
+pub fn validate_name(name: &str, kind: EntryKind) -> std::result::Result<(), NameReason>;
+pub fn check_extension_kept(old_name: &str, new_name: &str) -> Result<()>;           // invalid_name
+pub struct ContentHash { pub len: u64, pub fnv: u64 }
+pub fn content_hash(bytes: &[u8]) -> ContentHash;
+pub struct VaultGuard { /* root, canonical root if any, known tree, path style */ }
+impl VaultGuard {
+    pub fn new(root: &str, tree: &Tree) -> Result<Self>;                              // index_not_ready if tree.from_snapshot
+    pub fn source(&self, abs: &str) -> Result<Checked>;                               // visible entry, not the root
+    pub fn folder(&self, abs: &str) -> Result<Checked>;                               // root or visible folder
+    pub fn new_child(&self, parent: &Checked, name: &str, kind: EntryKind) -> Result<PathBuf>;  // name rules, length, absent
+    pub fn recheck(&self, checked: &Checked) -> Result<()>;                           // guards again, right before a disk change
+}
+pub fn create_file_new(path: &Path) -> Result<FileStamp>;
+pub fn create_dir_new(path: &Path) -> Result<()>;
+pub fn rename_no_replace(from: &Path, to: &Path, before_attempt: &mut dyn FnMut() -> Result<()>) -> Result<()>;
+pub fn rename_case_only(from: &Path, to: &Path) -> Result<()>;
+pub fn copy_file_new(from: &Path, to: &Path) -> Result<FileStamp>;
+pub struct Tombstones { /* like OwnWrites */ }
+```
+
+The error codes these functions return (`invalid_name`, `exists`, `protected`, `invalid_target`, `index_not_ready`) are added to the core `ErrorCode` enum by E1 but only reach the contract with E2. The retry loop of `rename_no_replace` takes replaceable operations, as `RenameOps` does in `atomic.rs`, so transient errors are tested on Linux.
+
+| # | Invariant | Enforced by |
+|---|---|---|
+| E1-1 | `validate_name` and the UI rule give the expected result and reason for every case of the shared case file | not covered by a test yet |
+| E1-2 | `create_file_new` and `create_dir_new` never truncate, replace or merge into an existing file or folder (`exists`), and never create a missing parent | not covered by a test yet |
+| E1-3 | `rename_no_replace` never replaces an existing destination (file or folder, any case on a case-insensitive file system), never copies, and leaves both paths unchanged on failure | not covered by a test yet |
+| E1-4 | `rename_no_replace` retries transient errors within the user-file budget, runs its callback before every attempt, and stops at the first permanent error | not covered by a test yet |
+| E1-5 | A case-only rename ends with exactly one entry, under the new case, same content; when its second step fails the item is back under its old name | not covered by a test yet |
+| E1-6 | `copy_file_new` leaves the source byte-identical, never replaces an existing destination, and leaves no temporary file after a failure | not covered by a test yet |
+| E1-7 | `VaultGuard` refuses the vault root as a source, every dot component, a symbolic link at any depth, a path outside the vault, a path that is not an entry of the listed tree, a tree from a snapshot, a folder that holds `.obsidian` at any depth, and a destination inside the source | not covered by a test yet |
+| E1-8 | `VaultGuard` refuses a new path longer than 259 UTF-16 units, including the longest descendant of a folder | not covered by a test yet |
+| E1-9 | `Tombstones` expire after 60 s, are bounded, and match Windows path keys whatever the case or separator | not covered by a test yet |
+| E1-10 | Nothing in E1 is reachable from the page (no command added) | `tools/check-consistency.py` (command surface unchanged) |
+
+Symbolic link tests run on Linux; junction behaviour on Windows is not covered by a test (owner check, `docs/status.md`).
+
+## E2: IPC create, reveal, copy path
+
+### Commands
+
+| Command | Arguments | Return | Errors |
+|---|---|---|---|
+| `create_note` | `parent`, `name` | `CreatedEntry` | `invalid_name`, `exists`, `protected`, `busy`, `index_not_ready`; kind `not_found` when the parent is gone |
+| `create_folder` | `parent`, `name` | `CreatedEntry` | same as `create_note` |
+| `reveal_path` | `path` | `void` | `protected`, `not_found` |
+| `copy_path` | `path`, `relative` | `void` | `protected`, `invalid_target` (relative path of the vault root), `io` (clipboard unavailable) |
+
+- `create_note`: `parent` is the vault root or a visible folder; `name` is the stem; creates `<parent>/<name>.md`, empty, with `create_file_new`. Records an own write with `created: true` (the listing that follows adds it to the tree), posts a refresh. The index learns the note from that listing (an empty note costs one read).
+- `create_folder`: same, with `create_dir_new`.
+- `reveal_path`: the vault root or a visible entry; opens the system file explorer with the item selected, through the Rust function `tauri_plugin_opener::reveal_item_in_dir` (opener plugin 2.7, already a dependency), called from the shell. The page gets no opener permission. The result of the explorer process is not awaited.
+- `copy_path`: writes to the system clipboard either the absolute path (`relative: false`, native separators, as built from `Tree.root`) or the vault-relative path (`relative: true`, `/` separators, as in `TreeEntry.path`) of the vault root or a visible entry. The page never supplies the text: a compromised page cannot fill the clipboard with arbitrary content. Clipboard write in the shell with the `arboard` crate (3.x, cross-platform); if it does not cross-compile with `tools/build-win.sh`, the Win32 clipboard functions through `windows-sys` instead. The page never reads the clipboard.
+
+### Contract text to add (E2)
+
+Commands table:
+
+```markdown
+| `create_note` | `parent`, `name` | `CreatedEntry`: creates the empty note `<parent>/<name>.md` in the open vault (`parent`: the vault root or a visible folder; `name`: without extension). Never replaces anything: `exists` if the name is taken (case-insensitive). See "File operations" |
+| `create_folder` | `parent`, `name` | `CreatedEntry`: creates the folder `<parent>/<name>` in the open vault, same rules as `create_note` |
+| `reveal_path` | `path` | `void`: shows the vault root or a visible entry of the open vault in the system file explorer |
+| `copy_path` | `path`, `relative` | `void`: writes the absolute path (`relative: false`) or the vault-relative path with `/` (`relative: true`) of the vault root or a visible entry of the open vault to the system clipboard. The page never supplies the text |
+```
+
+Hard rules, replacing the first two bullets:
+
+```markdown
+- Never write into `.obsidian/`, into the content of a `.canvas`, or next to a file outside a vault. Writes into a vault: `save_file` on a `.md` or `.markdown` (atomic: temporary file in the same folder + rename; the temporary file starts with `.`, ends with `.rocksy-tmp` and is deleted on failure), and the file operations of the open vault (see "File operations"). Nothing in a vault is ever deleted permanently: a delete moves the item to the system trash, or is refused.
+- Only exception to the previous point: when a vault is opened (`open_vault`), Rocksy may delete its own orphaned atomic-write temporary files (name starting with `.` and ending with `.rocksy-tmp`), older than one hour, in the visible folders of the vault.
+```
+
+New section, after "File access":
+
+```markdown
+## File operations
+
+Rules shared by `create_note`, `create_folder` and the file operations added later; details and invariants in `docs/specs/tree-operations.md` and `docs/specs/link-update.md`.
+
+- Only in the vault open in the tree, only on the vault root or entries of the tree the backend listed (not a snapshot: `index_not_ready`). Never on the vault root as a source, a dot entry, an entry that holds `.obsidian`, a symbolic link or a junction (`protected`).
+- Names follow one rule set shared by the core and the interface (`docs/specs/tree-operations.md`, "Names"); a broken rule gives `invalid_name`. Extensions never change.
+- Nothing is ever replaced: an existing name (case-insensitive) gives `exists`. A move is a rename on the same volume, never a copy followed by a delete.
+- One operation at a time (`busy`).
+```
+
+What the page cannot do, new bullet:
+
+```markdown
+- `create_note`, `create_folder` and the other file operations act only on the visible entries of the open vault and never widen a right; `reveal_path` and `copy_path` only show or copy the path of such an entry, the page never supplies the clipboard text.
+```
+
+Types:
+
+```ts
+type CreatedEntry = { path: string };   // absolute path of the new note or folder
+```
+
+Errors table: rows for `invalid_name`, `exists`, `protected`, `invalid_target`, `busy`, `index_not_ready` as in "Error codes"; `ApiError.code` gets the same values.
+
+### Other documents (E2)
+
+- `AGENTS.md` rule 2: replaced by the text given in ADR 0027.
+- `docs/specs/file-access.md`: FA-14 names the new commands; a new invariant "a command that writes in a vault checks the access policy, then `VaultGuard`".
+- `docs/specs/saving.md`: SV-8 becomes "the only writes in a vault are the saved file and the file operations of `docs/specs/tree-operations.md`".
+- `docs/impacts.md`, Safety: the row "Anything that writes in a vault" points to this spec and to ADR 0027.
+- `app/crates/rocksy-core/tests/no_unwanted_writes.rs`: a fingerprint test per command (only the created entry appears).
+- `docs/status.md`: reveal, clipboard and junctions on Windows not covered by a test; Drive behaviour unverified.
+
+| # | Invariant | Enforced by |
+|---|---|---|
+| E2-1 | `create_note` and `create_folder` create exactly one entry, empty, and change nothing else in the vault (fingerprint) | not covered by a test yet |
+| E2-2 | They never replace an existing entry, whatever its case (`exists`) | not covered by a test yet |
+| E2-3 | Every refusal of "Guards" and "Names" reaches the page with its stable code, and the mock refuses the same cases with the same codes | not covered by a test yet |
+| E2-4 | `create_note` always produces a `.md` file; the stem is used exactly as received | not covered by a test yet |
+| E2-5 | `reveal_path` and `copy_path` accept only the vault root or a visible entry of the open vault and write nothing in the vault | not covered by a test yet |
+| E2-6 | `copy_path` writes exactly the absolute or vault-relative path of the entry, never text from the page | not covered by a test yet |
+| E2-7 | A second mutating command while one runs gets `busy` | not covered by a test yet |
+| E2-8 | No plugin permission is added to `app/src-tauri/capabilities/default.json`; the command surface is identical in the six places | `tools/check-consistency.py` for the surface; the permission list not covered by a test yet |
+| E2-9 | A created note appears in the tree through the listing that follows (`tree-updated`) and in the index after its reconciliation | not covered by a test yet |
+
+## E: interface, context menu
+
+### Menu
+
+- Opened by a right click on a tree row, or on the empty area below the rows or the vault name above them (the vault root). Single selection: it acts on the row clicked, which is highlighted while the menu is open. The browser's own menu is not shown on the tree.
+- An application element (not a native menu), escaped text only, positioned at the pointer and kept inside the window. Closes on Escape, a click outside, a scroll of the tree, the window losing focus, a vault change, and a `tree-updated` that no longer lists its entry. Up and Down move between items, Enter runs one; focus returns to the tree row afterwards. No new keyboard shortcut is added (`docs/specs/keyboard-shortcuts.md` is unchanged).
+- Items are registered by each lot (a small registry in a new module, app/ui/src/contextmenu.ts), so G, I and J add items without editing E's code paths. An item of a lot not merged is absent, not disabled.
+
+| Item (French label) | Root | Folder | File | Lot |
+|---|---|---|---|---|
+| Nouvelle note | yes | yes (inside) | no | E |
+| Nouveau dossier | yes | yes (inside) | no | E |
+| Couper | no | yes | yes | G |
+| Copier | no | yes | yes | I |
+| Coller | yes | yes (inside) | yes (into its folder) | G (cut), I (copy) |
+| Renommer | no | yes | yes | G |
+| Dupliquer | no | yes | yes | I |
+| Copier le chemin | yes | yes | yes | E |
+| Copier le chemin relatif | no | yes | yes | E |
+| Afficher dans l'Explorateur | yes | yes | yes | E |
+| Mettre à la corbeille | no | yes | yes | J |
+
+Labels and every message come from the file-operations catalogues (app/ui/src/i18n/, one French and one English file for the feature, created empty by lot A; `docs/specs/i18n.md`). The English labels are New note, New folder, Cut, Copy, Paste, Rename, Duplicate, Copy path, Copy relative path, Show in file explorer, Move to trash.
+
+### Name dialog
+
+One application dialog with a text field (in `app/ui/src/dialog.ts`), used by new note, new folder, and rename until the title of H exists. It validates while typing with the shared rules, the path length and the sibling names of the tree, shows the reason under the field and disables OK while the name is refused. Enter confirms, Escape cancels. For a file it edits the stem and shows the extension beside the field.
+
+### Actions of E
+
+- New note: dialog prefilled with "Sans titre" (English "Untitled"), or the first free "Sans titre 1", "Sans titre 2"… of that folder; on OK `create_note`, then the note opens in the focused pane and the tree reveals it.
+- New folder: dialog prefilled with "Nouveau dossier" ("New folder") or the first free numbered variant; on OK `create_folder`, then the parent is expanded and the folder revealed.
+- Copy path, copy relative path: `copy_path`, then a short toast.
+- Show in the file explorer: `reveal_path`.
+- An error is shown as a toast chosen on its `code`; `exists` keeps the dialog open with its reason.
+
+| # | Invariant | Enforced by |
+|---|---|---|
+| EU-1 | The menu acts on the row clicked only, offers exactly the items of the table for its kind of row, and only those of merged lots | not covered by a test yet |
+| EU-2 | The name dialog accepts and refuses exactly what the shared rules, the path length and the tree siblings say, and never sends a refused name | not covered by a test yet |
+| EU-3 | Names are escaped in the menu, the dialog and every message | not covered by a test yet |
+| EU-4 | The menu closes on Escape, click outside, scroll, focus loss, vault change, and when its entry leaves the tree; nothing runs after it is closed | not covered by a test yet |
+| EU-5 | A created note opens and is revealed in the tree; a created folder is revealed | not covered by a test yet |
+| EU-6 | Every string comes from the file-operations catalogues (I18N-10) | see I18N-10 in `docs/specs/i18n.md` |
+
+Tests: Vitest with the mock for the menu model (items per row kind), the dialog validation and the create flow; a browser scenario and a real-app scenario on a synthetic vault (fingerprint before and after: only the created entries differ).
+
+## I: copy and paste, duplicate
+
+### Command
+
+| Command | Arguments | Return | Errors |
+|---|---|---|---|
+| `copy_entry` | `source`, `destParent`, `name` | `CopyResult` | `invalid_name`, `exists`, `protected`, `invalid_target`, `busy`, `index_not_ready`, `too_many`, `not_found`, `io` |
+
+- `source`: a visible file or folder; `destParent`: the vault root or a visible folder, not the source nor inside it; `name`: the full name of the copy (for a file, stem plus the unchanged extension: `check_extension_kept` against the source name).
+- A file is copied with `copy_file_new`. A folder: `create_dir_new` for the top folder, then, depth first, `create_dir_new` for each subfolder and `copy_file_new` for each file. Dot entries inside the folder are skipped and counted; a symbolic link or junction anywhere inside refuses the whole copy before anything is created (`protected`). Cap: 10 000 entries and 2 GiB in total, checked before anything is created (`too_many`).
+- No journal and no undo: a copy only adds entries. A failure stops the copy; what was already copied stays, and `CopyResult.complete` is false. Nothing is ever deleted to clean up, except the atomic-save temporary file of the file being copied.
+- Copied notes are not rewritten: a relative Markdown link in a copy placed in another folder may stop resolving, as in Obsidian.
+- A copy whose name already exists elsewhere in the vault can take over links that resolve by name (shortest path first, `docs/decisions/0009-link-resolution-obsidian-style.md`). Not detected in this version; stated in `docs/status.md` and `release/README.md` by I.
+
+### Interface
+
+- Copier puts `{ mode: "copy", path }` in the in-app clipboard (shared with Couper of G; cleared when the vault changes). A copied entry is not marked in the tree.
+- Coller with a copy: `copy_entry(source, target folder, name)`, where the name is the source name if free in the target folder, otherwise the first free "<stem> 1", "<stem> 2"… (extension kept; for a folder, "<name> 1"…), computed from the tree; on `exists` the next number is tried, at most 20 times. The clipboard keeps the entry (several pastes are possible).
+- Dupliquer: the same in the source's own folder, always numbered.
+- After success the copy is revealed in the tree; a duplicated note is not opened. An incomplete copy shows a dialog with the number of entries copied and the reason.
+
+### Contract text to add (I)
+
+```markdown
+| `copy_entry` | `source`, `destParent`, `name` | `CopyResult`: copies a visible file or folder of the open vault into the vault root or a visible folder, under `name` (extension unchanged). Never replaces anything (`exists`); dot entries inside a folder are skipped; a link or junction inside refuses the copy (`protected`); at most 10 000 entries and 2 GiB (`too_many`). Notes are copied as they are, links are not rewritten |
+```
+
+```ts
+type CopyResult = {
+  path: string;          // absolute path of the copy
+  files: number;         // files copied
+  folders: number;       // folders created, the top one included
+  skipped: number;       // dot entries not copied
+  complete: boolean;     // false: the copy stopped on an error, what was copied stays
+  error?: ApiError;      // why it stopped, when complete is false
+};
+```
+
+| # | Invariant | Enforced by |
+|---|---|---|
+| CP-1 | A copy leaves every source file byte-identical and changes nothing outside the new entries (fingerprint) | not covered by a test yet |
+| CP-2 | A copy never replaces or merges into an existing entry, at the top or inside | not covered by a test yet |
+| CP-3 | Dot entries are never copied; a link or junction inside a folder refuses the copy before anything is created | not covered by a test yet |
+| CP-4 | The caps are checked before anything is created | not covered by a test yet |
+| CP-5 | A failed copy leaves no temporary file and deletes nothing it copied | not covered by a test yet |
+| CP-6 | A copy never writes into the content of a note or a canvas (the copy is byte-identical to its source) | not covered by a test yet |
+| CP-7 | Paste and duplicate choose a free name from the tree and retry on `exists`, at most 20 times | not covered by a test yet |
+
+## J: move to the system trash
+
+### Commands
+
+| Command | Arguments | Return | Errors |
+|---|---|---|---|
+| `delete_info` | `path` | `DeleteInfo` | `protected`, `not_found` |
+| `trash_entry` | `path` | `void` | `protected`, `busy`, `index_not_ready`, `trash_unavailable`, `not_found`, `io` |
+
+- `delete_info`: for the confirmation dialog. Counts files and folders under the item from the known tree, and the links from notes outside the item that resolve to the item or to an entry under it (`null` when the index is not reconciled, see `docs/specs/link-update.md` "Index reconciled"). Reads no file.
+- `trash_entry`: guards, then moves the item to the system trash through the `Trash` interface; then the retargeting of "Retargeting" (tombstones, `watched`, refresh). Links to the item are not rewritten: they become unresolved.
+
+### Trash interface
+
+In the core (module app/crates/rocksy-core/src/fsops/, J):
+
+```rust
+pub trait Trash: Send + Sync {
+    /// Moves `path` (file or folder) to the system trash. Never deletes permanently:
+    /// when the item cannot be recycled, returns `trash_unavailable` and leaves it in place.
+    fn trash(&self, path: &Path) -> Result<()>;
+}
+pub struct FakeTrash { /* moves into a folder outside the vault, can be told to refuse; for tests */ }
+#[cfg(windows)] pub struct WindowsTrash;
+pub struct NoTrash;   // every other platform: always trash_unavailable
+```
+
+Windows implementation, all of these, in this order:
+
+1. `SHQueryRecycleBinW` on the root of the item's volume; a failure means no recycle bin there: `trash_unavailable`, nothing done.
+2. `IFileOperation` with `FOF_ALLOWUNDO | FOF_NO_UI` (no `FOFX_RECYCLEONDELETE`), one `DeleteItem` for the item, and a progress sink attached with `Advise`.
+3. In the sink, `PreDeleteItem` returns `E_ABORT` (the item is not processed) unless its flags contain `TSF_DELETE_RECYCLE_IF_POSSIBLE`, the flag the shell sets when it is going to recycle the item: an item the shell would delete permanently is never deleted.
+4. After `PerformOperations`, `GetAnyOperationsAborted` true, or any failure reported by `PostDeleteItem`, gives `trash_unavailable` (or `io` with the reason); the item is checked to be still in place or gone, and the message says which.
+5. Success requires the item to be gone from its path.
+
+The `trash` crate (5.x) is not used: its Windows code deletes with `FOF_NO_UI | FOF_ALLOWUNDO | FOF_WANTNUKEWARNING` and has no `PreDeleteItem` guard, so whether an item that cannot be recycled is deleted permanently depends on shell behaviour that is not verified. This mechanism (steps 1 to 5) is itself not verified on a real Windows machine: agents never send a file to the real Recycle Bin. J is merged only if a code review shows that no path of the code can delete permanently; its real behaviour, on NTFS and on the Drive volume, is an owner check (`docs/status.md`). On the Drive volume, a refusal (`trash_unavailable`) is the expected safe outcome until the owner checks otherwise.
+
+### Interface
+
+- Mettre à la corbeille: `delete_info`, then an application dialog (never `window.confirm`): title "Mettre « name » à la corbeille ?"; for a folder, the number of files and folders; the number of links that will stop working, or a line saying it is unknown while the index is updating; buttons Annuler (default, Escape) and Mettre à la corbeille (danger). Always asked, no "do not ask again".
+- On confirm: flush and block (section "Open documents") for the open documents under the item, then `trash_entry`. On success: retargeting (tabs closed, clipboard cleared if it held the item), toast. On `trash_unavailable`: dialog saying the item stays in place and that Rocksy never deletes permanently.
+
+### Contract text to add (J)
+
+```markdown
+| `delete_info` | `path` | `DeleteInfo`: what the confirmation of a move to the trash shows, for a visible entry of the open vault; reads no file |
+| `trash_entry` | `path` | `void`: moves a visible file or folder of the open vault to the system trash. Never deletes permanently: `trash_unavailable` when the item cannot be recycled (unsupported platform, volume without a recycle bin), the item then stays in place |
+```
+
+```ts
+type DeleteInfo = {
+  isDir: boolean;
+  files: number;               // files in the item (1 for a file)
+  folders: number;             // folders under a folder, itself excluded
+  backlinks: number | null;    // links from notes outside the item that resolve to it or under it; null while the index is not reconciled
+};
+```
+
+Hard rules: no change beyond the E2 text (it already says nothing is deleted permanently). Errors: the `trash_unavailable` row.
+
+| # | Invariant | Enforced by |
+|---|---|---|
+| TR-1 | No code path of `trash_entry` deletes permanently: there is no call to `remove_file`, `remove_dir`, `remove_dir_all` or a shell delete without the recycle guard on a vault item | not covered by a test yet (code review gate of the night run; a source scan test is planned) |
+| TR-2 | When the trash is unavailable or refuses the item, the item is left in place, byte-identical, and `trash_unavailable` is returned | core with `FakeTrash` and `NoTrash`: not covered by a test yet; Windows: owner check |
+| TR-3 | Only the confirmed item leaves the vault; nothing else changes (fingerprint with `FakeTrash`) | not covered by a test yet |
+| TR-4 | The confirmation is always shown, names the item, and gives the link count or says it is unknown | not covered by a test yet |
+| TR-5 | Open documents under the item are flushed before, and closed after a success; an unsaved one aborts the operation before any disk change | not covered by a test yet |
+| TR-6 | A save to a trashed path within 60 s is refused (`gone`), even forced | not covered by a test yet |
+| TR-7 | The vault root, dot entries, folders holding `.obsidian` and links are refused (`protected`) | not covered by a test yet |
+
+## Tests and gates
+
+- Core: unit tests next to the primitives, an integration test file per lot under `app/crates/rocksy-core/tests/`, and fingerprint tests in `app/crates/rocksy-core/tests/no_unwanted_writes.rs` (only the planned entries change).
+- UI: Vitest with the mock (`app/ui/tests/`), the shared name cases, the flush-and-block sequence (including a forced `io` retry pending when the operation starts).
+- Real app: a synthetic vault copy, isolated instance, fingerprint of the whole vault before and after each scenario; `app/ui/tools/app/a5-integrity.json` and `app/ui/tools/app/a5-security.json` extended (refusals of dot entries, root, links, paths outside the vault).
+- Write review gate of `docs/handoffs/2026-11-25_night-run.md` for E2, I, J.
+- Owner only: Windows junctions, the real Recycle Bin, the Drive volume, the system clipboard and the file explorer.
+
+## Code
+
+Existing: `app/crates/rocksy-core/src/atomic.rs`, `app/crates/rocksy-core/src/files.rs`, `app/crates/rocksy-core/src/access.rs`, `app/crates/rocksy-core/src/paths.rs`, `app/crates/rocksy-core/src/own_writes.rs`, `app/crates/rocksy-core/src/tree.rs`, `app/src-tauri/src/main.rs`, `app/ui/src/app.ts`, `app/ui/src/docsync.ts`, `app/ui/src/sidebar.ts`, `app/ui/src/dialog.ts`, `app/ui/src/editor/editor.ts`, `app/ui/src/mock/mock.ts`. To be created: app/crates/rocksy-core/src/fsops/, app/testdata/name_cases.json, app/ui/src/names.ts, app/ui/src/contextmenu.ts, app/ui/src/fileops.ts.
