@@ -109,7 +109,10 @@ pub fn plan_move(index: &TagIndex, guard: &VaultGuard, req: &MoveRequest) -> Res
     // 3. Simulation over every link of the index.
     let mut pending: BTreeMap<usize, Vec<Pending>> = BTreeMap::new();
     let mut now_resolved: BTreeMap<usize, usize> = BTreeMap::new();
-    for (n, note) in notes.iter().enumerate() {
+    // A case-only rename changes no resolution (it ignores case): nothing to
+    // simulate, nothing to rewrite or report.
+    let simulated = if dest.case_only { &notes[..0] } else { &notes[..] };
+    for (n, note) in simulated.iter().enumerate() {
         let (s_before, s_after) = (note.rel.as_str(), after[n].as_str());
         let source_moved = moved_flags[n];
         for (l, link) in note.links.iter().enumerate() {
@@ -328,7 +331,7 @@ fn check_caps(notes: usize, links: usize) -> Result<()> {
 }
 
 /// The index lists exactly the files of the listing behind the guard.
-fn check_same_files(snapshot: &LinkSnapshot, guard: &VaultGuard) -> Result<()> {
+pub(super) fn check_same_files(snapshot: &LinkSnapshot, guard: &VaultGuard) -> Result<()> {
     let indexed: HashSet<&str> =
         snapshot.notes.iter().map(|n| n.rel.as_str()).chain(snapshot.others.iter().map(String::as_str)).collect();
     let listed: HashSet<&str> = guard.listed_files().collect();

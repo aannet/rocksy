@@ -49,7 +49,22 @@ pub(super) fn relative_path(from: &str, to: &str) -> String {
     out.join("/")
 }
 
-/// How a Markdown destination was resolved before the move.
+/// A relative path written with `./` in front when the old target `written`
+/// started with `./` and the path does not climb: it stays a target that
+/// resolves only from the folder of the note.
+fn keep_dot_slash(relative: String, written: &str) -> String {
+    let w = written.trim().replace('\\', "/");
+    if w.starts_with("./") && !relative.starts_with("../") {
+        format!("./{relative}")
+    } else {
+        relative
+    }
+}
+
+/// How a link target was resolved: through which step of the resolution
+/// order of `docs/specs/vault-index.md`. Used for Markdown destinations (the
+/// rewrite mode) and, for both syntaxes, to tell whether a link still
+/// resolves the same way after the move.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Mode {
     /// Through the folder of the note.
@@ -109,7 +124,7 @@ pub(super) fn wiki_candidates(w: &str, x: &str, source_after: &str) -> Vec<Candi
     let base = with_extension_rule(x, w);
     let wn = w.replace('\\', "/");
     let texts: Vec<String> = if wn.starts_with("./") || wn.starts_with("../") {
-        vec![relative_path(folder_of(source_after), &base), base]
+        vec![keep_dot_slash(relative_path(folder_of(source_after), &base), &wn), base]
     } else if !wn.contains('/') {
         // The file name, then one more folder at a time, up to the full path.
         let parts: Vec<&str> = base.split('/').collect();
@@ -182,7 +197,7 @@ pub(super) fn markdown_candidates(
     source_after: &str,
 ) -> Vec<Candidate> {
     let base = with_extension_rule(x, target);
-    let relative = relative_path(folder_of(source_after), &base);
+    let relative = keep_dot_slash(relative_path(folder_of(source_after), &base), target);
     let paths: Vec<String> = match mode {
         Mode::Relative => vec![relative, base],
         Mode::Root => vec![base, relative],
@@ -250,6 +265,14 @@ pub(super) struct LinkCase<'a> {
 /// The guarantee of `docs/specs/link-update.md` for one link that resolved
 /// before the move.
 pub(super) fn decide(case: &LinkCase<'_>, after: &LinkResolver) -> Decision {
+    // Still resolves to its target through the same step of the resolution
+    // order: it means the same thing in the same way, left as written.
+    if case.unchanged_ok
+        && markdown_mode(case.target, case.source_before, case.resolved_before)
+            == markdown_mode(case.target, case.source_after, case.expected_rel)
+    {
+        return Decision::Keep;
+    }
     let candidates = if case.markdown {
         let mode = markdown_mode(case.target, case.source_before, case.resolved_before);
         markdown_candidates(case.target, case.written, case.angle, mode, case.expected_rel, case.source_after)
@@ -312,6 +335,9 @@ mod tests {
         assert_eq!(texts("../a/Note", "a/New.md", "b/x.md"), ["../a/New", "a/New"]);
         assert_eq!(texts("a/Note", "z/a/Note.md", "b/x.md"), ["z/a/Note"]);
         assert_eq!(texts("Note.md", "a/New.md", "b/x.md"), ["New.md", "a/New.md"]);
+        // `./` stays when the path does not climb.
+        assert_eq!(texts("./Note", "a/New.md", "a/x.md"), ["./New", "a/New"]);
+        assert_eq!(texts("./Note", "a/New.md", "b/x.md"), ["../a/New", "a/New"]);
         // A path that a wikilink cannot carry is no candidate.
         assert!(texts("Note", "a#b/x.md", "y.md").iter().all(|t| !t.contains('#')));
         assert_eq!(texts("Note", "a]]b/x.md", "y.md"), ["x"]);

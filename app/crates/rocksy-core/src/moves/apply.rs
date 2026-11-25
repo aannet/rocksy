@@ -2,7 +2,7 @@
 //! the vault.
 
 use super::journal::{self, busy, Header, HeaderEdit, Journal, Loaded};
-use super::plan::{apply_replacements, not_ready};
+use super::plan::{apply_replacements, check_same_files, not_ready};
 use super::{EditedNote, Hooks, Outcome, Plan, SkipReason, Skipped, Step, PLAN_TTL};
 use crate::atomic::{write_atomic, RetryPolicy};
 use crate::error::{ApiError, ErrorCode, ErrorKind, Result};
@@ -206,6 +206,15 @@ pub(super) fn apply_at(
     if dest.path != plan.dest || dest.case_only != plan.case_only || source.rel() != plan.source_rel {
         return Err(stale("the destination changed since the plan"));
     }
+    // The simulation of the plan holds only for the files it was made on:
+    // a file the index has not seen yet (created, moved or deleted since)
+    // could change what a rewritten link resolves to.
+    let snapshot = index.link_snapshot().ok_or_else(|| not_ready("no vault in the index"))?;
+    if snapshot.generation != plan.links_generation {
+        return Err(stale("the links of the vault changed since the plan"));
+    }
+    check_same_files(&snapshot, guard)?;
+    drop(snapshot);
 
     // One journal per vault: an ended one goes, an interrupted one blocks.
     let (journal_path, backups) = journal::journal_paths(ops_dir, guard.root());
@@ -414,11 +423,34 @@ pub fn undo(ops_dir: &Path, guard: &VaultGuard, hooks: &mut dyn Hooks) -> Result
     let h = &j.header;
     let (source, dest) = (PathBuf::from(&h.source), PathBuf::from(&h.dest));
 
+    // Where the item is, and whether it can go back, before anything is
+    // changed: restoring the notes first would point their links at a source
+    // path that another entry may have taken.
+    let place = locate(&source, &dest, h.case_only);
+    let refused = |error: ApiError| Outcome {
+        moved: false,
+        source: dest.clone(),
+        dest: source.clone(),
+        edited: Vec::new(),
+        skipped: Vec::new(),
+        moved_files: Vec::new(),
+        ended: false,
+        error: Some(error),
+    };
+    match place {
+        Place::Source => {}
+        Place::Unknown => return Ok(refused(unknown_place(&source, &dest))),
+        Place::Dest => {
+            if let Err(e) = move_back(&source, &dest, h.case_only, guard, false) {
+                return Ok(refused(e));
+            }
+        }
+    }
+
     hooks.before_step(Step::UndoStart)?;
     journal::append(&journal_path, &json!({ "undo": "start" }))?;
 
     // The notes, in reverse order.
-    let place = locate(&source, &dest, h.case_only);
     let windows = cfg!(windows);
     let dest_key = path_key(&h.dest);
     let mut edited = Vec::new();
@@ -457,15 +489,11 @@ pub fn undo(ops_dir: &Path, guard: &VaultGuard, hooks: &mut dyn Hooks) -> Result
     let mut moved_files = Vec::new();
     let back: Result<()> = match locate(&source, &dest, h.case_only) {
         Place::Source => Ok(()),
-        Place::Unknown => Err(ApiError::io(format!(
-            "cannot tell where the item is: {} or {}",
-            source.display(),
-            dest.display()
-        ))),
+        Place::Unknown => Err(unknown_place(&source, &dest)),
         Place::Dest => {
             let files: Vec<(PathBuf, PathBuf)> =
                 files_at(&dest).into_iter().map(|f| (f.clone(), rebase(&f, &dest, &source))).collect();
-            match move_back(&source, &dest, h.case_only, guard) {
+            match move_back(&source, &dest, h.case_only, guard, true) {
                 Ok(()) => {
                     moved = true;
                     hooks.moved(&dest, &source, &files);
@@ -545,9 +573,14 @@ fn restore(
     write_note(path, &backup, &read, guard, Step::UndoEditRename(e.i), hooks, crash).map(Some)
 }
 
+fn unknown_place(source: &Path, dest: &Path) -> ApiError {
+    ApiError::io(format!("cannot tell where the item is: {} or {}", source.display(), dest.display()))
+}
+
 /// Moves the item from `dest` back to `source`, through the guards and a
-/// rename that never replaces anything.
-fn move_back(source: &Path, dest: &Path, case_only: bool, guard: &VaultGuard) -> Result<()> {
+/// rename that never replaces anything. With `rename` false, only the guards
+/// run: the way back is free and leads to the source.
+fn move_back(source: &Path, dest: &Path, case_only: bool, guard: &VaultGuard, rename: bool) -> Result<()> {
     let item = guard.source(&path_string(dest), SourceUse::Move)?;
     let parent_path = source.parent().ok_or_else(|| protected("no parent folder"))?;
     let name = source.file_name().and_then(|n| n.to_str()).ok_or_else(|| protected("no name"))?;
@@ -555,6 +588,9 @@ fn move_back(source: &Path, dest: &Path, case_only: bool, guard: &VaultGuard) ->
     let back = guard.destination(&item, &parent, name)?;
     if path_key(&path_string(&back.path)) != path_key(&path_string(source)) || back.case_only != case_only {
         return Err(protected(format!("the way back leads elsewhere: {}", back.path.display())));
+    }
+    if !rename {
+        return Ok(());
     }
     let mut recheck = || {
         guard.recheck(&item)?;

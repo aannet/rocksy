@@ -1072,3 +1072,405 @@ fn guards_refuse_what_a_move_may_never_touch() {
     v.reindex();
     assert_eq!(code(&refused(v.req("a/Note.md", "b", "Note.md"))), Some(ErrorCode::Exists), "any case");
 }
+
+// ---------------------------------------------------------------------------
+// Write review (adversarial): inputs built to corrupt, lose or retarget
+// ---------------------------------------------------------------------------
+
+/// Applies `req` through `run` (only planned bytes change), reindexes, and
+/// checks that every link of every note not warned about resolves to the
+/// moved target or to its unchanged target.
+fn run_and_check_links(v: &V, req: &MoveRequest) -> (Vec<MoveWarning>, Outcome) {
+    let before = resolution(v);
+    let (warnings, out) = run(v, req);
+    let warned: Vec<String> = warnings
+        .iter()
+        .filter(|w| matches!(w.kind, WarningKind::NotRewritable | WarningKind::NowResolved))
+        .filter_map(|w| w.path.as_ref().map(|p| p.to_string_lossy().into_owned()))
+        .collect();
+    let (from, to) = (out.source.to_string_lossy().into_owned(), out.dest.to_string_lossy().into_owned());
+    v.reindex();
+    let after = resolution(v);
+    for (note, links) in &before {
+        if warned.contains(note) {
+            continue;
+        }
+        let now = &after[&moved_abs(note, &from, &to)];
+        assert_eq!(now.len(), links.len(), "{note}: links lost or gained");
+        for (i, (was, is)) in links.iter().zip(now).enumerate() {
+            let expected = was.as_ref().map(|t| moved_abs(t, &from, &to));
+            assert_eq!(is, &expected, "{from} -> {to}: link {i} of {note}");
+        }
+    }
+    (warnings, out)
+}
+
+#[test]
+fn review_multibyte_bom_crlf_and_table_pipes_keep_every_other_byte() {
+    let text = "\u{feff}---\r\ntitre: \"😀 [[Note|été]]\"\r\nup: \"[[Note]]\" # commentaire\r\nliste:\r\n  - \"[[Note]]\"\r\n  - '[[Note#Tête]]'\r\ntags: [été, 😀x]\r\n---\r\n😀😀 [[Note#Tête|é]] ![[Note]] [é](../a/Note.md \"t😀\")\r\n| a | [[Note\\|alias]] | ✓ |\r\n\u{00a0}[[a/Note]]\u{2003}[x](<../a/Note.md>)\r\nfin sans saut 😀";
+    let v = vault(&with(&[("b/x.md", text), ("b/é😀.md", "[[Note]]")]));
+    let tags_before = rocksy_core::file_tags("x", text).into_iter().map(|f| f.tag).collect::<Vec<_>>();
+    let (w, _) = run_and_check_links(&v, &v.rename("a/Note.md", "Ñoël 😀 (2).md"));
+    assert!(w.is_empty(), "{w:?}");
+    let now = v.read("b/x.md");
+    assert_eq!(
+        now,
+        text.replace("[[Note", "[[Ñoël 😀 (2)")
+            .replace("[[a/Note]]", "[[a/Ñoël 😀 (2)]]")
+            .replace("(../a/Note.md \"", "(../a/Ñoël%20😀%20%282%29.md \"")
+            .replace("<../a/Note.md>", "<../a/Ñoël 😀 (2).md>")
+    );
+    let tags_after = rocksy_core::file_tags("x", &now).into_iter().map(|f| f.tag).collect::<Vec<_>>();
+    assert_eq!(tags_before, tags_after, "frontmatter still reads the same");
+}
+
+#[test]
+fn review_nested_and_overlapping_link_spans() {
+    let text = "[[[Note]]](../a/Note.md) [![[Note]]](../a/Note.md) [a [b [[Note]]](../a/Note.md)](../a/Note.md) [[Note|[x](../a/Note.md)]] [![i](../a/Note.md)](<../a/Note.md>) [[Note]][[Note]] [](../a/Note.md)\n";
+    let v = vault(&with(&[("b/x.md", text)]));
+    run_and_check_links(&v, &v.rename("a/Note.md", "New.md"));
+    // Every link the scanner sees is rewritten. `[[[Note]]](...)` and a
+    // Markdown link inside a wikilink alias are not links of the index
+    // (lot D's scanner): they stay as written, like any other text.
+    let now = v.read("b/x.md");
+    let spans = rocksy_core::tags::link_spans(&now);
+    assert_eq!(spans.len(), rocksy_core::tags::link_spans(text).len());
+    // `[[[Note]]]` holds the unresolved wikilink `[Note`, left as is.
+    assert_eq!(
+        now,
+        "[[[Note]]](../a/Note.md) [![[New]]](../a/New.md) [a [b [[New]]](../a/New.md)](../a/New.md) [[New|[x](../a/Note.md)]] [![i](../a/New.md)](<../a/New.md>) [[New]][[New]] [](../a/New.md)\n"
+    );
+    assert!(spans.iter().any(|s| &now[s.path.clone()] == "[Note"));
+}
+
+#[test]
+fn review_frontmatter_names_that_yaml_would_misread() {
+    let text = "---\nup: \"[[Note]]\"\nalt: '[[Note]]'\nmap: {k: \"[[Note]]\", j: '[[Note]]'}\nseq: [\"[[Note]]\", '[[Note]]']\ntags: [projet, x/y]\n---\n[[Note]]\n";
+    for name in ["a, b & c.md", "100% @x!.md", "l'x {1}.md", "q\u{2019}r.md", "x: y.md"] {
+        let v = vault(&with(&[("b/x.md", text)]));
+        let req = v.rename("a/Note.md", name);
+        let plan = match v.plan(&req) {
+            Ok(p) => p,
+            Err(e) => {
+                assert_eq!(code(&e), Some(ErrorCode::InvalidName), "{name}: {e}");
+                continue;
+            }
+        };
+        drop(plan);
+        let tags_before = rocksy_core::file_tags("x", text).into_iter().map(|f| f.tag).collect::<Vec<_>>();
+        run_and_check_links(&v, &req);
+        let now = v.read("b/x.md");
+        let tags_after = rocksy_core::file_tags("x", &now).into_iter().map(|f| f.tag).collect::<Vec<_>>();
+        assert_eq!(tags_before, tags_after, "{name}: {now}");
+        // Every link of the frontmatter is still seen.
+        assert_eq!(rocksy_core::tags::link_spans(&now).len(), rocksy_core::tags::link_spans(text).len(), "{name}: {now}");
+    }
+}
+
+#[test]
+fn review_ambiguous_names_and_capture_by_a_moved_file() {
+    // [[Note]] resolves to a/Note.md (same length as c/Note.md, code point
+    // order). Moving a/Note.md deeper makes c/Note.md the shortest: the link
+    // must follow a/Note.md. Links to c/Note.md must keep c/Note.md even when
+    // a moved file would capture them.
+    let v = vault(&with(&[
+        ("c/Note.md", "c"),
+        ("deep/er/", ""),
+        ("b/x.md", "[[Note]] [[c/Note]] [t](../c/Note.md) [u](Note.md)\n"),
+        ("Other.md", "[[Note]]"),
+    ]));
+    run_and_check_links(&v, &v.req("a/Note.md", "deep/er", "Note.md"));
+    // A root note named like the bare link captures everything by the root rule.
+    let v = vault(&with(&[("c/Note.md", "c"), ("b/x.md", "[[Note]] [[c/Note]] [t](Note.md) [r](/c/Note.md)\n"), ("y2.md", "")]));
+    run_and_check_links(&v, &v.req("c/Note.md", "", "Note.md"));
+}
+
+#[test]
+fn review_case_only_folder_rename_with_paths_inside() {
+    // A case-only rename changes no resolution: it must rewrite nothing,
+    // whatever the form of the links inside the renamed folder (MV-14).
+    let v = vault(&[
+        ("B/x.md", "[[sub/img.png]] [[B/sub/img]] [t](sub/img.png) [[./sub/img.png]] [[x]]\n"),
+        ("B/sub/img.png", "PNG"),
+        ("y.md", "[[B/x]] [[b/x]] [t](B/x.md) [[sub/img.png]]\n"),
+    ]);
+    let plan = v.plan(&v.rename("B", "b")).unwrap();
+    assert!(plan.case_only());
+    assert!(plan.edits().is_empty(), "{:?}", plan.edits());
+    let (_, out) = run(&v, &v.rename("B", "b"));
+    assert!(out.edited.is_empty());
+    // And back by undo, the old case on disk.
+    let back = v.undo().unwrap();
+    assert!(back.ended && back.moved, "{back:?}");
+    let names: Vec<String> =
+        fs::read_dir(&v.root).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+    assert!(names.contains(&"B".to_string()) && !names.contains(&"b".to_string()), "{names:?}");
+}
+
+#[test]
+fn review_folder_move_leaves_links_that_still_resolve_the_same_way() {
+    // Links between notes of a moved folder that resolve through the folder
+    // of the note keep resolving that way: nothing to rewrite in them.
+    let v = vault(&[
+        ("p/x.md", "[[sub/y]] [t](sub/y.md) [[./sub/y]] [[y]]\n"),
+        ("p/sub/y.md", "[[../x]] [u](../x.md)\n"),
+        ("z/", ""),
+    ]);
+    let plan = v.plan(&v.req("p", "z", "p")).unwrap();
+    let edited: Vec<String> = plan.edits().iter().map(|e| rel_of(&v, &e.path_before)).collect();
+    drop(plan);
+    run_and_check_links(&v, &v.req("p", "z", "p"));
+    assert_eq!(v.read("z/p/x.md"), "[[sub/y]] [t](sub/y.md) [[./sub/y]] [[y]]\n", "edited: {edited:?}");
+    assert_eq!(v.read("z/p/sub/y.md"), "[[../x]] [u](../x.md)\n");
+}
+
+#[test]
+fn review_undo_restores_no_link_when_the_way_back_is_taken() {
+    // After a rename, a new note takes the old name. Undo cannot move the
+    // item back; it must not first rewrite the backlinks to the old name,
+    // which would hand them to the new note.
+    let v = vault(&with(&[("b/x.md", "[[Note]] [t](../a/Note.md)\n")]));
+    run(&v, &v.rename("a/Note.md", "New.md"));
+    assert_eq!(v.read("b/x.md"), "[[New]] [t](../a/New.md)\n");
+    fs::write(v.root.join("a/Note.md"), "a new note\n").unwrap();
+    let before = v.fp();
+    let out = v.undo().unwrap();
+    assert!(!out.ended && out.error.is_some(), "{out:?}");
+    assert_eq!(content(&v.fp()), content(&before), "nothing changed in the vault");
+    assert_eq!(v.read("b/x.md"), "[[New]] [t](../a/New.md)\n");
+    assert!(v.info().unwrap().can_undo);
+    // Once the way is free again, undo completes.
+    fs::remove_file(v.root.join("a/Note.md")).unwrap();
+    let out = v.undo().unwrap();
+    assert!(out.ended, "{out:?}");
+    assert_eq!(v.read("b/x.md"), "[[Note]] [t](../a/Note.md)\n");
+    assert!(v.exists("a/Note.md") && !v.exists("a/New.md"));
+
+    // The item was moved away by someone else (neither path exists).
+    let v = vault(&with(&[("b/x.md", "[[Note]]\n")]));
+    run(&v, &v.rename("a/Note.md", "New.md"));
+    fs::rename(v.root.join("a/New.md"), v.root.join("a/Elsewhere.md")).unwrap();
+    let before = v.fp();
+    let out = v.undo().unwrap();
+    assert!(!out.ended && out.error.is_some());
+    assert_eq!(content(&v.fp()), content(&before));
+}
+
+#[test]
+fn review_undo_never_overwrites_a_note_changed_during_its_restore() {
+    struct Meddle {
+        path: PathBuf,
+        at: Step,
+    }
+    impl Hooks for Meddle {
+        fn before_step(&mut self, step: Step) -> Result<()> {
+            if step == self.at {
+                fs::write(&self.path, "typed during the undo\n").unwrap();
+                let later = std::time::SystemTime::now() + std::time::Duration::from_secs(5);
+                fs::OpenOptions::new().write(true).open(&self.path).unwrap().set_modified(later).unwrap();
+            }
+            Ok(())
+        }
+    }
+    for moment in 0..2 {
+        let v = scenario();
+        run(&v, &scenario_request(&v));
+        let journal = v.journal_text();
+        let header: serde_json::Value = serde_json::from_str(journal.lines().next().unwrap()).unwrap();
+        let i = header["edits"].as_array().unwrap().iter().position(|e| e["path"].as_str().unwrap().ends_with("y.md")).unwrap();
+        let at = if moment == 0 { Step::UndoEdit(i) } else { Step::UndoEditRename(i) };
+        let out = v.undo_with(&mut Meddle { path: v.root.join("y.md"), at }).unwrap();
+        assert_eq!(v.read("y.md"), "typed during the undo\n", "{at:?}");
+        assert!(out.skipped.iter().any(|s| s.path.ends_with("y.md") && s.reason == SkipReason::Changed), "{out:?}");
+        assert!(!v.fp().keys().any(|k| k.contains("rocksy-tmp")));
+    }
+}
+
+#[test]
+fn review_a_moved_note_changed_after_the_move_is_not_overwritten() {
+    struct Meddle(PathBuf);
+    impl Hooks for Meddle {
+        fn before_step(&mut self, step: Step) -> Result<()> {
+            if step == Step::MoveLine {
+                fs::write(&self.0, "edited right after the move\n").unwrap();
+            }
+            Ok(())
+        }
+    }
+    let v = scenario();
+    let plan = v.plan(&scenario_request(&v)).unwrap();
+    let out = v.apply_with(plan, &mut Meddle(v.root.join("z/a/Note.md"))).unwrap();
+    assert_eq!(v.read("z/a/Note.md"), "edited right after the move\n");
+    assert!(out.skipped.iter().any(|s| s.path.ends_with("Note.md") && s.reason == SkipReason::Changed));
+    let back = v.undo().unwrap();
+    assert!(back.ended);
+    assert_eq!(v.read("a/Note.md"), "edited right after the move\n", "moved back with the edit");
+}
+
+#[test]
+fn review_a_tampered_journal_never_writes_outside_the_vault() {
+    let v = vault(&with(&[("b/x.md", "[[Note]]\n")]));
+    run(&v, &v.rename("a/Note.md", "New.md"));
+    let (journal, backups) = journal_paths(&v.ops, &v.roots);
+    let text = fs::read_to_string(&journal).unwrap();
+    let mut lines: Vec<String> = text.lines().map(String::from).collect();
+    let mut header: serde_json::Value = serde_json::from_str(&lines[0]).unwrap();
+    // A note outside the vault holding exactly the rewritten bytes.
+    let outside = v.dir.path().join("outside.md");
+    fs::write(&outside, v.read("b/x.md")).unwrap();
+    header["edits"][0]["path"] = serde_json::json!(outside.to_string_lossy());
+    lines[0] = header.to_string();
+    fs::write(&journal, lines.join("\n") + "\n").unwrap();
+    let out = v.undo().unwrap();
+    assert_eq!(fs::read_to_string(&outside).unwrap(), "[[New]]\n", "never written");
+    assert!(out.skipped.iter().any(|s| s.reason == SkipReason::Failed));
+    assert!(out.ended);
+
+    // A backup name that climbs out of the backup folder; a source and a
+    // destination outside the vault.
+    let v = vault(&with(&[("b/x.md", "[[Note]]\n")]));
+    run(&v, &v.rename("a/Note.md", "New.md"));
+    let (journal, backups2) = journal_paths(&v.ops, &v.roots);
+    let _ = backups;
+    let evil = v.dir.path().join("evil.bak");
+    fs::write(&evil, "[[Evil]]\n").unwrap();
+    let text = fs::read_to_string(&journal).unwrap();
+    let mut lines: Vec<String> = text.lines().map(String::from).collect();
+    let mut header: serde_json::Value = serde_json::from_str(&lines[0]).unwrap();
+    header["edits"][0]["backup"] = serde_json::json!("../../evil.bak");
+    lines[0] = header.to_string();
+    fs::write(&journal, lines.join("\n") + "\n").unwrap();
+    assert!(backups2.is_dir());
+    let out = v.undo().unwrap();
+    assert_eq!(v.read("b/x.md"), "[[New]]\n");
+    assert!(out.skipped.iter().any(|s| s.reason == SkipReason::Failed));
+
+    let v = vault(&with(&[("b/x.md", "[[Note]]\n")]));
+    run(&v, &v.rename("a/Note.md", "New.md"));
+    let (journal, _) = journal_paths(&v.ops, &v.roots);
+    let outside_dir = v.dir.path().join("elsewhere");
+    fs::create_dir_all(&outside_dir).unwrap();
+    let text = fs::read_to_string(&journal).unwrap();
+    let mut lines: Vec<String> = text.lines().map(String::from).collect();
+    let mut header: serde_json::Value = serde_json::from_str(&lines[0]).unwrap();
+    header["source"] = serde_json::json!(outside_dir.join("Note.md").to_string_lossy());
+    lines[0] = header.to_string();
+    fs::write(&journal, lines.join("\n") + "\n").unwrap();
+    let before = v.fp();
+    let out = v.undo().unwrap();
+    assert!(!out.ended && out.error.is_some());
+    assert!(!outside_dir.join("Note.md").exists());
+    assert_eq!(content(&v.fp()), content(&before));
+
+    // Garbage, or the journal of another vault: unreadable, only dismiss.
+    let v = vault(&with(&[("b/x.md", "[[Note]]\n")]));
+    run(&v, &v.rename("a/Note.md", "New.md"));
+    let (journal, _) = journal_paths(&v.ops, &v.roots);
+    for garbage in ["\u{0}\u{1}garbage", "{\"v\":1}\n", ""] {
+        fs::write(&journal, garbage).unwrap();
+        let info = v.info().unwrap();
+        assert!(info.state == JournalState::Interrupted && !info.can_undo, "{garbage:?}");
+        let before = v.fp();
+        assert!(v.undo().is_err());
+        assert_eq!(v.fp(), before);
+        v.reindex();
+        let plan = v.plan(&v.rename("y.md", "w.md")).unwrap();
+        assert_eq!(code(&v.apply(plan).unwrap_err()), Some(ErrorCode::Busy));
+    }
+    dismiss(&v.ops, &v.roots).unwrap();
+    assert!(v.info().is_none());
+}
+
+#[test]
+fn review_a_plan_made_before_another_apply_is_refused() {
+    // Two plans from the same index; the first is applied. The second was
+    // computed on a file set that no longer exists: applying it could hand
+    // its rewritten links to a file the first one moved.
+    let v = vault(&with(&[("c/New.md", "other"), ("b/x.md", "[[Note]] [[New]]\n"), ("q.md", "[[y]]\n")]));
+    let first = v.plan(&v.rename("a/Note.md", "Moved.md")).unwrap();
+    let second = v.plan(&v.rename("y.md", "w.md")).unwrap();
+    v.apply(first).unwrap();
+    let before = v.fp();
+    let err = v.apply(second).unwrap_err();
+    assert!(matches!(code(&err), Some(ErrorCode::IndexNotReady | ErrorCode::PlanStale)), "{err}");
+    assert_eq!(v.fp(), before);
+}
+
+#[test]
+fn review_a_journal_that_cannot_be_written_stops_the_run_and_undo_still_works() {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        struct Lock(PathBuf);
+        impl Hooks for Lock {
+            fn before_step(&mut self, step: Step) -> Result<()> {
+                if step == Step::MoveLine {
+                    fs::set_permissions(&self.0, fs::Permissions::from_mode(0o444)).unwrap();
+                }
+                Ok(())
+            }
+        }
+        let v = scenario();
+        let before = v.fp();
+        let plan = v.plan(&scenario_request(&v)).unwrap();
+        let (journal, _) = journal_paths(&v.ops, &v.roots);
+        let err = v.apply_with(plan, &mut Lock(journal.clone())).unwrap_err();
+        assert_eq!(err.kind, ErrorKind::Io, "{err}");
+        assert!(v.exists("z/a/Note.md"), "moved; nothing rewritten");
+        let stuck = v.fp();
+        assert!(v.undo().is_err(), "undo cannot write its journal either");
+        assert_eq!(v.fp(), stuck, "and then changes nothing");
+        fs::set_permissions(&journal, fs::Permissions::from_mode(0o644)).unwrap();
+        undo_to_the_end(&v);
+        assert_eq!(content(&v.fp()), content(&before));
+    }
+}
+
+#[test]
+fn review_links_inside_a_moved_folder_are_not_followed() {
+    #[cfg(unix)]
+    {
+        // A link to a folder outside the vault, inside the moved folder:
+        // moved as an entry, never followed, nothing outside written.
+        let v = vault(&with(&[("z/", ""), ("b/x.md", "[[Note]]\n")]));
+        let outside = v.dir.path().join("outside");
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(outside.join("n.md"), "[[Note]] [[a/Note]]\n").unwrap();
+        std::os::unix::fs::symlink(&outside, v.root.join("a/ext")).unwrap();
+        v.reindex();
+        let plan = v.plan(&v.req("a", "z", "a")).unwrap();
+        assert!(plan.edits().iter().all(|e| e.path_before.starts_with(&v.root)));
+        let out = v.apply(plan).unwrap();
+        assert!(out.ended && out.skipped.is_empty(), "{out:?}");
+        assert_eq!(v.read("b/x.md"), "[[Note]]\n");
+        assert_eq!(fs::read_to_string(outside.join("n.md")).unwrap(), "[[Note]] [[a/Note]]\n");
+        assert!(fs::symlink_metadata(v.root.join("z/a/ext")).unwrap().file_type().is_symlink());
+        v.undo().unwrap();
+        assert!(fs::symlink_metadata(v.root.join("a/ext")).unwrap().file_type().is_symlink());
+        assert_eq!(fs::read_to_string(outside.join("n.md")).unwrap(), "[[Note]] [[a/Note]]\n");
+    }
+}
+
+#[test]
+fn review_undo_after_an_interrupted_undo_and_a_new_note_at_the_source() {
+    // Undo stopped after restoring the notes and before moving the item
+    // back; then a note appears at the source. Running undo again must not
+    // overwrite it, and the vault must stay readable.
+    let v = scenario();
+    run(&v, &scenario_request(&v));
+    let mut seen = FailAt { at: usize::MAX, seen: Vec::new() };
+    // Count the steps, on a copy of the same run.
+    {
+        let w = scenario();
+        run(&w, &scenario_request(&w));
+        w.undo_with(&mut seen).unwrap();
+    }
+    let at = seen.seen.iter().position(|s| *s == Step::UndoMove).unwrap();
+    let _ = v.undo_with(&mut FailAt { at, seen: Vec::new() });
+    fs::create_dir_all(v.root.join("a")).unwrap();
+    fs::write(v.root.join("a/Note.md"), "someone's new note\n").unwrap();
+    let out = v.undo().unwrap();
+    assert!(!out.ended && out.error.is_some());
+    assert_eq!(v.read("a/Note.md"), "someone's new note\n");
+    assert!(v.exists("z/a/Other.md"));
+}
