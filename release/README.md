@@ -67,18 +67,20 @@ Commands and labels are given in English, followed by the French label in parent
 | Details of a note (from 0.3.0) | Right panel, Ctrl+Shift+B (Ctrl+Maj+B) or Ctrl+P > "Note panel…" ("Panneau de la note…"): outline (click to jump to a heading), properties (read-only), tags (click to see their fragments), incoming and outgoing links, file path, word and character counts, modification date |
 | Links of a note | Link button of the left bar, or Ctrl+P > "Show the links of the note (incoming and outgoing)" ("Afficher les liens de la note (entrants et sortants)"): incoming links (backlinks) and outgoing links, in the right panel; Ctrl+P > "Unresolved links" ("Liens non résolus") |
 | Filter the file tree (from 0.3.0) | Field above the tree, or Ctrl+Shift+H (Ctrl+Maj+H), or Ctrl+P > "Filter the files of the tree" ("Filtrer les fichiers de l'arborescence"): part of a name, case and accents ignored, several words combined with AND (folder names too, not paths). Enter opens the first matching file; Esc clears, then returns to the note |
+| File tree menu (from 0.3.0) | Right click on a file, a folder, the empty area of the tree or the vault name: "New note" ("Nouvelle note") and "New folder" ("Nouveau dossier") on a folder or the vault, "Cut" ("Couper") and "Rename" ("Renommer") on a file or a folder, "Paste" ("Coller") once something is cut (into the folder clicked, or the folder of the file clicked), "Copy path" ("Copier le chemin"), "Copy relative path" ("Copier le chemin relatif"), "Show in file explorer" ("Afficher dans l'Explorateur"). A creation never replaces an existing file or folder |
 | Tags | Tag panel: filter, click a tag to see its fragments, click a fragment to open the note at the exact spot |
 | Canvas, `.txt` and other non-Markdown files | Read-only (padlock on the tab) |
 | Close | The close button first saves everything that is modified. If a save is impossible, or if autosave is turned off, Rocksy asks: save, quit without saving, or cancel |
 
 ## What's new in 0.3.0 (not released)
 
+- **Menu of the file tree** (right click): new note, new folder, rename, cut and paste, copy path, show in file explorer. Besides saving notes, Rocksy only changes a vault when you ask for one of these: it adds empty notes and folders, and renames or moves what you chose.
 - **Right panel** (Ctrl+Shift+B): outline, properties, tags, links and file information of the active note. The "Links" tab of the left panel moves there.
 - **Filter field above the file tree** (Ctrl+Shift+H), to narrow the tree to the files and folders whose name matches.
 - **English interface**, next to the French one, chosen from the command palette (see "Interface language").
 - **List of keyboard shortcuts**, from the command palette.
 - **Shortcuts need their exact keys.** An extra modifier no longer triggers a shortcut: Ctrl+Shift+E no longer toggles Live Preview, Ctrl+Shift+S, Ctrl+Shift+O, Ctrl+Shift+W and Ctrl+Shift+P no longer run the command of the shorter combination.
-- **Rename a note with its links updated** (command palette, "Renommer la note active"): every link that pointed to the note keeps pointing to it, in every note of the vault. When some links or canvases cannot follow, a preview lists them before anything changes. "Annuler le dernier renommage ou déplacement" puts everything back. If Rocksy is stopped in the middle of one, it offers to undo it at the next opening of the vault. Renaming and moving from the file tree comes in a later build.
+- **Rename a note with its links updated** (command palette, "Renommer la note active"): every link that pointed to the note keeps pointing to it, in every note of the vault. When some links or canvases cannot follow, a preview lists them before anything changes. "Annuler le dernier renommage ou déplacement" puts everything back. If Rocksy is stopped in the middle of one, it offers to undo it at the next opening of the vault. Renaming and moving a file or a folder from the file tree (right click: "Rename", or "Cut" then "Paste") does the same; a cut entry is dimmed until it is pasted.
 - **After an upgrade from 0.2.1 the system language decides**, even with an existing session: on a system that is not in French, the interface switches to English until you choose French.
 
 ## What's new in 0.2.1
@@ -126,7 +128,7 @@ Fix release, from three audits (security, robustness, performance). No new featu
 
 - The **first** tag indexing of a vault reads all the notes in the background. On Google Drive when cold, this can take in the order of a minute; the editor and the tree stay usable meanwhile. Later openings reload the saved index without reading any note, then only reread the notes whose size or date changed.
 - A note modified by another tool without a change of size or date is not seen again by the tag index before its next modification.
-- No graph, tag renaming, note creation from an unresolved link, nor creation, renaming or deletion of files from the tree (rename is in the command palette for the active note). A rename waits while the index is being updated, and is limited to 10,000 files, 1,000 rewritten notes and 20,000 links. A note changed by another tool and not yet seen by the index when you rename can keep an old link.
+- No graph, tag renaming, note creation from an unresolved link, nor deletion or copy of files from the tree. A rename waits while the index is being updated, and is limited to 10,000 files, 1,000 rewritten notes and 20,000 links. A note changed by another tool and not yet seen by the index when you rename can keep an old link.
 - Search: no OR, no stemming ("budget" does not find "budgetary", but "budg" at the end of the input does). The last word typed is a prefix only if it ends the query.
 - No mods and no store. No automatic import of Obsidian's vaults (manual add).
 - Tracking of external changes has not been verified on Google Drive: if it receives no notification, the update waits for the return to the window or for the vault to be reopened. A rename is seen as a deletion and an addition.

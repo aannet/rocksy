@@ -1,6 +1,7 @@
 //! Primitives of the file operations of the tree (create, rename, move, copy,
 //! trash): `docs/specs/tree-operations.md`. The commands reach them through
-//! [`create_entry`], [`reveal_target`] and [`clipboard_text`].
+//! [`create_entry`], [`reveal_target`] and [`clipboard_text`]; [`copy_entry`]
+//! (copy and duplicate) has no command yet.
 //!
 //! Two rules hold everywhere here. Nothing that exists is ever replaced or
 //! truncated: every primitive that creates or moves an entry refuses a taken
@@ -9,6 +10,7 @@
 //! itself.
 
 mod commands;
+mod copy;
 mod guard;
 mod names;
 mod oplock;
@@ -18,6 +20,7 @@ mod tombstones;
 use crate::paths::fnv1a64;
 
 pub use commands::{clipboard_text, create_entry, reveal_target, Created, CreatedEntry, OpenVault};
+pub use copy::{copy_entry, free_copy_name, CopyResult, MAX_COPY_BYTES, MAX_COPY_ENTRIES};
 pub use guard::{Checked, Destination, SourceUse, VaultGuard, MAX_PATH_UNITS};
 pub use names::{check_extension_kept, validate_name, EntryKind, NameReason, MAX_NAME_UNITS};
 pub use oplock::{Operation, OperationLock};

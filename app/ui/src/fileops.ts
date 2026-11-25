@@ -50,19 +50,19 @@ export function moveErrorMessage(e: ApiError): string {
     case "plan_stale":
       return t("file-ops.movePlanStale");
     case "busy":
-      return t("file-ops.moveBusy");
+      return t("file-ops.errBusy");
     case "exists":
       return t("file-ops.moveExists");
     case "protected":
-      return t("file-ops.moveProtected");
+      return t("file-ops.errProtected");
     case "invalid_target":
       return t("file-ops.moveInvalidTarget");
     case "invalid_name":
-      return t("file-ops.moveInvalidName", { message: e.message });
+      return t("file-ops.errName", { message: e.message });
     case "too_many":
       return t("file-ops.moveTooMany");
     default:
-      return e.kind === "not_found" ? t("file-ops.moveNotFound") : t("file-ops.moveFailed", { message: e.message });
+      return e.kind === "not_found" ? t("file-ops.errGone") : t("file-ops.moveFailed", { message: e.message });
   }
 }
 
@@ -97,17 +97,17 @@ export function renameProblem(tree: Tree, rel: string, isDir: boolean, typed: st
 }
 
 const PROBLEM_TEXT: Record<NonNullable<RenameProblem>, TextKey> = {
-  empty: "file-ops.moveNameEmpty",
-  too_long: "file-ops.moveNameTooLong",
-  control: "file-ops.moveNameControl",
-  forbidden_char: "file-ops.moveNameForbidden",
-  link_char: "file-ops.moveNameLinkChar",
-  leading_dot: "file-ops.moveNameLeadingDot",
-  edge_space: "file-ops.moveNameEdgeSpace",
-  trailing_dot: "file-ops.moveNameTrailingDot",
-  reserved: "file-ops.moveNameReserved",
-  path_too_long: "file-ops.moveNamePathTooLong",
-  exists: "file-ops.moveNameExists",
+  empty: "file-ops.nameEmpty",
+  too_long: "file-ops.nameTooLong",
+  control: "file-ops.nameControl",
+  forbidden_char: "file-ops.nameForbidden",
+  link_char: "file-ops.nameLinkChar",
+  leading_dot: "file-ops.nameLeadingDot",
+  edge_space: "file-ops.nameEdgeSpace",
+  trailing_dot: "file-ops.nameTrailingDot",
+  reserved: "file-ops.nameReserved",
+  path_too_long: "file-ops.namePathTooLong",
+  exists: "file-ops.nameExists",
 };
 
 /** The message shown under the name field for a problem. */
@@ -228,7 +228,7 @@ export class FileOps<D extends SyncDoc> {
     const root = this.host.vaultRoot();
     if (!root) return null;
     if (this.running) {
-      this.host.toast(t("file-ops.moveBusy"));
+      this.host.toast(t("file-ops.errBusy"));
       return null;
     }
     this.running = true;
@@ -274,7 +274,7 @@ export class FileOps<D extends SyncDoc> {
     const root = this.host.vaultRoot();
     if (!root) return null;
     if (this.running) {
-      this.host.toast(t("file-ops.moveBusy"));
+      this.host.toast(t("file-ops.errBusy"));
       return null;
     }
     this.running = true;

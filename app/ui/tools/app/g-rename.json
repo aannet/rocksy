@@ -71,7 +71,7 @@
    "key": "Enter"
   },
   {
-   "wait": "document.querySelector('dialog.dialog input')",
+   "wait": "document.querySelector('.dialog input')",
    "timeout": 5000
   },
   {

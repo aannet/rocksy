@@ -10,7 +10,7 @@ import { basename, dirname, extname, isAbsolute, isImagePath, isMarkdownPath, jo
 import { FileIndex, isNetworkSource, linkTextFor, parseWikilink, resolveCanvasFile, resolveImage, resolveLink, sameTreePaths, stripFileScheme } from "./resolve";
 import { type CloseIssue, DocSync, openErrorMessage, type SyncDoc } from "./docsync";
 import { decodeText } from "./eol";
-import { askChoice, dialogOpen } from "./dialog";
+import { askChoice, askName, dialogOpen } from "./dialog";
 import { isForVault } from "./vaultevents";
 import { filterTagLibrary, makeTagLibrary, type TagLibrary } from "./tagtree";
 import { type FuzzyItem, fuzzySearch, makeItem } from "./fuzzy";
@@ -38,9 +38,9 @@ import { OPEN_KEY, shownWidth, storedOpen, storedWidth, WIDTH_KEY, writeStorage 
 import { countText } from "./noteinfo";
 import { setTermsEffect, termsField } from "./editor/termhl";
 import type { PickerItem } from "./picker";
-import { FileOps, renameProblem, renameProblemText, retargetRels } from "./fileops";
-import { askJournal, askName, confirmWarnings, showSkipped } from "./movedialogs";
-import { extensionOf } from "./names";
+import { FileOps, retargetRels } from "./fileops";
+import { askRename } from "./moveactions";
+import { askJournal, confirmWarnings, showSkipped } from "./movedialogs";
 import { refreshEffect } from "./editor/livepreview";
 
 export type DocKind = "md" | "canvas" | "image";
@@ -354,6 +354,7 @@ export class App implements EditorHost {
   private marksSent = false;
   private pendingMarks: [string, number][] = [];
   private epochN = 0;
+  private readonly treeListeners = new Set<() => void>();
   private sessionTimer = 0;
   private statusTimer = 0;
   private toastTimer = 0;
@@ -810,8 +811,8 @@ export class App implements EditorHost {
       } catch {
         /* storage unavailable */
       }
-      // Part 2 (tree menu, after lot E): the sidebar re-keys its folders in memory and its cut mark.
-      (this.sidebar as unknown as { retargetPaths?: (fromRel: string, toRel: string) => void } | null)?.retargetPaths?.(fromRel, toRelPath);
+      // The folders the sidebar holds in memory follow too (the cut mark follows the clipboard).
+      this.sidebar?.retargetPaths(fromRel, toRelPath);
     }
     if (!changed) return;
     this.updateStatus();
@@ -828,36 +829,19 @@ export class App implements EditorHost {
     return this.tree.entries.some((e) => !e.isDir && e.path === rel) ? { doc: d, rel } : null;
   }
 
-  /** Renommer la note active: the name dialog (stem only, extension shown beside), then the rename sequence. */
+  /** Renommer la note active. */
   async renameActive(): Promise<void> {
     const target = this.renamable();
-    const tree = this.tree;
-    if (!target || !tree || this.fileOps.running) {
+    if (!target) {
       this.toast(t("file-ops.renameNotInVault"));
       return;
     }
-    const { doc, rel } = target;
-    const ext = extensionOf(basename(rel));
-    const stem = basename(rel).slice(0, basename(rel).length - ext.length);
-    let chosen: string | null = null;
-    const ok = await askName({
-      title: t("file-ops.renameTitle", { name: doc.name }),
-      initial: stem,
-      suffix: ext,
-      ok: t("file-ops.renameOk"),
-      cancel: t("file-ops.renameCancel"),
-      check: (name) => {
-        const p = renameProblem(this.tree ?? tree, rel, false, name);
-        return p ? renameProblemText(p) : null;
-      },
-      submit: async (name) => {
-        chosen = name;
-        return null;
-      },
-    });
-    const name = chosen as string | null;
-    if (!ok || name == null || name === stem) return;
-    await this.fileOps.rename(doc.path, name + ext);
+    await this.renameEntry(target.doc.path, false);
+  }
+
+  /** Renommer a file or a folder of the open vault listed in the tree (palette and tree menu). */
+  renameEntry(path: string, isDir: boolean): Promise<void> {
+    return askRename({ host: this, askName }, path, isDir);
   }
 
   private buildMoveCommands(): void {
@@ -1268,7 +1252,18 @@ export class App implements EditorHost {
     this.sidebar?.focusFilter();
   }
 
+  /** Calls `cb` after every change of `tree` or `vaultRoot`; returns the unsubscribe function. */
+  onTreeChange(cb: () => void): () => void {
+    this.treeListeners.add(cb);
+    return () => void this.treeListeners.delete(cb);
+  }
+
+  private treeChanged(): void {
+    for (const cb of [...this.treeListeners]) cb();
+  }
+
   async openVault(path: string): Promise<void> {
+    this.sidebar?.closeMenu();
     const t0 = performance.now();
     const previous = this.vaultRoot;
     // Changing vault: the backend stops following the previous one and releases its index.
@@ -1289,6 +1284,7 @@ export class App implements EditorHost {
     if (!previous || !samePath(previous, path)) this.sidebar?.resetFilter();
     this.updateStatus();
     this.panelChanged();
+    this.treeChanged();
     // The index is requested at the same time as the tree, in either order: the backend makes one listing serve
     // both and never drops the index pass of the vault being opened (see CONTRACT.md, `build_tags`).
     const opening = this.backend.openVault(path);
@@ -1317,6 +1313,7 @@ export class App implements EditorHost {
         this.reserveSidebar();
         this.refreshOutside();
         this.panelChanged();
+        this.treeChanged();
         void this.backend.closeVault(path).catch(() => undefined);
       }
     }
@@ -1324,6 +1321,7 @@ export class App implements EditorHost {
   }
 
   closeVault(): void {
+    this.sidebar?.closeMenu();
     const closed = this.vaultRoot;
     this.fileOps.vaultChanged();
     this.vaultRoot = null;
@@ -1343,6 +1341,7 @@ export class App implements EditorHost {
     this.sidebar?.setTree(null);
     this.updateStatus();
     this.panelChanged();
+    this.treeChanged();
     this.queueSession();
     // The backend stops the watcher and the reconciliations of this vault, persists and releases its index.
     if (closed) void this.backend.closeVault(closed).catch(() => undefined);
@@ -1355,6 +1354,7 @@ export class App implements EditorHost {
     if (samePaths) {
       // Same set of files: links and images resolve as before. Nothing is rebuilt, images are not recreated.
       this.sidebar?.setTree(tree, true);
+      this.treeChanged();
       return;
     }
     const hadIndex = !!this.index;
@@ -1366,6 +1366,7 @@ export class App implements EditorHost {
     this.refreshPreviews();
     // A canvas shown before the tree was known could not resolve its files: mount it again, once.
     if (!hadIndex) for (const p of this.panes) if (p.active?.kind === "canvas" && p.active.loaded && !p.active.outside) p.show();
+    this.treeChanged();
   }
 
   /** Forgets the cached tag list (`tags-ready`, `index-ready`, a save, a vault change): the next use asks the backend once. */

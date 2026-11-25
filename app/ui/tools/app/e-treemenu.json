@@ -1,0 +1,575 @@
+{
+ "app": {
+  "dataDir": "{IT}\\data-e-treemenu",
+  "args": []
+ },
+ "before": [
+  {
+   "py": "rmtree",
+   "path": "{IT}\\ev"
+  },
+  {
+   "py": "copytree",
+   "src": "{VAULTS}\\x1",
+   "dst": "{IT}\\ev"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ev\\.obsidian\\app.json",
+   "text": "{}"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\ev",
+   "save": "v0",
+   "folders": true,
+   "mtimes": true
+  }
+ ],
+ "steps": [
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 20000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "T.addVault(T.it('ev'))",
+   "save": "treeEntries"
+  },
+  {
+   "wait": "rocksy.tree && !rocksy.tree.fromSnapshot && rocksy.indexEvents.some(e=>!e.fromCache&&e.searchReady)",
+   "timeout": 60000
+  },
+  {
+   "eval": "rocksy.showSidebar('files').then(()=>1)"
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "eval": "(()=>{window.__st=()=>{const q=s=>document.querySelector(s),a=document.activeElement,sb=rocksy.sidebar,m=q('.ctx-menu'),d=q('.dialog'),name=e=>!e?null:e.dataset&&e.dataset.i!==undefined&&e.classList.contains('tree-row')?'row '+sb.rows[+e.dataset.i].path:e===sb.treeEl?'tree':e===sb.vaultBtn?'vault button':e.closest&&e.closest('.cm-editor')?'editor':(e.dataset&&e.dataset.id)||e.className||e.tagName;\nlet menu=null;if(m){const r=m.getBoundingClientRect();menu={items:[...m.children].map(b=>b.textContent),inWindow:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,on:sb.menu&&sb.menu.target.kind+' '+sb.menu.target.rel}}\nreturn JSON.stringify({menu,highlight:[...document.querySelectorAll('.tree-row.is-menu')].map(name),focus:name(a),dialog:d&&d.querySelector('input')?{title:d.querySelector('h2').textContent,value:d.querySelector('input').value,selected:d.querySelector('input').value.slice(d.querySelector('input').selectionStart,d.querySelector('input').selectionEnd),suffix:(d.querySelector('.dialog-field span')||{}).textContent||null,reason:d.querySelector('.dialog-reason').textContent,okDisabled:d.querySelector('[data-choice=ok]').disabled}:null,toast:q('.st-toast').textContent,active:rocksy.activeDoc()&&rocksy.activeDoc().path})};\nwindow.__row=(path)=>{const sb=rocksy.sidebar;let i=sb.rows.findIndex(r=>r.path===path);if(i<0)return -1;sb.renderedFrom=-1;sb.renderRows();document.querySelectorAll('#t-row').forEach(e=>e.removeAttribute('id'));const e=sb.sizer.querySelector('.tree-row[data-i=\"'+i+'\"]');if(!e)return -1;e.id='t-row';return i};return 1})()"
+  },
+  {
+   "eval": "(()=>{window.__ops=[];const wrap=(k,fake)=>{const real=rocksy.backend[k];const f=(...a)=>{__ops.push([k,...a]);return fake?Promise.resolve():real(...a)};f.stub=true;rocksy.backend[k]=f};wrap('revealPath',true);wrap('copyPath',true);wrap('createNote',false);wrap('createFolder',false);return {reveal:rocksy.backend.revealPath.stub===true,copy:rocksy.backend.copyPath.stub===true}})()",
+   "save": "stubs"
+  },
+  {
+   "eval": "JSON.stringify({folder:rocksy.sidebar.rows.find(r=>r.isDir).path,file:(rocksy.sidebar.rows.find(r=>!r.isDir)||{}).path||null,rows:rocksy.sidebar.rows.slice(0,12).map(r=>r.path)})",
+   "save": "A0_rows"
+  },
+  {
+   "eval": "(()=>{window.__dir=rocksy.sidebar.rows.find(r=>r.isDir).path;return __dir})()",
+   "save": "A0_folder"
+  },
+  {
+   "eval": "__row(__dir)"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "A1_folderMenu"
+  },
+  {
+   "shot": "e-treemenu-folder.png"
+  },
+  {
+   "key": "ArrowDown"
+  },
+  {
+   "key": "ArrowUp"
+  },
+  {
+   "key": "ArrowUp"
+  },
+  {
+   "eval": "__st()",
+   "save": "A1_keys"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "wait": "!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "A1_afterEscape"
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.treeEl.querySelector('.tree-row').click();return 1})()"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const f=rocksy.sidebar.rows.find(r=>!r.isDir);window.__file=f.path;return f.path})()",
+   "save": "A2_file"
+  },
+  {
+   "eval": "__row(__file)"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "A2_fileMenu"
+  },
+  {
+   "click": "#statusbar .st-spacer"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "__st()",
+   "save": "A2_pressOutside"
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar;for(const e of rocksy.tree.entries)if(e.isDir)sb.expanded.add(e.path);sb.flatten();sb.renderedFrom=-1;sb.renderRows();return sb.rows.length})()",
+   "save": "A3_rows"
+  },
+  {
+   "click": ".sb-vault",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "A3_vaultMenu"
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.treeEl.scrollTop+=60;return 1})()"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "__st()",
+   "save": "A3_scroll"
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar;sb.expanded.clear();sb.flatten();sb.treeEl.scrollTop=0;sb.renderedFrom=-1;sb.renderRows();return 1})()"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "__row(__dir)"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "!!document.querySelector('.dialog input')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "A4_dialog"
+  },
+  {
+   "type": "a:b"
+  },
+  {
+   "eval": "__st()",
+   "save": "A4_refused"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "__st()",
+   "save": "A4_enterRefused"
+  },
+  {
+   "eval": "(()=>{document.querySelector('.dialog input').select();return __ops.length})()",
+   "save": "A4_opsBeforeAccept"
+  },
+  {
+   "type": "Essai é menu"
+  },
+  {
+   "eval": "__st()",
+   "save": "A4_typed"
+  },
+  {
+   "shot": "e-treemenu-dialog.png"
+  },
+  {
+   "eval": "(()=>{window.__t0=performance.now();return 1})()"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "!document.querySelector('.dialog')",
+   "timeout": 8000
+  },
+  {
+   "wait": "rocksy.activeDoc() && rocksy.activeDoc().name==='Essai é menu' && rocksy.activeDoc().loaded",
+   "timeout": 20000
+  },
+  {
+   "eval": "Math.round(performance.now()-__t0)",
+   "save": "A4_openedAfterMs"
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "eval": "__st()",
+   "save": "A4_opened"
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,rel=__dir+'/Essai é menu.md',i=sb.rows.findIndex(r=>r.path===rel),e=sb.sizer.querySelector('.tree-row[data-i=\"'+i+'\"]'),y=i*26,t=sb.treeEl;return {row:i,active:!!e&&e.classList.contains('is-active'),inView:i>=0&&y>=t.scrollTop&&y+26<=t.scrollTop+t.clientHeight,expanded:sb.expanded.has(__dir),editorFocused:!!document.activeElement.closest('.cm-editor')}})()",
+   "save": "A4_tree"
+  },
+  {
+   "shot": "e-treemenu-note.png"
+  },
+  {
+   "type": "ligne du test"
+  },
+  {
+   "key": "s",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "!rocksy.activeDoc().dirty && !rocksy.activeDoc().saving",
+   "timeout": 5000
+  },
+  {
+   "click": ".sb-vault",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "key": "ArrowDown"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "!!document.querySelector('.dialog input')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "A5_folderDialog"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "!document.querySelector('.dialog')",
+   "timeout": 8000
+  },
+  {
+   "wait": "rocksy.tree.entries.some(e=>e.path==='Nouveau dossier'&&e.isDir)",
+   "timeout": 20000
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "eval": "__st()",
+   "save": "A5_created"
+  },
+  {
+   "shot": "e-treemenu-newfolder.png"
+  },
+  {
+   "eval": "__row('Nouveau dossier')"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "!!document.querySelector('.dialog input')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "A5_noteInside"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "!document.querySelector('.dialog')",
+   "timeout": 8000
+  },
+  {
+   "wait": "rocksy.activeDoc() && rocksy.activeDoc().name==='Sans titre' && rocksy.activeDoc().loaded",
+   "timeout": 20000
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "eval": "__st()",
+   "save": "A5_noteOpened"
+  },
+  {
+   "click": ".sb-vault",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.newFolder\"]"
+  },
+  {
+   "wait": "!!document.querySelector('.dialog input')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "A5_numbered"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "wait": "!document.querySelector('.dialog')",
+   "timeout": 8000
+  },
+  {
+   "click": ".sb-vault",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "!!document.querySelector('.dialog input')",
+   "timeout": 8000
+  },
+  {
+   "eval": "(()=>{document.querySelector('.dialog input').select();window.__before=__ops.length;return 1})()"
+  },
+  {
+   "type": "Concurrent"
+  },
+  {
+   "eval": "__st()",
+   "save": "A6_typed"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ev\\Concurrent.md",
+   "text": "écrit par le scénario\n"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "eval": "__st()",
+   "save": "A6_taken"
+  },
+  {
+   "eval": "__ops.slice(__before).map(o=>o[0])",
+   "save": "A6_calls"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "wait": "!document.querySelector('.dialog')",
+   "timeout": 8000
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ev\\Ephemere\\x.md",
+   "text": "x\n"
+  },
+  {
+   "wait": "rocksy.tree.entries.some(e=>e.path==='Ephemere/x.md')",
+   "timeout": 20000
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "__row('Ephemere')"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "!!document.querySelector('.dialog input')",
+   "timeout": 8000
+  },
+  {
+   "py": "rmtree",
+   "path": "{IT}\\ev\\Ephemere"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "!document.querySelector('.dialog')",
+   "timeout": 8000
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "__st()",
+   "save": "A7_goneFolder"
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "eval": "__row(__file)"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "(()=>{if(rocksy.backend.revealPath.stub!==true||rocksy.backend.copyPath.stub!==true)throw new Error('not stubbed: nothing clicked');document.querySelector('.ctx-menu button[data-id=\"file.copyPath\"]').click();return 1})()"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "__st()",
+   "save": "A8_copy"
+  },
+  {
+   "eval": "__row(__file)"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "(()=>{if(rocksy.backend.revealPath.stub!==true||rocksy.backend.copyPath.stub!==true)throw new Error('not stubbed: nothing clicked');document.querySelector('.ctx-menu button[data-id=\"file.copyRelativePath\"]').click();return 1})()"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "__st()",
+   "save": "A8_copyRelative"
+  },
+  {
+   "eval": "__row(__file)"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "(()=>{if(rocksy.backend.revealPath.stub!==true||rocksy.backend.copyPath.stub!==true)throw new Error('not stubbed: nothing clicked');document.querySelector('.ctx-menu button[data-id=\"file.reveal\"]').click();return 1})()"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "__st()",
+   "save": "A8_reveal"
+  },
+  {
+   "eval": "__ops",
+   "save": "A9_ops"
+  },
+  {
+   "eval": "JSON.stringify(window.rocksyCsp)",
+   "save": "cspViolations"
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "py": "closetimed",
+   "waitMs": 8000,
+   "save": "close"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\ev",
+   "save": "v1",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "v1",
+   "save": "vaultDiff_whole"
+  }
+ ]
+}
