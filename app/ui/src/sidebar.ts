@@ -10,6 +10,8 @@ import { SearchPanel } from "./searchpanel";
 import { type ContextMenu, MenuRegistry, type MenuTarget, openContextMenu } from "./contextmenu";
 import { askName } from "./dialog";
 import { treeActions } from "./treeactions";
+import { moveActions } from "./moveactions";
+import { retargetRels } from "./fileops";
 import { displayName, type FilterResult, noResult, TreeFilter } from "./treefilter";
 
 export type SidebarTab = "files" | "tags" | "search";
@@ -184,6 +186,9 @@ export class Sidebar {
     this.vaultBtn.addEventListener("contextmenu", (e) => this.onVaultMenu(e));
     // Each lot adds the entries of its file operations here.
     this.menuEntries.add(...treeActions({ host: app, askName, reveal: (rel) => this.reveal(rel) }));
+    this.menuEntries.add(...moveActions(app));
+    // The row of a cut entry is dimmed as long as the clipboard holds it.
+    app.fileOps.onClipboardChange(() => this.queueRender(true));
     this.treeEl.addEventListener("mousedown", (e) => {
       if (e.button === 1) e.preventDefault();
     });
@@ -445,6 +450,27 @@ export class Sidebar {
     (row ?? this.treeEl).focus({ preventScroll: true });
   }
 
+  /**
+   * After a move (docs/specs/tree-operations.md, "Retargeting"): the expanded folders at or under `fromRel` are the
+   * same folders under `toRel`; stored. The rows are rebuilt here only when the listing that shows the new path is
+   * already there, otherwise by the `setTree` that brings it (rebuilding now would close the folder for a moment).
+   */
+  retargetPaths(fromRel: string, toRel: string): void {
+    const root = this.app.vaultRoot;
+    if (!root || !this.treeRoot || !samePath(root, this.treeRoot)) return;
+    this.expanded = new Set(retargetRels([...this.expanded], fromRel, toRel));
+    this.saveFolds();
+    if (!this.shown?.entries.some((e) => e.path === toRel)) return;
+    this.flatten();
+    this.queueRender(true);
+  }
+
+  /** Vault-relative path of the cut entry, or null. */
+  private cutRel(): string | null {
+    const clip = this.app.fileOps.clipboard;
+    return clip?.mode === "cut" && this.treeRoot ? toRel(this.treeRoot, clip.path) : null;
+  }
+
   /** Shows an entry just created: filter cleared, folders above it expanded (and stored), scrolled into view. */
   reveal(rel: string): void {
     if (this.tab !== "files") this.setTab("files", false);
@@ -554,18 +580,19 @@ export class Sidebar {
     const a = Math.max(0, from - 12);
     const b = Math.min(this.rows.length, to + 12);
     let html = "";
+    const cut = this.cutRel();
     for (let i = a; i < b; i++) {
       const n = this.rows[i];
       const pad = 6 + n.depth * 16;
-      const menu = n.path === this.menu?.target.rel ? " is-menu" : "";
+      const marks = (n.path === this.menu?.target.rel ? " is-menu" : "") + (n.path === cut ? " is-cut" : "");
       if (n.isDir) {
-        html += `<div class="tree-row is-dir${open.has(n.path) ? " is-open" : ""}${menu}" data-i="${i}" style="top:${i * ROW_H}px;padding-left:${pad}px"><span class="chev">${iconSvg("chevron", 14)}</span><span class="tn">${esc(n.name)}</span></div>`;
+        html += `<div class="tree-row is-dir${open.has(n.path) ? " is-open" : ""}${marks}" data-i="${i}" style="top:${i * ROW_H}px;padding-left:${pad}px"><span class="chev">${iconSvg("chevron", 14)}</span><span class="tn">${esc(n.name)}</span></div>`;
       } else {
         const ext = extname(n.name);
         const md = ext === "md";
         const label = displayName(n.name);
         const icon = md ? "file" : ext === "canvas" ? "canvas" : /^(png|jpe?g|gif|svg|webp|bmp|avif)$/.test(ext) ? "image" : "file";
-        html += `<div class="tree-row${n.path === this.activeRel ? " is-active" : ""}${menu}" data-i="${i}" style="top:${i * ROW_H}px;padding-left:${pad + 19}px" title="${esc(n.path)}"><span class="ti">${iconSvg(icon, 14)}</span><span class="tn">${esc(label)}</span>${md ? "" : `<span class="tx">${esc(ext)}</span>`}</div>`;
+        html += `<div class="tree-row${n.path === this.activeRel ? " is-active" : ""}${marks}" data-i="${i}" style="top:${i * ROW_H}px;padding-left:${pad + 19}px" title="${esc(n.path)}"><span class="ti">${iconSvg(icon, 14)}</span><span class="tn">${esc(label)}</span>${md ? "" : `<span class="tx">${esc(ext)}</span>`}</div>`;
       }
     }
     if (!this.rows.length && this.found && !this.staleTree()) {

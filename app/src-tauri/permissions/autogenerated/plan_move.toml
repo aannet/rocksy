@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-plan-move"
+description = "Enables the plan_move command without any pre-configured scope."
+commands.allow = ["plan_move"]
+
+[[permission]]
+identifier = "deny-plan-move"
+description = "Denies the plan_move command without any pre-configured scope."
+commands.deny = ["plan_move"]

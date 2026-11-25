@@ -91,6 +91,7 @@ function setup(paths = PATHS) {
     openPath: vi.fn(async (_p: string) => null),
     focused: { focusEditor: vi.fn() },
     chooseVault: () => undefined,
+    fileOps: { clipboard: null, onClipboardChange: () => () => undefined },
     backend: new Proxy({}, { get: (_t, k) => (calls.push(String(k)), () => Promise.resolve(null)) }),
   };
   const host = new El();

@@ -1,6 +1,6 @@
 //! Move engine: rename and move a file or folder of the open vault, with the
 //! rewrite of the links that point to what moved (`docs/specs/link-update.md`,
-//! lot F). No command calls it yet (lot G).
+//! lots F and G). The commands of lot G reach it through [`MoveService`].
 //!
 //! * [`plan_move`] checks the request, simulates the resolution of every link
 //!   of the index after the move, rereads the notes to rewrite and returns a
@@ -22,6 +22,7 @@ mod apply;
 mod journal;
 mod plan;
 mod rewrite;
+mod service;
 #[cfg(test)]
 mod tests;
 
@@ -33,6 +34,10 @@ use std::time::{Duration, Instant};
 pub use apply::{apply, undo};
 pub use journal::{dismiss, journal_info, journal_paths, JournalInfo, JournalPhase, JournalState, OPS_DIR};
 pub use plan::plan_move;
+pub use service::{
+    key_in, refuse_if_interrupted, rekey_moved, settle_outcome, ApplyResult, FileOpJournal, MovePlan, MoveService,
+    MoveVault, MoveWarningInfo, Ran, SkippedFile, GATE_WAIT, MAX_WARNINGS,
+};
 
 /// How long a plan may wait before it is applied.
 pub const PLAN_TTL: Duration = Duration::from_secs(120);

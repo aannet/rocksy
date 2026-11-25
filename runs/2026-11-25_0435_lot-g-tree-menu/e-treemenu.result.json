@@ -1,0 +1,115 @@
+{
+ "scenario": "e-treemenu",
+ "saved": {
+  "attachMs": 666,
+  "treeEntries": 1049,
+  "stubs": {
+   "reveal": true,
+   "copy": true
+  },
+  "A0_rows": "{\"folder\":\"00_INBOX\",\"file\":null,\"rows\":[\"00_INBOX\",\"01_WORK\",\"_ASSETS\",\"AI\",\"LLM\",\"MEETINGS\",\"PERMANENT\",\"PERSONAL\",\"TASKS\",\"TEMPLATES\",\"WRITE\"]}",
+  "A0_folder": "00_INBOX",
+  "A1_folderMenu": "{\"menu\":{\"items\":[\"Nouvelle note\",\"Nouveau dossier\",\"Couper\",\"Renommer\",\"Copier le chemin\",\"Copier le chemin relatif\",\"Afficher dans l'Explorateur\"],\"inWindow\":true,\"on\":\"folder 00_INBOX\"},\"highlight\":[\"row 00_INBOX\"],\"focus\":\"file.newNote\",\"dialog\":null,\"toast\":\"\",\"active\":null}",
+  "A1_keys": "{\"menu\":{\"items\":[\"Nouvelle note\",\"Nouveau dossier\",\"Couper\",\"Renommer\",\"Copier le chemin\",\"Copier le chemin relatif\",\"Afficher dans l'Explorateur\"],\"inWindow\":true,\"on\":\"folder 00_INBOX\"},\"highlight\":[\"row 00_INBOX\"],\"focus\":\"file.reveal\",\"dialog\":null,\"toast\":\"\",\"active\":null}",
+  "A1_afterEscape": "{\"menu\":null,\"highlight\":[],\"focus\":\"row 00_INBOX\",\"dialog\":null,\"toast\":\"\",\"active\":null}",
+  "A2_file": "00_INBOX/__Scénario format 00073.md",
+  "A2_fileMenu": "{\"menu\":{\"items\":[\"Couper\",\"Renommer\",\"Copier le chemin\",\"Copier le chemin relatif\",\"Afficher dans l'Explorateur\"],\"inWindow\":true,\"on\":\"file 00_INBOX/__Scénario format 00073.md\"},\"highlight\":[\"row 00_INBOX/__Scénario format 00073.md\"],\"focus\":\"file.cut\",\"dialog\":null,\"toast\":\"\",\"active\":null}",
+  "A2_pressOutside": "{\"menu\":null,\"highlight\":[],\"focus\":\"BODY\",\"dialog\":null,\"toast\":\"\",\"active\":null}",
+  "A3_rows": 1049,
+  "A3_vaultMenu": "{\"menu\":{\"items\":[\"Nouvelle note\",\"Nouveau dossier\",\"Copier le chemin\",\"Afficher dans l'Explorateur\"],\"inWindow\":true,\"on\":\"root \"},\"highlight\":[],\"focus\":\"file.newNote\",\"dialog\":null,\"toast\":\"\",\"active\":null}",
+  "A3_scroll": "{\"menu\":null,\"highlight\":[],\"focus\":\"vault button\",\"dialog\":null,\"toast\":\"\",\"active\":null}",
+  "A4_dialog": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouvelle note\",\"value\":\"Sans titre\",\"selected\":\"Sans titre\",\"suffix\":\".md\",\"reason\":\"\",\"okDisabled\":false},\"toast\":\"\",\"active\":null}",
+  "A4_refused": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouvelle note\",\"value\":\"a:b\",\"selected\":\"\",\"suffix\":\".md\",\"reason\":\"Caractères interdits : < > : \\\" / \\\\ | ? *\",\"okDisabled\":true},\"toast\":\"\",\"active\":null}",
+  "A4_enterRefused": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouvelle note\",\"value\":\"a:b\",\"selected\":\"\",\"suffix\":\".md\",\"reason\":\"Caractères interdits : < > : \\\" / \\\\ | ? *\",\"okDisabled\":true},\"toast\":\"\",\"active\":null}",
+  "A4_opsBeforeAccept": 0,
+  "A4_typed": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouvelle note\",\"value\":\"Essai é menu\",\"selected\":\"\",\"suffix\":\".md\",\"reason\":\"\",\"okDisabled\":false},\"toast\":\"\",\"active\":null}",
+  "A4_openedAfterMs": 59,
+  "A4_opened": "{\"menu\":null,\"highlight\":[],\"focus\":\"editor\",\"dialog\":null,\"toast\":\"\",\"active\":\"<vault>\\\\00_INBOX\\\\Essai é menu.md\"}",
+  "A4_tree": {
+   "row": 5,
+   "active": true,
+   "inView": true,
+   "expanded": true,
+   "editorFocused": true
+  },
+  "A5_folderDialog": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouveau dossier\",\"value\":\"Nouveau dossier\",\"selected\":\"Nouveau dossier\",\"suffix\":null,\"reason\":\"\",\"okDisabled\":false},\"toast\":\"\",\"active\":\"<vault>\\\\00_INBOX\\\\Essai é menu.md\"}",
+  "A5_created": "{\"menu\":null,\"highlight\":[],\"focus\":\"vault button\",\"dialog\":null,\"toast\":\"\",\"active\":\"<vault>\\\\00_INBOX\\\\Essai é menu.md\"}",
+  "A5_noteInside": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouvelle note\",\"value\":\"Sans titre\",\"selected\":\"Sans titre\",\"suffix\":\".md\",\"reason\":\"\",\"okDisabled\":false},\"toast\":\"\",\"active\":\"<vault>\\\\00_INBOX\\\\Essai é menu.md\"}",
+  "A5_noteOpened": "{\"menu\":null,\"highlight\":[],\"focus\":\"editor\",\"dialog\":null,\"toast\":\"\",\"active\":\"<vault>\\\\Nouveau dossier\\\\Sans titre.md\"}",
+  "A5_numbered": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouveau dossier\",\"value\":\"Nouveau dossier 1\",\"selected\":\"Nouveau dossier 1\",\"suffix\":null,\"reason\":\"\",\"okDisabled\":false},\"toast\":\"\",\"active\":\"<vault>\\\\Nouveau dossier\\\\Sans titre.md\"}",
+  "A6_typed": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouvelle note\",\"value\":\"Concurrent\",\"selected\":\"\",\"suffix\":\".md\",\"reason\":\"\",\"okDisabled\":false},\"toast\":\"\",\"active\":\"<vault>\\\\Nouveau dossier\\\\Sans titre.md\"}",
+  "A6_taken": "{\"menu\":null,\"highlight\":[],\"focus\":\"INPUT\",\"dialog\":{\"title\":\"Nouvelle note\",\"value\":\"Concurrent\",\"selected\":\"\",\"suffix\":\".md\",\"reason\":\"Ce nom est déjà pris dans ce dossier.\",\"okDisabled\":true},\"toast\":\"\",\"active\":\"<vault>\\\\Nouveau dossier\\\\Sans titre.md\"}",
+  "A6_calls": [
+   "createNote"
+  ],
+  "A7_goneFolder": "{\"menu\":null,\"highlight\":[],\"focus\":\"row Ephemere\",\"dialog\":null,\"toast\":\"Cet élément n'existe plus sur le disque.\",\"active\":\"<vault>\\\\Nouveau dossier\\\\Sans titre.md\"}",
+  "A8_copy": "{\"menu\":null,\"highlight\":[],\"focus\":\"row 00_INBOX/__Scénario format 00073.md\",\"dialog\":null,\"toast\":\"Chemin copié dans le presse-papiers.\",\"active\":\"<vault>\\\\Nouveau dossier\\\\Sans titre.md\"}",
+  "A8_copyRelative": "{\"menu\":null,\"highlight\":[],\"focus\":\"row 00_INBOX/__Scénario format 00073.md\",\"dialog\":null,\"toast\":\"Chemin relatif copié dans le presse-papiers.\",\"active\":\"<vault>\\\\Nouveau dossier\\\\Sans titre.md\"}",
+  "A8_reveal": "{\"menu\":null,\"highlight\":[],\"focus\":\"row 00_INBOX/__Scénario format 00073.md\",\"dialog\":null,\"toast\":\"Chemin relatif copié dans le presse-papiers.\",\"active\":\"<vault>\\\\Nouveau dossier\\\\Sans titre.md\"}",
+  "A9_ops": [
+   [
+    "createNote",
+    "<vault>\\00_INBOX",
+    "Essai é menu"
+   ],
+   [
+    "createFolder",
+    "<vault>",
+    "Nouveau dossier"
+   ],
+   [
+    "createNote",
+    "<vault>\\Nouveau dossier",
+    "Sans titre"
+   ],
+   [
+    "createNote",
+    "<vault>",
+    "Concurrent"
+   ],
+   [
+    "createNote",
+    "<vault>\\Ephemere",
+    "Sans titre"
+   ],
+   [
+    "copyPath",
+    "<vault>\\00_INBOX\\__Scénario format 00073.md",
+    false
+   ],
+   [
+    "copyPath",
+    "<vault>\\00_INBOX\\__Scénario format 00073.md",
+    true
+   ],
+   [
+    "revealPath",
+    "<vault>\\00_INBOX\\__Scénario format 00073.md"
+   ]
+  ],
+  "cspViolations": "[]",
+  "close": {
+   "closeRequested": true,
+   "exited": true,
+   "exitMs": 29
+  },
+  "vaultDiff_whole": {
+   "added": [
+    "00_INBOX\\Essai é menu.md",
+    "Concurrent.md",
+    "Nouveau dossier\\",
+    "Nouveau dossier\\Sans titre.md"
+   ],
+   "removed": [],
+   "changed": [],
+   "files": 5034
+  }
+ },
+ "errors": [],
+ "exe": "<test-area>\\bin\\rocksy.exe",
+ "pids": [
+  37140
+ ],
+ "csp": null,
+ "ourPidsStillAlive": []
+}

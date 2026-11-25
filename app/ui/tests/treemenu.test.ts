@@ -7,6 +7,8 @@ import { type ContextMenu, MenuRegistry, type MenuTarget, openContextMenu, type 
 import { askName, dialogOpen, type NameDialogOptions } from "../src/dialog";
 import { setLangForTests } from "../src/i18n";
 import { createMock } from "../src/mock/mock";
+import { askRename, moveActions, type RenameHost } from "../src/moveactions";
+import type { ClipEntry } from "../src/fileops";
 import { firstFreeName, newNameProblem, siblingNames } from "../src/newname";
 import { Sidebar } from "../src/sidebar";
 import { fileOpErrorMessage, treeActions, type TreeActionsHost, whenListed } from "../src/treeactions";
@@ -14,7 +16,7 @@ import type { ApiError, Tree } from "../src/types";
 
 vi.mock("../src/searchpanel", () => ({ SearchPanel: class { body = { hidden: false }; reset() {} show() {} onIndex() {} } }));
 
-const SOURCES = import.meta.glob("../src/{app,contextmenu,dialog,sidebar,treeactions}.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const SOURCES = import.meta.glob("../src/{app,contextmenu,dialog,moveactions,sidebar,treeactions}.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const source = (name: string) => SOURCES["../src/" + name];
 
 // ------------------------------------------------------------ DOM stand-in
@@ -327,7 +329,7 @@ describe("name dialog (EU-2, EU-3)", () => {
     const hostile = '<img src=x onerror=alert(1)>"&';
     const d = dialog({ title: hostile, initial: hostile, check: () => hostile });
     expect([d.input.value, d.reason.textContent, d.backdrop.children[0].children[0].textContent]).toEqual([hostile, hostile, hostile]);
-    for (const name of ["contextmenu.ts", "dialog.ts", "treeactions.ts"]) expect(source(name), name).not.toContain("innerHTML");
+    for (const name of ["contextmenu.ts", "dialog.ts", "moveactions.ts", "treeactions.ts"]) expect(source(name), name).not.toContain("innerHTML");
     void d.key("Escape");
   });
 });
@@ -336,9 +338,28 @@ describe("name dialog (EU-2, EU-3)", () => {
 
 const target = (kind: TargetKind, rel = kind === "root" ? "" : "x"): MenuTarget => ({ kind, root: ROOT, rel, path: ROOT + (rel ? "\\" + rel : "") });
 const host = (): TreeActionsHost => ({ backend: createMock(new URLSearchParams("delay=0")).backend, vaultRoot: ROOT, tree: null, toast: () => undefined, openPath: async () => null, onTreeChange: () => () => undefined });
-const registry = () => {
+function moveHost() {
+  const done: string[] = [];
+  const state = { clip: null as ClipEntry | null, vaultRoot: ROOT as string | null };
+  const h = {
+    get vaultRoot() {
+      return state.vaultRoot;
+    },
+    fileOps: {
+      get clipboard() {
+        return state.clip;
+      },
+      cut: (path: string) => void done.push("cut " + path),
+      paste: async (folder: string) => void done.push("paste " + folder),
+    },
+    renameEntry: async (path: string, isDir: boolean) => void done.push(`rename ${path} ${isDir}`),
+  };
+  return { h, state, done };
+}
+const registry = (moves = moveHost()) => {
   const r = new MenuRegistry();
   r.add(...treeActions({ host: host(), askName: async () => false, reveal: () => undefined }));
+  r.add(...moveActions(moves.h));
   return r;
 };
 
@@ -346,17 +367,51 @@ describe("menu registry (EU-1)", () => {
   it("offers exactly the items of the table for each kind of row, in its order, and none of a lot not merged", () => {
     const labels = (kind: TargetKind) => registry().itemsFor(target(kind)).map((e) => e.id);
     expect(labels("root")).toEqual(["file.newNote", "file.newFolder", "file.copyPath", "file.reveal"]);
-    expect(labels("folder")).toEqual(["file.newNote", "file.newFolder", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
-    expect(labels("file")).toEqual(["file.copyPath", "file.copyRelativePath", "file.reveal"]);
+    expect(labels("folder")).toEqual(["file.newNote", "file.newFolder", "file.cut", "file.rename", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
+    expect(labels("file")).toEqual(["file.cut", "file.rename", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
+  });
+
+  it("offers Paste only while the clipboard holds a cut entry, on the root, a folder and a file", () => {
+    const moves = moveHost();
+    const r = registry(moves);
+    const labels = (kind: TargetKind) => r.itemsFor(target(kind)).map((e) => e.id);
+    moves.state.clip = { mode: "copy", path: ROOT + "\\x" };
+    expect(labels("folder")).not.toContain("file.paste");
+    moves.state.clip = { mode: "cut", path: ROOT + "\\x" };
+    expect(labels("root")).toEqual(["file.newNote", "file.newFolder", "file.paste", "file.copyPath", "file.reveal"]);
+    expect(labels("folder")).toEqual(["file.newNote", "file.newFolder", "file.cut", "file.paste", "file.rename", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
+    expect(labels("file")).toEqual(["file.cut", "file.paste", "file.rename", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
+  });
+
+  it("cuts and renames the entry clicked, pastes into the folder clicked or the folder of a file, never across vaults", async () => {
+    const moves = moveHost();
+    moves.state.clip = { mode: "cut", path: ROOT + "\\x" };
+    const r = registry(moves);
+    const run = async (kind: TargetKind, rel: string, id: string) => {
+      const on = target(kind, rel);
+      await r.itemsFor(on).find((e) => e.id === id)!.run(on);
+    };
+    await run("file", "a/b.md", "file.cut");
+    await run("file", "a/b.md", "file.rename");
+    await run("folder", "a", "file.rename");
+    await run("root", "", "file.paste");
+    await run("folder", "a", "file.paste");
+    await run("file", "a/c/d.md", "file.paste");
+    await run("file", "d.md", "file.paste");
+    expect(moves.done).toEqual([`cut ${ROOT}\\a/b.md`, `rename ${ROOT}\\a/b.md false`, `rename ${ROOT}\\a true`, `paste ${ROOT}`, `paste ${ROOT}\\a`, `paste ${ROOT}\\a\\c`, `paste ${ROOT}`]);
+    moves.done.length = 0;
+    moves.state.vaultRoot = "C:\\vaults\\other";
+    for (const id of ["file.cut", "file.paste", "file.rename"]) await run("file", "d.md", id);
+    expect(moves.done).toEqual([]);
   });
 
   it("takes the entries of a later lot at their place, and hides one that says it has nothing to do", () => {
     const r = registry();
     let clipboard = false;
-    r.add({ id: "x.paste", order: 50, label: "file-ops.create", on: ["root", "folder"], visible: () => clipboard, run: () => undefined });
-    expect(r.itemsFor(target("folder")).map((e) => e.id)).not.toContain("x.paste");
+    r.add({ id: "x.copy", order: 40, label: "file-ops.create", on: ["root", "folder"], visible: () => clipboard, run: () => undefined });
+    expect(r.itemsFor(target("folder")).map((e) => e.id)).not.toContain("x.copy");
     clipboard = true;
-    expect(r.itemsFor(target("folder")).map((e) => e.id)).toEqual(["file.newNote", "file.newFolder", "x.paste", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
+    expect(r.itemsFor(target("folder")).map((e) => e.id)).toEqual(["file.newNote", "file.newFolder", "file.cut", "x.copy", "file.rename", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
     expect(() => r.add({ id: "file.reveal", order: 1, label: "file-ops.reveal", on: ["file"], run: () => undefined })).toThrow();
   });
 });
@@ -448,6 +503,17 @@ function sidebar(paths = PATHS) {
     chooseVault: () => undefined,
     toast: vi.fn(),
     onTreeChange: () => () => undefined,
+    renameEntry: async () => undefined,
+    fileOps: {
+      clipboard: null as ClipEntry | null,
+      listener: () => undefined as void,
+      onClipboardChange(cb: () => void) {
+        this.listener = cb;
+        return () => undefined;
+      },
+      cut: () => undefined,
+      paste: async () => null,
+    },
     backend: createMock(new URLSearchParams("delay=0")).backend,
   };
   const sb = new Sidebar(new El() as unknown as HTMLElement, app as never);
@@ -465,7 +531,12 @@ function sidebar(paths = PATHS) {
     return row;
   };
   const menuEl = () => body.children.find((c) => c.className === "ctx-menu");
+  const clip = (entry: ClipEntry | null) => {
+    app.fileOps.clipboard = entry;
+    app.fileOps.listener();
+  };
   return {
+    clip,
     app,
     sb,
     s,
@@ -484,7 +555,7 @@ describe("menu on the tree (EU-1, EU-4)", () => {
     const e = t.rightClick("Projets");
     expect(e.preventDefault).toHaveBeenCalled();
     expect([t.s.menu.target.kind, t.s.menu.target.path]).toEqual(["folder", ROOT + "\\Projets"]);
-    expect(t.ids()).toHaveLength(5);
+    expect(t.ids()).toHaveLength(7);
     const row = t.row("Projets");
     expect(row.classes.has("is-menu")).toBe(true);
     // A render while the menu is open keeps the highlight, on that row only.
@@ -493,7 +564,7 @@ describe("menu on the tree (EU-1, EU-4)", () => {
     expect(t.s.sizer.innerHTML.match(/is-menu/g)).toHaveLength(1);
     expect(t.s.sizer.innerHTML).toMatch(/is-dir is-menu" data-i="0"/);
     t.rightClick("Accueil.md");
-    expect([t.s.menu.target.kind, t.s.menu.target.path, t.ids()!.length]).toEqual(["file", ROOT + "\\Accueil.md", 3]);
+    expect([t.s.menu.target.kind, t.s.menu.target.path, t.ids()!.length]).toEqual(["file", ROOT + "\\Accueil.md", 5]);
     expect(body.children.filter((c) => c.className === "ctx-menu")).toHaveLength(1);
   });
 
@@ -588,6 +659,108 @@ describe("menu on the tree (EU-1, EU-4)", () => {
     t.flush();
     expect([t.s.filterInput.value, t.s.filter.active, [...t.s.expanded].sort()]).toEqual(["", false, ["Projets", "Projets/Alpha"]]);
     expect(t.index("Projets/Alpha/Plan.md")).toBeGreaterThan(0);
+  });
+});
+
+describe("cut row and retargeting in the sidebar (RN-6)", () => {
+  it("dims the row of the cut entry until the clipboard changes", () => {
+    const t = sidebar();
+    const dimmed = () => [...(t.s.sizer.innerHTML as string).matchAll(/class="tree-row[^"]*is-cut[^"]*" data-i="(\d+)"/g)].map((m) => t.s.renderedRows[Number(m[1])].path);
+    t.clip({ mode: "cut", path: ROOT + "\\Accueil.md" });
+    t.flush();
+    expect(dimmed()).toEqual(["Accueil.md"]);
+    t.clip({ mode: "cut", path: ROOT + "\\Projets" });
+    t.flush();
+    expect(dimmed()).toEqual(["Projets"]);
+    t.clip({ mode: "copy", path: ROOT + "\\Projets" });
+    t.flush();
+    expect(dimmed()).toEqual([]);
+    t.clip(null);
+    t.flush();
+    expect(dimmed()).toEqual([]);
+  });
+
+  const MOVED = PATHS.map((p) => p.replace(/^Projets\//, "Plans/"));
+
+  for (const listingFirst of [false, true]) {
+    it(`keeps a renamed folder open and stores it (${listingFirst ? "listing before" : "listing after"} the answer)`, () => {
+      const stored: Record<string, string> = {};
+      vi.stubGlobal("localStorage", { getItem: (k: string) => stored[k] ?? null, setItem: (k: string, v: string) => void (stored[k] = v), removeItem: () => undefined });
+      const t = sidebar();
+      t.sb.reveal("Projets/Alpha/Plan.md");
+      t.flush();
+      if (listingFirst) t.sb.setTree(tree(MOVED));
+      t.sb.retargetPaths("Projets", "Plans");
+      if (!listingFirst) t.sb.setTree(tree(MOVED));
+      t.flush();
+      expect([...t.s.expanded].filter((p) => p.startsWith("Plans")).sort()).toEqual(["Plans", "Plans/Alpha"]);
+      expect(JSON.parse(stored["rocksy.tree." + ROOT])).toEqual(["Plans", "Plans/Alpha"]);
+      expect(t.index("Plans/Alpha/Plan.md")).toBeGreaterThan(0);
+    });
+  }
+});
+
+describe("rename from the tree (RN-6, RN-12)", () => {
+  function renaming(typed: string | null, over: Partial<{ running: boolean; leave: boolean }> = {}) {
+    const state = { vaultRoot: ROOT as string | null };
+    const sent: [string, string][] = [];
+    const toasts: string[] = [];
+    let options: NameDialogOptions | null = null;
+    const host: RenameHost = {
+      get vaultRoot() {
+        return state.vaultRoot;
+      },
+      tree: tree(PATHS),
+      fileOps: { running: !!over.running, rename: async (p, n) => void sent.push([p, n]) },
+      toast: (m) => toasts.push(m),
+    };
+    const run = (rel: string, isDir: boolean) =>
+      askRename(
+        {
+          host,
+          askName: async (o) => {
+            options = o;
+            if (typed === null) return false;
+            if (o.check(typed) !== null) return false;
+            if (over.leave) state.vaultRoot = null;
+            await o.submit(typed);
+            return true;
+          },
+        },
+        ROOT + "\\" + rel.replace(/\//g, "\\"),
+        isDir,
+      );
+    return { run, sent, toasts, options: () => options! };
+  }
+
+  it("edits the stem of a file with its extension beside, and the whole name of a folder", async () => {
+    const f = renaming("Bilan");
+    await f.run("Projets/Alpha/Plan.md", false);
+    expect([f.options().initial, f.options().suffix, f.sent]).toEqual(["Plan", ".md", [[ROOT + "\\Projets\\Alpha\\Plan.md", "Bilan.md"]]]);
+    const d = renaming("Beta.v2");
+    await d.run("Projets/Alpha", true);
+    expect([d.options().initial, d.options().suffix, d.sent]).toEqual(["Alpha", undefined, [[ROOT + "\\Projets\\Alpha", "Beta.v2"]]]);
+  });
+
+  it("accepts a case-only change, of a file and of a folder, and refuses a taken name", async () => {
+    const f = renaming("ACCUEIL");
+    await f.run("Accueil.md", false);
+    expect(f.sent).toEqual([[ROOT + "\\Accueil.md", "ACCUEIL.md"]]);
+    const d = renaming("PROJETS");
+    await d.run("Projets", true);
+    expect(d.sent).toEqual([[ROOT + "\\Projets", "PROJETS"]]);
+    expect(d.options().check("vide")).not.toBeNull();
+  });
+
+  it("sends nothing for an unchanged name, a cancel, a vault left, a missing entry or while an operation runs", async () => {
+    for (const [typed, over] of [["Accueil", {}], [null, {}], ["Autre", { leave: true }], ["Autre", { running: true }]] as const) {
+      const r = renaming(typed, over);
+      await r.run("Accueil.md", false);
+      expect(r.sent, String(typed)).toEqual([]);
+    }
+    const gone = renaming("Autre");
+    await gone.run("Absent.md", false);
+    expect([gone.sent, gone.toasts.length, gone.options()]).toEqual([[], 1, null]);
   });
 });
 

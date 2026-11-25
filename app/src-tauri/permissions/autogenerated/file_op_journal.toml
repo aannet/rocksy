@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-file-op-journal"
+description = "Enables the file_op_journal command without any pre-configured scope."
+commands.allow = ["file_op_journal"]
+
+[[permission]]
+identifier = "deny-file-op-journal"
+description = "Denies the file_op_journal command without any pre-configured scope."
+commands.deny = ["file_op_journal"]

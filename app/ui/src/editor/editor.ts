@@ -115,6 +115,8 @@ export const ROCKSY_EDITOR_KEYS: readonly { key: string; label: TextKey; run: Co
 const previewCompartment = new Compartment();
 const extrasCompartment = new Compartment();
 const lockCompartment = new Compartment();
+/** The note path given to Live Preview: reconfigured when the file is renamed or moved, so the state survives. */
+const pathCompartment = new Compartment();
 /** Read-only document: built-in commands honour `readOnly`; the change filter also stops our own commands and widgets. */
 const lockExt: Extension = [EditorState.readOnly.of(true), EditorState.changeFilter.of(() => false), EditorView.editorAttributes.of({ class: "cm-readonly" })];
 const unlockedExt: Extension = [];
@@ -172,8 +174,18 @@ function shared(host: EditorHost): Extension {
 export function createEditorState(text: string | Text, path: string, host: EditorHost, readOnly = false): EditorState {
   return EditorState.create({
     doc: text,
-    extensions: [lpConfig.of({ host, path }), shared(host), previewCompartment.of(previewExt), extrasCompartment.of(extrasExt), lockCompartment.of(readOnly ? lockExt : unlockedExt)],
+    extensions: [pathCompartment.of(lpConfig.of({ host, path })), shared(host), previewCompartment.of(previewExt), extrasCompartment.of(extrasExt), lockCompartment.of(readOnly ? lockExt : unlockedExt)],
   });
+}
+
+/** Effect that gives a state a new note path (rename or move): selection, undo history and folding are kept. */
+export function pathEffect(host: EditorHost, path: string): StateEffect<unknown> {
+  return pathCompartment.reconfigure(lpConfig.of({ host, path }));
+}
+
+/** The note path a state was given (tests). */
+export function pathOf(state: EditorState): string | null {
+  return state.facet(lpConfig)?.path ?? null;
 }
 
 /** Effect that makes a state read-only or editable again, or null when it already is. */

@@ -16,6 +16,49 @@ export type FileContent = { path: string; text: string; mtimeMs: number; size: n
 export type SaveResult = { mtimeMs: number; size: number };
 /** Absolute path of the note or folder a file operation created. */
 export type CreatedEntry = { path: string };
+/** Something to show before applying a rename or move (`docs/specs/link-update.md`, "Warnings"). */
+export type MoveWarning = {
+  kind: "not_rewritable" | "now_resolved" | "canvas" | "canvas_unchecked";
+  /** Note or canvas concerned, absolute, before the move; null for `canvas_unchecked`. */
+  path: string | null;
+  count: number;
+};
+/** What the page learns of the plan the backend keeps (`plan_move`). */
+export type MovePlan = {
+  planId: string;
+  source: string;
+  dest: string;
+  isDir: boolean;
+  movedFiles: number;
+  editedNotes: number;
+  rewrittenLinks: number;
+  /** Absolute paths, before the move, of every file moved or rewritten. */
+  touched: string[];
+  /** At most 200; empty: applied without preview. */
+  warnings: MoveWarning[];
+};
+export type SkippedFile = { path: string; reason: "changed" | "failed" };
+/** What `apply_plan` and `undo_file_op` did. */
+export type ApplyResult = {
+  /** The item is now at `dest`. */
+  moved: boolean;
+  source: string;
+  dest: string;
+  /** Absolute paths, after the operation, of the notes rewritten or restored. */
+  edited: string[];
+  skipped: SkippedFile[];
+};
+/** The journal of the last rename or move of the open vault (`file_op_journal`). */
+export type FileOpJournal = {
+  id: string;
+  state: "interrupted" | "done" | "done_with_issues" | "undone";
+  phase: "apply" | "undo";
+  source: string;
+  dest: string;
+  createdMs: number;
+  edits: number;
+  canUndo: boolean;
+};
 export type Tree = { root: string; fromSnapshot: boolean; entries: TreeEntry[] };
 export type TreeEntry = { path: string; isDir: boolean };
 export type TagCount = { tag: string; count: number };
@@ -97,7 +140,9 @@ export type ApiErrorCode =
   | "protected"
   | "invalid_target"
   | "busy"
-  | "index_not_ready";
+  | "index_not_ready"
+  | "plan_stale"
+  | "too_many";
 export type ApiError = { kind: ApiErrorKind; message: string; code?: ApiErrorCode };
 
 export type BackendEvents = {

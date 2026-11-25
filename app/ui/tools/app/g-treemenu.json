@@ -1,0 +1,757 @@
+{
+ "app": {
+  "dataDir": "{IT}\\data-g-treemenu",
+  "args": []
+ },
+ "before": [
+  {
+   "py": "rmtree",
+   "path": "{IT}\\gm"
+  },
+  {
+   "py": "copytree",
+   "src": "{VAULTS}\\x1",
+   "dst": "{IT}\\gm"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\gm\\Racine du scenario.md",
+   "text": "# Racine\n"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gm",
+   "save": "v0",
+   "folders": true,
+   "mtimes": false
+  }
+ ],
+ "steps": [
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 20000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "T.addVault(T.it('gm'))",
+   "save": "treeEntries"
+  },
+  {
+   "wait": "rocksy.indexEvents.some(e=>!e.fromCache&&e.searchReady)",
+   "timeout": 60000
+  },
+  {
+   "eval": "rocksy.showSidebar('files').then(()=>1)"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "eval": "(()=>{const sb=()=>rocksy.sidebar;\nwindow.__row=(rel)=>{const s=sb();for(let i=rel.indexOf('/');i>=0;i=rel.indexOf('/',i+1))s.expanded.add(rel.slice(0,i));s.flatten();const i=s.rows.findIndex(r=>r.path===rel);if(i<0)return -1;const y=i*26,t=s.treeEl;if(y<t.scrollTop||y+26>t.scrollTop+t.clientHeight)t.scrollTop=Math.max(0,y-100);s.renderedFrom=-1;s.renderRows();document.querySelectorAll('#t-row').forEach(e=>e.removeAttribute('id'));const e=s.sizer.querySelector('.tree-row[data-i=\"'+i+'\"]');if(!e)return -1;e.id='t-row';return i};\nwindow.__rel=(p)=>p&&p.slice(rocksy.vaultRoot.length+1).replace(/\\\\/g,'/');\nwindow.__st=()=>{const s=sb(),c=rocksy.fileOps.clipboard,m=document.querySelector('.ctx-menu');return {menu:m&&[...m.children].map(b=>b.textContent),clipboard:c&&{mode:c.mode,path:__rel(c.path)},dimmed:[...s.sizer.querySelectorAll('.tree-row.is-cut')].map(e=>({path:s.renderedRows[+e.dataset.i].path,opacity:getComputedStyle(e).opacity})),active:rocksy.activeDoc()&&__rel(rocksy.activeDoc().path),tab:rocksy.activeDoc()&&rocksy.activeDoc().name,deleted:rocksy.activeDoc()&&rocksy.activeDoc().conflict,expanded:[...s.expanded].sort(),stored:JSON.parse(localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot)||'[]').sort(),toast:document.querySelector('.st-toast').textContent,dialog:!!document.querySelector('.dialog')}};\nwindow.__finish=async()=>{let preview=null;await new Promise(r=>setTimeout(r,200));for(let i=0;i<600;i++){const b=document.querySelector('.dialog-buttons button[data-choice=apply]');if(b){preview=document.querySelector('.dialog').textContent.slice(0,600);b.click()}await new Promise(r=>setTimeout(r,50));if(!rocksy.fileOps.running&&!document.querySelector('.dialog-buttons button[data-choice=apply]'))break}await new Promise(r=>setTimeout(r,600));return {preview,running:rocksy.fileOps.running}};\nconst g=(window.__g=[]);const b=rocksy.backend,p=b.planMove,a=b.applyPlan;b.planMove=async(...x)=>{try{const r=await p(...x);g.push({op:'plan',source:__rel(r.source),dest:__rel(r.dest),movedFiles:r.movedFiles,editedNotes:r.editedNotes,rewrittenLinks:r.rewrittenLinks,warnings:r.warnings.map(w=>w.kind)});return r}catch(e){g.push({op:'plan',error:e.code||e.kind});throw e}};b.applyPlan=async(...x)=>{try{const r=await a(...x);g.push({op:'apply',moved:r.moved,edited:r.edited.length,skipped:r.skipped.length});return r}catch(e){g.push({op:'apply',error:e.code||e.kind});throw e}};\nreturn true})()"
+  },
+  {
+   "eval": "(()=>{const f=(re)=>rocksy.tree.entries.find(e=>re.test(e.path)).path;window.__n={note:f(/(^|\\/)Modèle hypothèse 00026\\.md$/),cutNote:f(/(^|\\/)Revue architecture 00005\\.md$/),rootFile:rocksy.tree.entries.find(e=>!e.isDir&&!e.path.includes('/'))?.path||null,folders:rocksy.tree.entries.filter(e=>e.isDir&&!e.path.includes('/')).map(e=>e.path)};return __n})()",
+   "save": "names"
+  },
+  {
+   "eval": "(async()=>{await T.open(T.vault(...__n.note.split('/')));const bl=await T.inv('backlinks',{path:T.vault(...__n.note.split('/'))});window.__back=[...new Set(bl.map(b=>b.path))];return {links:bl.length,notes:__back.length}})()",
+   "save": "S1_before"
+  },
+  {
+   "eval": "__row(__n.note)"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(__n.note)"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "S1_menu"
+  },
+  {
+   "shot": "g-menu-file.png",
+   "settle": 300
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.rename\"]"
+  },
+  {
+   "wait": "!!document.querySelector('.dialog input')",
+   "timeout": 8000
+  },
+  {
+   "eval": "(()=>{const d=document.querySelector('.dialog'),i=d.querySelector('input');return {title:d.querySelector('h2').textContent,value:i.value,selected:i.value.slice(i.selectionStart,i.selectionEnd),suffix:(d.querySelector('.dialog-field span')||{}).textContent||null,reason:d.querySelector('.dialog-reason').textContent,ok:!d.querySelector('[data-choice=ok]').disabled}})()",
+   "save": "S1_dialog"
+  },
+  {
+   "type": "Modele renomme menu",
+   "delay": 10
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "({reason:document.querySelector('.dialog-reason').textContent,ok:!document.querySelector('[data-choice=ok]').disabled})",
+   "save": "S1_typed"
+  },
+  {
+   "shot": "g-menu-rename-dialog.png",
+   "settle": 300
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "eval": "__finish()",
+   "save": "S1_finish"
+  },
+  {
+   "eval": "__st()",
+   "save": "S1_after"
+  },
+  {
+   "eval": "(async()=>{const t=await Promise.all(__back.map(p=>T.inv('read_file',{path:p}).then(f=>f.text)));return {newLinks:t.map(x=>(x.match(/\\[\\[Modele renomme menu/g)||[]).length),oldLinks:t.map(x=>(x.match(/\\[\\[Modèle hypothèse 00026/g)||[]).length)}})()",
+   "save": "S1_links"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gm",
+   "save": "s1",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "s1",
+   "save": "S1_diff"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "eval": "rocksy.fileOps.undo().then(r=>r&&{moved:r.moved,edited:r.edited.length,skipped:r.skipped.length})",
+   "save": "S1_undo"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gm",
+   "save": "S1_u",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "S1_u",
+   "save": "S1_undoDiffBytes"
+  },
+  {
+   "eval": "__st()",
+   "save": "S1_afterUndo"
+  },
+  {
+   "eval": "__row(__n.note)"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(__n.note)"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "(()=>{window.__stem=__n.note.split('/').pop().slice(0,-3).toUpperCase();return __stem})()",
+   "save": "S2_name"
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.rename\"]"
+  },
+  {
+   "wait": "!!document.querySelector('.dialog input')",
+   "timeout": 8000
+  },
+  {
+   "eval": "(()=>{const d=document.querySelector('.dialog'),i=d.querySelector('input');return {title:d.querySelector('h2').textContent,value:i.value,selected:i.value.slice(i.selectionStart,i.selectionEnd),suffix:(d.querySelector('.dialog-field span')||{}).textContent||null,reason:d.querySelector('.dialog-reason').textContent,ok:!d.querySelector('[data-choice=ok]').disabled}})()",
+   "save": "S2_dialog"
+  },
+  {
+   "type": "MODÈLE HYPOTHÈSE 00026",
+   "delay": 10
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "({reason:document.querySelector('.dialog-reason').textContent,ok:!document.querySelector('[data-choice=ok]').disabled})",
+   "save": "S2_typed"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "eval": "__finish()",
+   "save": "S2_finish"
+  },
+  {
+   "eval": "__st()",
+   "save": "S2_after"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gm",
+   "save": "s2",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "s2",
+   "save": "S2_diff"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "eval": "rocksy.fileOps.undo().then(r=>r&&{moved:r.moved,edited:r.edited.length,skipped:r.skipped.length})",
+   "save": "S2_undo"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gm",
+   "save": "S2_u",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "S2_u",
+   "save": "S2_undoDiffBytes"
+  },
+  {
+   "eval": "__st()",
+   "save": "S2_afterUndo"
+  },
+  {
+   "eval": "(async()=>{await T.open(T.vault('MEETINGS','Architecture plan 00341.md'));__row('MEETINGS');rocksy.sidebar.expanded.add('MEETINGS');rocksy.sidebar.flatten();return 1})()"
+  },
+  {
+   "eval": "__row('MEETINGS')"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row('MEETINGS')"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "S3_menu"
+  },
+  {
+   "shot": "g-menu-folder.png",
+   "settle": 300
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.rename\"]"
+  },
+  {
+   "wait": "!!document.querySelector('.dialog input')",
+   "timeout": 8000
+  },
+  {
+   "eval": "(()=>{const d=document.querySelector('.dialog'),i=d.querySelector('input');return {title:d.querySelector('h2').textContent,value:i.value,selected:i.value.slice(i.selectionStart,i.selectionEnd),suffix:(d.querySelector('.dialog-field span')||{}).textContent||null,reason:d.querySelector('.dialog-reason').textContent,ok:!d.querySelector('[data-choice=ok]').disabled}})()",
+   "save": "S3_dialog"
+  },
+  {
+   "type": "Meetings",
+   "delay": 10
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "({reason:document.querySelector('.dialog-reason').textContent,ok:!document.querySelector('[data-choice=ok]').disabled})",
+   "save": "S3_typed"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "eval": "__finish()",
+   "save": "S3_finish"
+  },
+  {
+   "eval": "__st()",
+   "save": "S3_after"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "eval": "__st()",
+   "save": "S3_listed"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gm",
+   "save": "s3",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "s3",
+   "save": "S3_diff"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "eval": "rocksy.fileOps.undo().then(r=>r&&{moved:r.moved,edited:r.edited.length,skipped:r.skipped.length})",
+   "save": "S3_undo"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gm",
+   "save": "S3_u",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "S3_u",
+   "save": "S3_undoDiffBytes"
+  },
+  {
+   "eval": "__st()",
+   "save": "S3_afterUndo"
+  },
+  {
+   "eval": "__row(__n.cutNote)"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(__n.cutNote)"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.cut\"]"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "__row(__n.cutNote)"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "__st()",
+   "save": "S4_cut"
+  },
+  {
+   "shot": "g-cut-dimmed.png",
+   "settle": 300
+  },
+  {
+   "eval": "(()=>{window.__dest=__n.folders.find(f=>f!==__n.cutNote.split('/')[0]&&f!=='MEETINGS'&&!f.startsWith('_'));return {dest:__dest,source:__n.cutNote}})()",
+   "save": "S4_dest"
+  },
+  {
+   "eval": "__row(__dest)"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(__dest)"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "S4_menu"
+  },
+  {
+   "shot": "g-menu-paste.png",
+   "settle": 300
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.paste\"]"
+  },
+  {
+   "eval": "__finish()",
+   "save": "S4_finish"
+  },
+  {
+   "eval": "__st()",
+   "save": "S4_after"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gm",
+   "save": "s4",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "s4",
+   "save": "S4_diff"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "eval": "rocksy.fileOps.undo().then(r=>r&&{moved:r.moved,edited:r.edited.length,skipped:r.skipped.length})",
+   "save": "S4_undo"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gm",
+   "save": "S4_u",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "S4_u",
+   "save": "S4_undoDiffBytes"
+  },
+  {
+   "eval": "__st()",
+   "save": "S4_afterUndo"
+  },
+  {
+   "eval": "(()=>{const s=rocksy.sidebar;s.expanded.add('01_WORK');s.expanded.add('01_WORK/roadmap 000-01');s.expanded.add('01_WORK/roadmap 000-01/format 000-05');s.flatten();return 1})()"
+  },
+  {
+   "eval": "__row('01_WORK/roadmap 000-01')"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row('01_WORK/roadmap 000-01')"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.cut\"]"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "__st()",
+   "save": "S5_cut"
+  },
+  {
+   "eval": "__row(__n.rootFile)"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(__n.rootFile)"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "S5_menu"
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.paste\"]"
+  },
+  {
+   "eval": "__finish()",
+   "save": "S5_finish"
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "eval": "__st()",
+   "save": "S5_after"
+  },
+  {
+   "eval": "__row('roadmap 000-01/format 000-05')",
+   "save": "S5_row"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "shot": "g-folder-moved.png",
+   "settle": 300
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gm",
+   "save": "s5",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "s5",
+   "save": "S5_diff"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "eval": "rocksy.fileOps.undo().then(r=>r&&{moved:r.moved,edited:r.edited.length,skipped:r.skipped.length})",
+   "save": "S5_undo"
+  },
+  {
+   "sleep": 3500
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gm",
+   "save": "S5_u",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "S5_u",
+   "save": "S5_undoDiffBytes"
+  },
+  {
+   "eval": "__st()",
+   "save": "S5_afterUndo"
+  },
+  {
+   "eval": "__row(__n.cutNote)"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(__n.cutNote)"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.cut\"]"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "(()=>{window.__own=__n.cutNote.split('/').slice(0,-1).join('/');window.__plans=__g.length;return __own})()",
+   "save": "S6_own"
+  },
+  {
+   "eval": "__row(__own)"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(__own)"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.paste\"]"
+  },
+  {
+   "sleep": 800
+  },
+  {
+   "eval": "__st()",
+   "save": "S6_own_after"
+  },
+  {
+   "eval": "__g.length-__plans",
+   "save": "S6_own_commands"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gm",
+   "save": "s6",
+   "folders": true,
+   "mtimes": false
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "s6",
+   "save": "S6_own_diff"
+  },
+  {
+   "eval": "(async()=>{await T.inv('create_note',{parent:T.vault(__dest),name:__n.cutNote.split('/').pop().slice(0,-3)});return await T.wait(()=>rocksy.tree.entries.some(e=>e.path===__dest+'/'+__n.cutNote.split('/').pop()),20000)})()",
+   "save": "S6_taken_listed"
+  },
+  {
+   "sleep": 4000
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gm",
+   "save": "s6pre",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "eval": "__row(__dest)"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(__dest)"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.paste\"]"
+  },
+  {
+   "eval": "__finish()",
+   "save": "S6_taken_finish"
+  },
+  {
+   "eval": "__st()",
+   "save": "S6_taken_after"
+  },
+  {
+   "sleep": 1000
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\gm",
+   "save": "s6post",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "s6pre",
+   "b": "s6post",
+   "save": "S6_taken_diff"
+  },
+  {
+   "eval": "JSON.parse(JSON.stringify(__g))",
+   "save": "ops"
+  },
+  {
+   "eval": "JSON.stringify(window.rocksyCsp||[])",
+   "save": "csp"
+  },
+  {
+   "py": "close",
+   "save": "closed"
+  }
+ ]
+}

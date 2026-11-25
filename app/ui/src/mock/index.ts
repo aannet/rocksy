@@ -119,6 +119,19 @@ export class MockIndex {
     this.unresolvedCache = null;
   }
 
+  /** Forgets a note (moved away). */
+  remove(rel: string): void {
+    if (this.docs.delete(rel.toLowerCase())) {
+      this.back = null;
+      this.unresolvedCache = null;
+    }
+  }
+
+  /** The text indexed for a note, if any. */
+  textOf(rel: string): string | null {
+    return this.docs.get(rel.toLowerCase())?.text ?? null;
+  }
+
   get size(): number {
     return this.docs.size;
   }

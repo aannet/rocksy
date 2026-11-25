@@ -25,6 +25,8 @@ Detection of changes made by other tools (Google Drive, an AI cleaner, the file 
 | EC-12 | `close_vault`, opening another vault and `remove_vault` stop the tracking, and events of a vault other than the active one are ignored by the UI | `every index event names its vault, and events of a vault that is not the active one are ignored`, `close_vault stops the events of that vault (BUG-16)` |
 | EC-13 | Listing: sorted, dot entries skipped, symlinks neither followed nor listed; a listing thread panic fails the listing and removes nothing; a cancelled listing gives no tree | `listing_is_sorted_and_skips_hidden_entries`, `symlinks_are_not_followed_nor_listed`, `a_panic_in_a_listing_thread_fails_the_listing_and_removes_nothing`, `a_cancelled_listing_gives_no_tree` (`app/crates/rocksy-core/src/tree.rs`) |
 
+A rename or move of the app (`docs/specs/link-update.md`, G) is not an own write: the shell posts a refresh with unknown changes after it (one listing, `tree-updated`, a reconciliation that reads the moved notes at their new paths), and the watched open files are re-keyed at the move step, so the poller reports no deletion for them. EC-6 is unchanged: the rewritten notes are recorded as own writes.
+
 Unverified: behaviour on Google Drive (notification delivery), see `docs/status.md`.
 
 ## Code
