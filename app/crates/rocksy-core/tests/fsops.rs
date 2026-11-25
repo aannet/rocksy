@@ -6,7 +6,7 @@ mod common;
 use common::{fingerprint, make_vault, TempDir};
 use rocksy_core::{
     copy_file_new, create_dir_new, create_file_new, list_tree, rename_case_only, rename_no_replace,
-    ApiError, EntryKind, ErrorCode, ErrorKind, Result, SourceUse, VaultGuard,
+    ApiError, EntryKind, ErrorCode, ErrorKind, Result, SourceUse, TreeEntry, VaultGuard,
 };
 use std::collections::BTreeMap;
 use std::fs;
@@ -127,7 +127,7 @@ fn racing_for_one_destination_has_a_single_winner_and_loses_nothing() {
             let to = base.join(format!("{what}.md"));
             let winner = only_one_wins(N, |i| {
                 if copy {
-                    copy_file_new(&sources[i], &to).map(|_| ())
+                    copy_file_new(&sources[i], &to, &mut go).map(|_| ())
                 } else {
                     rename_no_replace(&sources[i], &to, &mut go)
                 }
@@ -213,16 +213,16 @@ fn copy_adds_one_identical_file_and_nothing_else() {
     let v = Vault::new("copy");
     let before = fingerprint(&v.outer);
     for to in ["Accueil.md", "02 Perso/vide.md", "02 Perso", ".obsidian/app.json"] {
-        let result = copy_file_new(&v.path("01 Travail/Journal.md"), &v.path(to));
+        let result = copy_file_new(&v.path("01 Travail/Journal.md"), &v.path(to), &mut go);
         assert_eq!(code(result), ErrorCode::Exists, "{to}");
     }
-    assert_eq!(code(copy_file_new(&v.path("Accueil.md"), &v.path("Accueil.md"))), ErrorCode::Exists);
-    assert_eq!(code(copy_file_new(&v.path("02 Perso"), &v.path("copy"))), ErrorCode::Protected);
-    assert_eq!(kind(copy_file_new(&v.path("absent.md"), &v.path("copy.md"))), ErrorKind::NotFound);
-    assert_eq!(kind(copy_file_new(&v.path("Accueil.md"), &v.path("absent/copy.md"))), ErrorKind::NotFound);
+    assert_eq!(code(copy_file_new(&v.path("Accueil.md"), &v.path("Accueil.md"), &mut go)), ErrorCode::Exists);
+    assert_eq!(code(copy_file_new(&v.path("02 Perso"), &v.path("copy"), &mut go)), ErrorCode::Protected);
+    assert_eq!(kind(copy_file_new(&v.path("absent.md"), &v.path("copy.md"), &mut go)), ErrorKind::NotFound);
+    assert_eq!(kind(copy_file_new(&v.path("Accueil.md"), &v.path("absent/copy.md"), &mut go)), ErrorKind::NotFound);
     assert_eq!(fingerprint(&v.outer), before);
 
-    let stamp = copy_file_new(&v.path("_ASSETS/image.png"), &v.path("03 Vide/image.png")).unwrap();
+    let stamp = copy_file_new(&v.path("_ASSETS/image.png"), &v.path("03 Vide/image.png"), &mut go).unwrap();
     let mut after = fingerprint(&v.outer);
     let copy = after.remove("vault/03 Vide/image.png").unwrap().unwrap();
     let source = before["vault/_ASSETS/image.png"].clone().unwrap();
@@ -234,8 +234,8 @@ fn copy_adds_one_identical_file_and_nothing_else() {
 fn case_only_rename_on_disk() {
     let v = Vault::new("caseonly");
     let before = fingerprint(&v.outer);
-    rename_case_only(&v.path("Accueil.md"), &v.path("ACCUEIL.md")).unwrap();
-    rename_case_only(&v.path("02 Perso"), &v.path("02 PERSO")).unwrap();
+    rename_case_only(&v.path("Accueil.md"), &v.path("ACCUEIL.md"), &mut go).unwrap();
+    rename_case_only(&v.path("02 Perso"), &v.path("02 PERSO"), &mut go).unwrap();
     let expected: BTreeMap<_, _> = before
         .into_iter()
         .map(|(k, s)| {
@@ -649,14 +649,14 @@ fn file_links_are_refused_and_not_copied() {
     fs::remove_file(v.path("Accueil.md")).unwrap();
     link(&v.outer.join("outside/secret.md"), &v.path("Accueil.md"));
     assert_eq!(code(g.recheck(&listed)), ErrorCode::Protected);
-    assert_eq!(code(copy_file_new(&v.path("Accueil.md"), &v.path("stolen.md"))), ErrorCode::Protected);
+    assert_eq!(code(copy_file_new(&v.path("Accueil.md"), &v.path("stolen.md"), &mut go)), ErrorCode::Protected);
     assert!(!v.path("stolen.md").exists());
     // A dangling link takes its name: nothing is created through it.
     let dangling = v.path("dangling.md");
     link(&v.outer.join("outside/created.md"), &dangling);
     assert_eq!(code(create_file_new(&dangling)), ErrorCode::Exists);
     assert_eq!(code(create_dir_new(&dangling)), ErrorCode::Exists);
-    assert_eq!(code(copy_file_new(&v.path("02 Perso/vide.md"), &dangling)), ErrorCode::Exists);
+    assert_eq!(code(copy_file_new(&v.path("02 Perso/vide.md"), &dangling, &mut go)), ErrorCode::Exists);
     assert_eq!(code(rename_no_replace(&v.path("02 Perso/vide.md"), &dangling, &mut go)), ErrorCode::Exists);
     assert!(!v.outer.join("outside/created.md").exists());
     let root = g.folder(&v.root).unwrap();
@@ -683,6 +683,148 @@ fn a_linked_vault_root_works() {
     unlink(&alias);
 }
 
+// --- Write review of E1: adversarial cases ------------------------------------
+
+/// A tree is data from the caller: an entry it lists does not open a way out.
+#[test]
+fn a_forged_tree_cannot_list_a_way_out() {
+    let v = Vault::new("forged");
+    let mut tree = list_tree(Path::new(&v.root)).unwrap();
+    let forged = ["../outside/secret.md", "..", ".obsidian", ".obsidian/app.json", "02 Perso/../../outside"];
+    for (path, is_dir) in forged.iter().map(|p| (*p, !p.ends_with(".md") && !p.ends_with(".json"))) {
+        tree.entries.push(TreeEntry { path: path.into(), is_dir, size: 0, mtime_ms: 0 });
+    }
+    let g = VaultGuard::new(&v.root, &tree).unwrap();
+    for rel in forged {
+        let abs = format!("{}/{rel}", v.root);
+        assert_eq!(code(g.entry(&abs)), ErrorCode::Protected, "{rel}");
+        for usage in USES {
+            assert_eq!(code(g.source(&abs, usage)), ErrorCode::Protected, "{rel}");
+        }
+    }
+}
+
+#[test]
+fn a_folder_whose_name_extends_the_source_name_is_not_inside_it() {
+    let v = Vault::new("prefix");
+    fs::create_dir(v.path("01 Travail 2")).unwrap();
+    fs::create_dir(v.path("01 Travail2")).unwrap();
+    let g = v.guard();
+    let source = g.source(&v.abs("01 Travail"), SourceUse::Move).unwrap();
+    for into in ["01 Travail 2", "01 Travail2"] {
+        let into = g.folder(&v.abs(into)).unwrap();
+        g.destination(&source, &into, "01 Travail").unwrap();
+    }
+}
+
+/// On a case-sensitive volume another entry may differ by case only: it is
+/// never the target of a rename, by the guard or by the primitive.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_case_twin_is_never_the_target() {
+    let v = Vault::new("twin");
+    v.write_extra("accueil.md", "twin");
+    let g = v.guard();
+    let root = g.folder(&v.root).unwrap();
+    let source = g.source(&v.abs("Accueil.md"), SourceUse::Move).unwrap();
+    for name in ["accueil.md", "ACCUEIL.md"] {
+        assert_eq!(code(g.destination(&source, &root, name)), ErrorCode::Exists, "{name}");
+    }
+    let twin = g.source(&v.abs("accueil.md"), SourceUse::Move).unwrap();
+    assert_eq!(code(g.destination(&twin, &root, "Accueil.md")), ErrorCode::Exists);
+    let before = fingerprint(&v.outer);
+    assert!(rename_case_only(&v.path("accueil.md"), &v.path("Accueil.md"), &mut go).is_err());
+    assert_eq!(fingerprint(&v.outer), before);
+}
+
+/// An existing name that breaks a rule (made by another program) can go to the
+/// trash or be renamed to a valid name, but is not moved or copied as it is.
+#[test]
+fn an_existing_bad_name_is_renamed_or_trashed_not_carried() {
+    let v = Vault::new("badname");
+    v.write_extra("Réunion #1.md", "x");
+    let g = v.guard();
+    let root = g.folder(&v.root).unwrap();
+    let into = g.folder(&v.abs("03 Vide")).unwrap();
+    g.source(&v.abs("Réunion #1.md"), SourceUse::Trash).unwrap();
+    for usage in [SourceUse::Move, SourceUse::Copy] {
+        let source = g.source(&v.abs("Réunion #1.md"), usage).unwrap();
+        assert_eq!(code(g.destination(&source, &into, "Réunion #1.md")), ErrorCode::InvalidName);
+    }
+    let source = g.source(&v.abs("Réunion #1.md"), SourceUse::Move).unwrap();
+    assert!(!g.destination(&source, &root, "Réunion 1.md").unwrap().case_only);
+}
+
+/// What the walk cannot read, it cannot clear.
+#[cfg(unix)]
+#[test]
+fn an_unreadable_subfolder_refuses_a_folder_source() {
+    use std::os::unix::fs::PermissionsExt;
+    let v = Vault::new("unreadable");
+    v.write_extra("02 Perso/locked/x.md", "x");
+    let g = v.guard();
+    let locked = v.path("02 Perso/locked");
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+    // A superuser reads it anyway: nothing to check then.
+    if fs::read_dir(&locked).is_err() {
+        for usage in USES {
+            assert_eq!(kind(g.source(&v.abs("02 Perso"), usage)), ErrorKind::Io, "{usage:?}");
+        }
+    }
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+#[test]
+fn a_copy_into_a_vanished_folder_leaves_nothing() {
+    let v = Vault::new("copygone");
+    let g = v.guard();
+    let source = g.source(&v.abs("Accueil.md"), SourceUse::Copy).unwrap();
+    let into = g.folder(&v.abs("03 Vide")).unwrap();
+    let to = g.destination(&source, &into, "Accueil.md").unwrap();
+    fs::remove_dir(v.path("03 Vide")).unwrap();
+    let before = fingerprint(&v.outer);
+    assert_eq!(kind(copy_file_new(source.path(), &to.path, &mut go)), ErrorKind::NotFound);
+    assert_eq!(fingerprint(&v.outer), before);
+}
+
+/// The callbacks of the case-only rename and of the copy are where the caller
+/// reruns the guards: a destination folder swapped for a link after the first
+/// check stops them before anything changes.
+#[test]
+fn the_guards_run_again_inside_every_primitive_that_moves_an_entry() {
+    let v = Vault::new("recheck");
+    let outside = v.outer.join("outside");
+    let g = v.guard();
+    let file = g.source(&v.abs("Accueil.md"), SourceUse::Move).unwrap();
+    let copied = g.source(&v.abs("Accueil.md"), SourceUse::Copy).unwrap();
+    let root = g.folder(&v.root).unwrap();
+    let into = g.folder(&v.abs("03 Vide")).unwrap();
+    let cased = g.destination(&file, &root, "ACCUEIL.md").unwrap();
+    assert!(cased.case_only);
+    let copy_to = g.destination(&copied, &into, "Accueil.md").unwrap();
+    let moved_to = g.destination(&file, &into, "Accueil.md").unwrap();
+
+    fs::remove_dir(v.path("03 Vide")).unwrap();
+    let before = fingerprint(&v.outer);
+    link(&outside, &v.path("03 Vide"));
+    let recheck = |checked: &[&rocksy_core::Checked]| -> Result<()> {
+        checked.iter().try_for_each(|c| g.recheck(c))
+    };
+    let r = rename_no_replace(file.path(), &moved_to.path, &mut || recheck(&[&file, &into]));
+    assert_eq!(code(r), ErrorCode::Protected);
+    let r = copy_file_new(copied.path(), &copy_to.path, &mut || recheck(&[&copied, &into]));
+    assert_eq!(code(r), ErrorCode::Protected);
+    unlink(&v.path("03 Vide"));
+    assert_eq!(fingerprint(&v.outer), before, "nothing written, through the link or beside it");
+
+    // The case-only rename: a refusing check leaves the name as it was.
+    let r = rename_case_only(file.path(), &cased.path, &mut || {
+        Err(ApiError::invalid("stop").with_code(ErrorCode::Protected))
+    });
+    assert_eq!(code(r), ErrorCode::Protected);
+    assert!(fs::read_dir(&v.root).unwrap().any(|e| e.unwrap().file_name() == "Accueil.md"));
+}
+
 // --- Windows -------------------------------------------------------------------
 
 #[cfg(windows)]
@@ -705,7 +847,7 @@ mod windows {
         let v = Vault::new("winstream");
         let before = fingerprint(&v.outer);
         assert_eq!(kind(create_file_new(&v.path("Accueil.md:extra"))), ErrorKind::Invalid);
-        let copy = copy_file_new(&v.path("02 Perso/vide.md"), &v.path("Accueil.md:extra"));
+        let copy = copy_file_new(&v.path("02 Perso/vide.md"), &v.path("Accueil.md:extra"), &mut go);
         assert_eq!(kind(copy), ErrorKind::Invalid);
         assert_eq!(fingerprint(&v.outer), before);
     }

@@ -203,15 +203,18 @@ fn lower(name: &OsStr) -> String {
 
 /// Changes the case of a name in one rename, then reads the folder to see what
 /// the volume did. There is no second attempt and no intermediate name.
+/// `before_attempt` runs before every attempt of the rename's retry loop, as
+/// for [`rename_no_replace`]: the caller reruns the guards there.
 ///
 /// Errors: `invalid` (`invalid_target`: not the same folder, or names that do
 /// not differ by case only), `not_found`, `io` (the rename failed, or the
-/// volume did not apply the new case; the message gives the name the item has).
-pub fn rename_case_only(from: &Path, to: &Path) -> Result<()> {
+/// volume did not apply the new case; the message gives the name the item has),
+/// and whatever `before_attempt` returns.
+pub fn rename_case_only(from: &Path, to: &Path, before_attempt: &mut dyn FnMut() -> Result<()>) -> Result<()> {
     rename_case_only_with(
         from,
         to,
-        &mut |from, to| rename_no_replace(from, to, &mut || Ok(())),
+        &mut |from, to| rename_no_replace(from, to, &mut *before_attempt),
         &mut list_names,
     )
 }
@@ -275,12 +278,15 @@ fn tmp_name_room(to: &Path) -> usize {
 /// Copies a regular file to a path where nothing exists: the bytes go to a
 /// hidden temporary file of the destination folder, which is synced and then
 /// renamed without replacement. The source is only read. Timestamps are not
-/// copied. On failure the temporary file is removed.
+/// copied. On failure the temporary file is removed. `before_rename` runs
+/// before every attempt of the final rename, as for [`rename_no_replace`]: the
+/// caller reruns the guards there (the copy itself may have taken long).
 ///
 /// Errors: `conflict` (`exists`), `not_found`, `invalid` (`protected`: the
-/// source is a link or not a regular file), `io`.
-pub fn copy_file_new(from: &Path, to: &Path) -> Result<FileStamp> {
-    copy_file_new_with(from, to, &mut |from, to| io::copy(from, to), &mut || Ok(()))
+/// source is a link or not a regular file), `io`, and whatever
+/// `before_rename` returns.
+pub fn copy_file_new(from: &Path, to: &Path, before_rename: &mut dyn FnMut() -> Result<()>) -> Result<FileStamp> {
+    copy_file_new_with(from, to, &mut |from, to| io::copy(from, to), before_rename)
 }
 
 fn copy_file_new_with(
@@ -515,7 +521,7 @@ mod tests {
         assert_eq!(fs::read_to_string(dir.path().join("Note.md")).unwrap(), "text");
         assert_eq!(fs::read_to_string(dir.path().join("Folder/inner.md")).unwrap(), "inner");
         // And through the public function, back again.
-        rename_case_only(&dir.path().join("Note.md"), &dir.path().join("note.md")).unwrap();
+        rename_case_only(&dir.path().join("Note.md"), &dir.path().join("note.md"), &mut || Ok(())).unwrap();
         assert_eq!(names(dir.path()), vec!["Folder", "note.md"]);
     }
 
@@ -590,7 +596,7 @@ mod tests {
         let dir = TempDir::new("fsops-case-twin");
         let from = dir.write("a.md", "lower");
         let to = dir.write("A.md", "upper");
-        assert_eq!(rename_case_only(&from, &to).unwrap_err().kind, ErrorKind::Io);
+        assert_eq!(rename_case_only(&from, &to, &mut || Ok(())).unwrap_err().kind, ErrorKind::Io);
         assert_eq!(fs::read_to_string(&from).unwrap(), "lower");
         assert_eq!(fs::read_to_string(&to).unwrap(), "upper");
     }
