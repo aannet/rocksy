@@ -20,7 +20,7 @@ Status values: `normative` (the rule; code and tests follow it), `living` (kept 
 | `docs/specs/shutdown.md` | normative | release 0.2.1 | Close handshake |
 | `docs/specs/ui-safety.md` | normative | release 0.2.1 | Canvas, inline rendering limits, CSP |
 | `docs/specs/i18n.md` | normative | branch feat/lot-a (target 0.3.0) | French and English interface, language choice |
-| `docs/specs/tree-filter.md` | normative | not implemented (target 0.3.0) | Filter field above the file tree |
+| `docs/specs/tree-filter.md` | normative | branch feat/lot-b (target 0.3.0) | Filter field above the file tree |
 | `docs/specs/right-panel.md` | normative | not implemented (target 0.3.0) | Right panel: outline and links of the current note |
 | `docs/specs/keyboard-shortcuts.md` | normative | not implemented (target 0.3.0) | List of keyboard shortcuts, opened from the command palette |
 | `docs/decisions/` | normative | release 0.2.1 | 26 ADRs, `0001` to `0026` (see the list below) |

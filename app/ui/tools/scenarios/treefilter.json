@@ -1,0 +1,486 @@
+{
+ "steps": [
+  {
+   "nav": "{DIST}?tree=19000"
+  },
+  {
+   "wait": "window.rocksyReady && window.rocksy.tree && rocksyMock.tagsReady",
+   "timeout": 120000
+  },
+  {
+   "sleep": 1200
+  },
+  {
+   "eval": "(async()=>{if(!rocksy.sidebar)await rocksy.showSidebar('files');await rocksy.openPath(rocksy.vaultRoot+'\\\\00__DEMO\\\\Journal.md');return rocksy.tree.entries.length})()",
+   "save": "entries"
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "(()=>{window.__calls=[];for(const k of Object.keys(rocksy.backend)){const f=rocksy.backend[k];if(typeof f==='function')rocksy.backend[k]=(...a)=>{__calls.push(k);return f.apply(rocksy.backend,a)}}return Object.keys(rocksy.backend).length})()",
+   "save": "wrapped"
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "before"
+  },
+  {
+   "key": "h",
+   "mods": "ctrl+shift"
+  },
+  {
+   "wait": "document.activeElement===rocksy.sidebar.filterInput",
+   "timeout": 8000
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "afterShortcut"
+  },
+  {
+   "eval": "(()=>{window.__calls.length=0;return 1})()"
+  },
+  {
+   "type": "journal",
+   "delay": 20
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "typed"
+  },
+  {
+   "shot": "tf-typed.png"
+  },
+  {
+   "click": ".tree-row.is-dir"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "ancestorClosed"
+  },
+  {
+   "click": ".tree-row.is-dir"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "ancestorReopened"
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.filterInput.focus();return 1})()"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "escapeClears"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "escapeToEditor"
+  },
+  {
+   "key": "h",
+   "mods": "ctrl+shift"
+  },
+  {
+   "wait": "document.activeElement===rocksy.sidebar.filterInput",
+   "timeout": 8000
+  },
+  {
+   "type": "zzzqqq",
+   "delay": 20
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "noMatch"
+  },
+  {
+   "shot": "tf-empty.png"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "enterNoMatch"
+  },
+  {
+   "key": "h",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "type": "revue",
+   "delay": 20
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "reselectedAndReplaced"
+  },
+  {
+   "shot": "tf-many.png"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='_assets';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "folderOnly"
+  },
+  {
+   "click": ".tree-row.is-dir"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "folderOnlyOpened"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='LIVE preview';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "eval": "(()=>{window.__calls.length=0;return 1})()"
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "beforeEnter"
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.filterInput.focus();return 1})()"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "rocksy.activeDoc().name==='Live Preview'",
+   "timeout": 8000
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "enterOpens"
+  },
+  {
+   "click": "#rb-tags"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "key": "h",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "fromTagsTab"
+  },
+  {
+   "click": "#rb-sidebar"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "hidden"
+  },
+  {
+   "key": "h",
+   "mods": "ctrl+shift"
+  },
+  {
+   "wait": "document.activeElement===rocksy.sidebar.filterInput",
+   "timeout": 8000
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "fromHidden"
+  },
+  {
+   "eval": "(()=>{rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "p",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.picker input')",
+   "timeout": 8000
+  },
+  {
+   "type": "arborescence",
+   "delay": 20
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "shot": "tf-palette.png"
+  },
+  {
+   "eval": "JSON.stringify([...document.querySelectorAll('.picker-item')].map(e=>e.textContent))",
+   "save": "palette"
+  },
+  {
+   "eval": "(()=>{const items=[...document.querySelectorAll('.picker-item')];items.find(e=>e.textContent.includes('Filtrer les fichiers')).click();return 1})()"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "fromPalette"
+  },
+  {
+   "eval": "(()=>{rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "h",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "ctrlHOnly"
+  },
+  {
+   "key": "h",
+   "mods": "ctrl+shift+alt"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "ctrlShiftAltH"
+  },
+  {
+   "key": "h",
+   "mods": "ctrl+shift+meta"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "ctrlShiftMetaH"
+  },
+  {
+   "key": "o",
+   "mods": "ctrl"
+  },
+  {
+   "wait": "document.querySelector('.picker input')",
+   "timeout": 8000
+  },
+  {
+   "key": "h",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "pickerOpen"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "(()=>{if(rocksy.autosave)rocksy.toggleAutosave();const v=rocksy.focused.view;v.focus();v.dispatch({changes:{from:v.state.doc.length,insert:'x'}});return 1})()"
+  },
+  {
+   "eval": "(()=>{rocksy.runCommand('tab.close');return 1})()"
+  },
+  {
+   "wait": "document.querySelector('.dialog')",
+   "timeout": 8000
+  },
+  {
+   "key": "h",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "dialogOpen"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "(()=>{window.__rows=rocksy.sidebar.rows.length;rocksyMock.emit('tree-updated',{root:rocksy.vaultRoot,fromSnapshot:false,entries:[...rocksy.tree.entries,{path:'00__DEMO/Live preview bis.md',isDir:false}]});return 1})()"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "treeUpdated"
+  },
+  {
+   "eval": "(async()=>{const sb=rocksy.sidebar,i=sb.filterInput;const run=(q)=>{i.value=q;const t=performance.now();i.dispatchEvent(new Event('input'));const h=performance.now()-t;void sb.sizer.offsetHeight;return [q,+h.toFixed(2),+(performance.now()-t).toFixed(2),sb.rows.length,sb.sizer.children.length]};run('');for(const n of sb.rows){}const out={first:[],keys:[]};for(let k=0;k<5;k++){rocksy.setTree({root:rocksy.vaultRoot,fromSnapshot:false,entries:[...rocksy.tree.entries,{path:'zz-'+k+'.md',isDir:false}]});out.first.push(run('a'));run('')}const words=['a','re','rev','revue','revue s','revue sp','e','0','00','plan 00','xyzq','md','é','_','journal'];for(let k=0;k<4;k++){for(const q of words)out.keys.push(run(q));run('')}const ms=out.keys.map(x=>x[2]).sort((a,b)=>a-b);out.stats={n:ms.length,median:ms[ms.length>>1],p95:ms[Math.floor(ms.length*.95)],max:ms[ms.length-1]};return JSON.stringify(out)})()",
+   "save": "timing"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='plan';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "beforeVaultChange"
+  },
+  {
+   "eval": "(async()=>{const p=rocksy.addVault();await p;return JSON.stringify(rocksy.vaults)})()",
+   "save": "addVault"
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "afterVaultChange"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='plan';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "secondVaultFiltered"
+  },
+  {
+   "eval": "(()=>{rocksy.openVault('C:\\\\Vaults\\\\Demo');return JSON.stringify({value:rocksy.sidebar.filterInput.value, rowsNow:rocksy.sidebar.rows.slice(0,3).map(r=>r.path)})})()",
+   "save": "switchImmediate"
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='plan';i.dispatchEvent(new Event('input'));rocksy.closeVault();return 1})()"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,a=document.activeElement;return JSON.stringify({value:sb.filterInput.value, focus:a===sb.filterInput?'filter':(a&&(a.className||a.tagName)), selected:a===sb.filterInput?a.value.slice(a.selectionStart,a.selectionEnd):null, tab:sb.tab, sidebarHidden:document.getElementById('sidebar').hidden, rows:sb.rows.length, first:sb.rows.slice(0,6).map(r=>r.path), inDom:document.querySelectorAll('.tree-row').length, foot:document.querySelector('.tree-foot').textContent, empty:(document.querySelector('.tree-empty')||{}).textContent||null, calls:window.__calls&&window.__calls.slice(), stored:localStorage.getItem('rocksy.tree.'+rocksy.vaultRoot), expanded:[...sb.expanded], status:document.getElementById('statusbar').textContent, active:rocksy.activeDoc()&&rocksy.activeDoc().name, dialog:!!document.querySelector('.dialog'), picker:!!document.querySelector('.picker')})})()",
+   "save": "closed"
+  },
+  {
+   "eval": "JSON.stringify(window.rocksyCsp)",
+   "save": "cspEnd"
+  },
+  {
+   "nav": "{DIST}?lang=en&tree=1000"
+  },
+  {
+   "wait": "window.rocksyReady && window.rocksy.tree",
+   "timeout": 30000
+  },
+  {
+   "sleep": 900
+  },
+  {
+   "eval": "(async()=>{await rocksy.showSidebar('files');return 1})()"
+  },
+  {
+   "key": "h",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "type": "a",
+   "delay": 20
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "JSON.stringify({placeholder:rocksy.sidebar.filterInput.placeholder,title:document.querySelector('.tree-search').title,foot:document.querySelector('.tree-foot').textContent})",
+   "save": "en"
+  },
+  {
+   "shot": "tf-en.png"
+  },
+  {
+   "type": "qqqq",
+   "delay": 20
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "document.querySelector('.tree-empty').textContent",
+   "save": "enEmpty"
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.setTree(rocksy.tree);document.documentElement.style.setProperty('--sidebar-w','180px');return 1})()"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='a';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "shot": "tf-narrow.png"
+  },
+  {
+   "eval": "(()=>{localStorage.setItem('rocksy.lang','fr');return 1})()"
+  }
+ ]
+}

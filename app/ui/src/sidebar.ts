@@ -1,12 +1,13 @@
 // Side panel: virtualised file tree and tags panel. Loaded after the editor is usable.
 import type { App } from "./app";
 import type { Fragment, TagCount, Tree } from "./types";
-import { basename, extname, joinAbs, toRel } from "./paths";
+import { basename, extname, joinAbs, samePath, toRel } from "./paths";
 import { buildTagTree, countTags, filterTagLibrary, filterTags, tagMatches, type TagNode } from "./tagtree";
 import { iconSvg } from "./icons";
 import { formatNumber, t, tn, type TextKey } from "./i18n";
 import { SearchPanel } from "./searchpanel";
 import { LinksPanel } from "./linkspanel";
+import { displayName, type FilterResult, noResult, TreeFilter } from "./treefilter";
 
 export type SidebarTab = "files" | "tags" | "search" | "links";
 
@@ -22,6 +23,7 @@ interface TNode {
   isDir: boolean;
   depth: number;
   children: TNode[] | null;
+  folded?: string;
 }
 
 /** Builds the folder hierarchy from the flat entries; each folder lists sub-folders first, case-insensitive. */
@@ -88,6 +90,13 @@ export class Sidebar {
   private raf = 0;
   private renderedFrom = -1;
   private renderedTo = -1;
+  private shown: Tree | null = null;
+  // tree filter (docs/specs/tree-filter.md)
+  private filterInput = document.createElement("input");
+  private filter = new TreeFilter();
+  /** Result behind the rows while a filter is active, else null. */
+  private found: FilterResult<TNode> | null = null;
+  private unfilteredScroll = 0;
   // tags
   private tagInput = document.createElement("input");
   private modeEl = document.createElement("div");
@@ -145,7 +154,18 @@ export class Sidebar {
     this.sizer.className = "tree-sizer";
     this.treeEl.appendChild(this.sizer);
     this.treeFoot.className = "tree-foot";
-    this.filesBody.append(this.treeEl, this.treeFoot);
+    const filterBox = document.createElement("label");
+    filterBox.className = "tree-search";
+    filterBox.innerHTML = iconSvg("search", 14);
+    filterBox.title = t("tree-filter.tooltip", { keys: t("tree-filter.shortcut") });
+    this.filterInput.type = "text";
+    this.filterInput.placeholder = t("tree-filter.placeholder");
+    this.filterInput.spellcheck = false;
+    this.filterInput.autocomplete = "off";
+    filterBox.appendChild(this.filterInput);
+    this.filterInput.addEventListener("input", () => this.onFilterInput());
+    this.filterInput.addEventListener("keydown", (e) => this.onFilterKey(e));
+    this.filesBody.append(filterBox, this.treeEl, this.treeFoot);
     this.treeEl.addEventListener("scroll", () => this.queueRender(), { passive: true });
     this.treeEl.addEventListener("mousedown", (e) => {
       if (e.button === 1) e.preventDefault();
@@ -258,7 +278,8 @@ export class Sidebar {
   /** `samePaths`: the tree lists the same files as the one shown (only its freshness changed): nothing is rebuilt. */
   setTree(tree: Tree | null, samePaths = false): void {
     if (tree && samePaths && this.treeRoot === tree.root) {
-      this.renderFoot(tree);
+      this.shown = tree;
+      this.renderFoot();
       return;
     }
     const root = this.app.vaultRoot;
@@ -268,7 +289,9 @@ export class Sidebar {
       if (this.tab === "links") void this.links.refresh();
     }
     this.vaultBtn.innerHTML = `${iconSvg("vault", 15)}<span>${esc(root ? (this.app.vaults.find((v) => v.path === root)?.name ?? basename(root)) : t("sidebar.noVault"))}</span>`;
+    this.shown = tree;
     if (!tree) {
+      this.resetFilter();
       this.roots = [];
       this.rows = [];
       this.treeRoot = null;
@@ -289,34 +312,105 @@ export class Sidebar {
         /* ignore */
       }
       this.treeEl.scrollTop = 0;
+      this.unfilteredScroll = 0;
       this.activeRel = null;
     }
     this.roots = buildFileTree(tree);
     this.fileCount = 0;
     for (const e of tree.entries) if (!e.isDir) this.fileCount++;
-    this.renderFoot(tree);
     this.syncActive(false);
     this.flatten();
+    this.renderFoot();
     this.queueRender(true);
     this.app.metrics.treeBuildMs = Math.round((performance.now() - t0) * 10) / 10;
     this.app.metrics.treeEntries = tree.entries.length;
   }
 
-  private renderFoot(tree: Tree): void {
-    this.treeFoot.innerHTML = `<span>${esc(tn("sidebar.fileCount", this.fileCount))}</span><span>${tx(tree.fromSnapshot ? "sidebar.snapshot" : "sidebar.upToDate")}</span>`;
+  private renderFoot(): void {
+    const tree = this.shown;
+    if (!tree) return;
+    const matches = this.found && !this.staleTree() ? `<span class="tree-count">${esc(tn("tree-filter.count", this.found.matches))}</span>` : "";
+    this.treeFoot.innerHTML = `<span>${esc(tn("sidebar.fileCount", this.fileCount))}</span>${matches}<span>${tx(tree.fromSnapshot ? "sidebar.snapshot" : "sidebar.upToDate")}</span>`;
   }
 
   private flatten(): void {
-    const rows: TNode[] = [];
-    const walk = (list: TNode[]) => {
-      for (const n of list) {
-        rows.push(n);
-        if (n.children && this.expanded.has(n.path)) walk(n.children);
-      }
-    };
-    walk(this.roots);
+    let rows: TNode[] = [];
+    if (this.filter.active) {
+      this.found = this.staleTree() ? noResult<TNode>() : this.filter.apply(this.roots);
+      rows = this.found.rows;
+    } else {
+      this.found = null;
+      const walk = (list: TNode[]) => {
+        for (const n of list) {
+          rows.push(n);
+          if (n.children && this.expanded.has(n.path)) walk(n.children);
+        }
+      };
+      walk(this.roots);
+    }
     this.rows = rows;
     this.sizer.style.height = rows.length * ROW_H + 6 + "px";
+  }
+
+  // ------------------------------------------------------------ tree filter
+
+  /** The tree shown is not the one of the current vault (the new one has not arrived yet): it is never filtered. */
+  private staleTree(): boolean {
+    const root = this.app.vaultRoot;
+    return !root || !this.treeRoot || !samePath(root, this.treeRoot);
+  }
+
+  /** Shows and selects the filter field (the "files" tab must be the one shown). */
+  focusFilter(): void {
+    this.filterInput.focus();
+    this.filterInput.select();
+  }
+
+  /** The vault is changed or closed: forgets the query and the temporary folder state at once. */
+  resetFilter(): void {
+    this.filterInput.value = "";
+    this.unfilteredScroll = 0;
+    if (!this.filter.set("")) return;
+    this.flatten();
+    this.renderFoot();
+    this.queueRender(true);
+  }
+
+  private onFilterInput(): void {
+    const t0 = performance.now();
+    const was = this.filter.active;
+    if (!this.filter.set(this.filterInput.value)) return;
+    if (!was) this.unfilteredScroll = this.treeEl.scrollTop;
+    this.flatten();
+    if (this.filter.active) this.treeEl.scrollTop = 0;
+    else {
+      this.treeEl.scrollTop = this.unfilteredScroll;
+      this.syncActive(true);
+    }
+    this.renderFoot();
+    this.renderedFrom = this.renderedTo = -1;
+    this.renderRows();
+    this.app.metrics.treeFilterMs = Math.round((performance.now() - t0) * 100) / 100;
+    this.app.metrics.treeFilterRows = this.rows.length;
+  }
+
+  private onFilterKey(e: KeyboardEvent): void {
+    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const first = this.found?.first;
+      if (first && this.treeRoot) void this.app.openPath(joinAbs(this.treeRoot, first.path));
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      if (this.filterInput.value) {
+        this.filterInput.value = "";
+        this.onFilterInput();
+      } else {
+        // Without an editor to go to (canvas, image, no document) the field only lets go of the focus.
+        this.filterInput.blur();
+        this.app.focused.focusEditor();
+      }
+    }
   }
 
   private queueRender(force = false): void {
@@ -333,6 +427,7 @@ export class Sidebar {
     if (this.filesBody.hidden) return;
     const top = this.treeEl.scrollTop;
     const h = this.treeEl.clientHeight || 600;
+    const open = this.found?.open ?? this.expanded;
     const from = Math.max(0, Math.floor(top / ROW_H) - 8);
     const to = Math.min(this.rows.length, Math.ceil((top + h) / ROW_H) + 8);
     if (from >= this.renderedFrom && to <= this.renderedTo && this.renderedFrom >= 0) return;
@@ -343,14 +438,17 @@ export class Sidebar {
       const n = this.rows[i];
       const pad = 6 + n.depth * 16;
       if (n.isDir) {
-        html += `<div class="tree-row is-dir${this.expanded.has(n.path) ? " is-open" : ""}" data-i="${i}" style="top:${i * ROW_H}px;padding-left:${pad}px"><span class="chev">${iconSvg("chevron", 14)}</span><span class="tn">${esc(n.name)}</span></div>`;
+        html += `<div class="tree-row is-dir${open.has(n.path) ? " is-open" : ""}" data-i="${i}" style="top:${i * ROW_H}px;padding-left:${pad}px"><span class="chev">${iconSvg("chevron", 14)}</span><span class="tn">${esc(n.name)}</span></div>`;
       } else {
         const ext = extname(n.name);
         const md = ext === "md";
-        const label = md ? n.name.slice(0, -3) : n.name;
+        const label = displayName(n.name);
         const icon = md ? "file" : ext === "canvas" ? "canvas" : /^(png|jpe?g|gif|svg|webp|bmp|avif)$/.test(ext) ? "image" : "file";
         html += `<div class="tree-row${n.path === this.activeRel ? " is-active" : ""}" data-i="${i}" style="top:${i * ROW_H}px;padding-left:${pad + 19}px" title="${esc(n.path)}"><span class="ti">${iconSvg(icon, 14)}</span><span class="tn">${esc(label)}</span>${md ? "" : `<span class="tx">${esc(ext)}</span>`}</div>`;
       }
+    }
+    if (!this.rows.length && this.found && !this.staleTree()) {
+      html = `<div class="tree-empty">${tx("tree-filter.empty")}</div>`;
     }
     this.sizer.innerHTML = html;
     this.renderedFrom = a;
@@ -364,9 +462,13 @@ export class Sidebar {
     const n = this.rows[Number(row.dataset.i)];
     if (!n) return;
     if (n.isDir) {
-      if (this.expanded.has(n.path)) this.expanded.delete(n.path);
-      else this.expanded.add(n.path);
-      this.saveFolds();
+      // While filtering, folders open and close for the time of the query only: nothing is stored.
+      if (this.found) this.filter.fold(n.path, !this.found.open.has(n.path));
+      else {
+        if (this.expanded.has(n.path)) this.expanded.delete(n.path);
+        else this.expanded.add(n.path);
+        this.saveFolds();
+      }
       this.flatten();
       this.queueRender(true);
     } else if (this.treeRoot) {
@@ -388,7 +490,8 @@ export class Sidebar {
     const rel = doc && this.treeRoot ? toRel(this.treeRoot, doc.path) : null;
     const changed = rel !== this.activeRel;
     this.activeRel = rel;
-    if (!rel) return changed;
+    // While filtering the active file is only highlighted; it is revealed once the filter is cleared.
+    if (!rel || this.filter.active) return changed;
     let opened = false;
     let i = rel.indexOf("/");
     while (i >= 0) {

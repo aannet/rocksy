@@ -1020,6 +1020,13 @@ export class App implements EditorHost {
     } else void this.showSidebar();
   }
 
+  /** `view.treeFilter`: the filter field of the file tree, focused and selected. */
+  async showTreeFilter(): Promise<void> {
+    if (this.pickerOpen || dialogOpen()) return;
+    await this.showSidebar("files");
+    this.sidebar?.focusFilter();
+  }
+
   async openVault(path: string): Promise<void> {
     const t0 = performance.now();
     const previous = this.vaultRoot;
@@ -1037,6 +1044,7 @@ export class App implements EditorHost {
     this.invalidateTags();
     this.refreshOutside();
     this.reserveSidebar();
+    if (!previous || !samePath(previous, path)) this.sidebar?.resetFilter();
     this.updateStatus();
     // The index is requested at the same time as the tree, in either order: the backend makes one listing serve
     // both and never drops the index pass of the vault being opened (see CONTRACT.md, `build_tags`).
@@ -1311,6 +1319,7 @@ export class App implements EditorHost {
     c("view.sidebar", t("sidebar.cmdToggle"), () => this.toggleSidebar());
     c("view.files", t("sidebar.cmdFiles"), () => void this.showSidebar("files"));
     c("view.tags", t("sidebar.cmdTags"), () => void this.showSidebar("tags"));
+    c("view.treeFilter", t("tree-filter.command"), () => void this.showTreeFilter(), t("tree-filter.shortcut"));
     c("view.search", t("search.cmdShow"), () => void this.showSidebar("search"), t("search.shortcut"));
     c("view.links", t("links.cmdShow"), () => void this.showSidebar("links"));
     c("links.unresolved", t("links.cmdUnresolved"), () => void this.showUnresolved());
@@ -1393,6 +1402,7 @@ export class App implements EditorHost {
     const k = e.key.toLowerCase();
     let cmd: string | null = null;
     if (k === "f" && e.shiftKey) cmd = "view.search";
+    else if (k === "h" && e.shiftKey && e.ctrlKey && !e.metaKey) cmd = "view.treeFilter";
     else if (k === "s") cmd = "file.save";
     else if (k === "o") cmd = "file.quickopen";
     else if (k === "p") cmd = "__palette";
