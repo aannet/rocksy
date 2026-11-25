@@ -18,6 +18,7 @@ Conditions of every measurement so far: synthetic vaults on a local disk (`C:`),
 - Opening an external link in the system browser (the call is verified, the launch is not).
 - IME (input method editors): no source records a check; treat as unverified.
 - The watcher on Google Drive: the app relies on the focus safety net if Drive sends no notification, but notification delivery on Drive was not verified.
+- Planned file operations (`docs/specs/tree-operations.md`, `docs/specs/link-update.md`, not implemented): the Windows Recycle Bin path of the spike kit was never executed, and Microsoft does not document that the shell withholds the recycle flag from an item it is going to destroy, so delete (lot J) waits for the owner's `--trash` runs on `C:` (also with its Recycle Bin disabled) and on Drive. No-replace rename, one-step case-only rename and the reparse flags of Drive files were checked on local NTFS only, never on the Drive volume. Running Obsidian on the same vault during a rename or move, and an edit made on another machine to a note the rewrite touches before Drive syncs, are not handled (one version wins; Drive keeps earlier revisions online).
 - The first real-vault timings with the manual timers (F8/F9), and the Obsidian baseline on a comparable scope (the old Obsidian baseline folder was an empty placeholder, now `docs/archive/obsidian-baseline-runs/`).
 
 ## 2. Known defects and limits (0.2.1)
