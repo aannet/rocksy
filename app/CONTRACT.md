@@ -40,6 +40,7 @@ app/
 | `create_folder` | `parent`, `name` | `CreatedEntry`: creates the folder `<parent>/<name>` in the open vault, same rules as `create_note` |
 | `reveal_path` | `path` | `void`: shows the vault root or a visible entry of the open vault in the system file explorer |
 | `copy_path` | `path`, `relative` | `void`: writes the absolute path (`relative: false`) or the vault-relative path with `/` (`relative: true`) of the vault root or a visible entry of the open vault to the system clipboard. The page never supplies the text |
+| `copy_entry` | `source`, `destParent`, `name` | `CopyResult`: copies a visible file or folder of the open vault into the vault root or a visible folder, under `name` (full name, extension unchanged). Never replaces anything (`exists`); dot entries inside a folder are skipped; a link or junction inside refuses the copy (`protected`); at most 10 000 entries and 2 GiB (`too_many`). Notes are copied as they are, links are not rewritten. An error means that nothing was created; a copy that stopped after creating something succeeds with `complete: false`. See "File operations" |
 | `plan_move` | `source`, `destParent`, `name` | `MovePlan`: plans the rename (same `destParent`) or move of a visible file or folder of the open vault, with the rewrite of the links that point to it (`docs/specs/link-update.md`). Writes nothing. `index_not_ready` while the index is not reconciled; at most 10 000 moved files, 1 000 rewritten notes, 20 000 links (`too_many`). The backend keeps the latest plan for 120 s |
 | `apply_plan` | `planId` | `ApplyResult`: applies the plan kept by the backend; `plan_stale` if it expired, was replaced, or the vault changed since. Notes changed since the plan are not rewritten and are listed in `skipped`. The operation is journaled outside the vault and can be undone |
 | `file_op_journal` | `vault` | `FileOpJournal \| null`: the journal of the last rename or move of the open vault, if any; `not_allowed` for another vault |
@@ -119,6 +120,8 @@ Rules shared by `create_note`, `create_folder` and the file operations added lat
 - They are refused while the index is not reconciled (`index_not_ready`): the last listing of the vault was followed by a reconciliation that ended with nothing pending, and no reconciliation is running. Each plan, apply and undo lists the vault again for its own checks.
 - The journal of the last rename or move lives in the local data folder (`ops/`), never in the vault. While an interrupted journal exists, every file operation gets `busy` until it is undone or dismissed (`undo_file_op`, `dismiss_file_op`).
 
+`copy_entry` only adds entries, with no journal and no undo: what was copied before a failure stays. Like every operation it holds the lock for its whole run (`busy` for another one, a close waits for it) and is refused while an interrupted journal exists; saves go on during a copy. After any copy that created something (partial included) the backend lists the vault again: the copy is in the tree only after that `tree-updated`.
+
 `reveal_path` and `copy_path` write nothing and are not subject to "one at a time"; they apply the first rule (vault root or visible entry of the listed tree, `index_not_ready` while it comes from a snapshot). A path the access policy refuses is `protected` for these four commands (never `not_allowed` or `network_path`). `not_found`: the entry is gone from disk since the listing.
 
 After `create_note` and `create_folder` the entry is in the tree only after the listing the backend then makes (`tree-updated`; the index follows): until that event, a command that names the new entry is refused (`protected`). A close request waits for a running operation to end (see "Closing").
@@ -141,11 +144,11 @@ After `create_note` and `create_folder` the entry is in the tree only after the 
 | `invalid_name` | `invalid` | file operations: the name breaks a rule of "Names", or the path is too long |
 | `exists` | `conflict` | file operations: an entry with this name (case-insensitive) is already in the destination folder |
 | `protected` | `invalid` | file operations, `reveal_path`, `copy_path`: dot entry, symbolic link or junction, outside the open vault, not an entry of the listed tree (later operations also: vault root as a source, `.obsidian` inside) |
-| `invalid_target` | `invalid` | file operations: the destination is not a folder; `copy_path`: the vault root has no relative path |
+| `invalid_target` | `invalid` | file operations: the destination is not a folder, or is the source or inside it; `copy_path`: the vault root has no relative path |
 | `busy` | `conflict` | file operations: another one is running, the application is closing, or an interrupted journal waits to be undone or dismissed |
 | `index_not_ready` | `conflict` | file operations, `reveal_path`, `copy_path`: the tree of the open vault comes from a snapshot (not listed yet); rename and move: the index is not reconciled |
 | `plan_stale` | `conflict` | `apply_plan`: the plan expired, was replaced, or the vault changed since it was computed |
-| `too_many` | `invalid` | `plan_move`: the operation exceeds a size cap |
+| `too_many` | `invalid` | `plan_move`, `copy_entry` (also as `CopyResult.error`): the operation exceeds a size cap |
 
 Other errors have no `code` (malformed path, folder instead of a file, date conflict, I/O error…). The interface never recognises an error from the text of `message`.
 
@@ -234,6 +237,14 @@ type StartupInfo = {
 };
 type VaultRef = { path: string; name: string };
 type CreatedEntry = { path: string };   // absolute path of the new note or folder
+type CopyResult = {
+  path: string;                // absolute path of the copy
+  files: number;               // files copied
+  folders: number;             // folders created, the top one included
+  skipped: number;             // dot entries not copied
+  complete: boolean;           // false: the copy stopped on an error, what was copied stays
+  error?: ApiError;            // why it stopped, when complete is false
+};
 type MoveWarning = {
   kind: "not_rewritable" | "now_resolved" | "canvas" | "canvas_unchecked";
   path: string | null;         // note or canvas concerned, absolute, before the move; null for canvas_unchecked

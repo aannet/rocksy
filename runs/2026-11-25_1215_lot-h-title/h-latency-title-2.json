@@ -1,0 +1,74 @@
+{
+ "scenario": "h-latency",
+ "saved": {
+  "attachMs": 600,
+  "small_note": {
+   "title": 1,
+   "chars": 240639
+  },
+  "small_1": {
+   "n": 145,
+   "update": {
+    "median": 1.5,
+    "p95": 2.2,
+    "max": 2.7
+   },
+   "withLayout": {
+    "median": 1.6,
+    "p95": 2.3,
+    "max": 2.8
+   }
+  },
+  "small_2": {
+   "n": 145,
+   "update": {
+    "median": 1.6,
+    "p95": 2.4,
+    "max": 2.9
+   },
+   "withLayout": {
+    "median": 1.8,
+    "p95": 2.5,
+    "max": 3.2
+   }
+  },
+  "big_note": {
+   "title": 0,
+   "chars": 309938
+  },
+  "big_1": {
+   "n": 145,
+   "update": {
+    "median": 2.3,
+    "p95": 3.2,
+    "max": 4
+   },
+   "withLayout": {
+    "median": 2.3,
+    "p95": 3.3,
+    "max": 4.1
+   }
+  },
+  "big_2": {
+   "n": 145,
+   "update": {
+    "median": 2.2,
+    "p95": 3.2,
+    "max": 4
+   },
+   "withLayout": {
+    "median": 2.3,
+    "p95": 3.3,
+    "max": 4.1
+   }
+  },
+  "closed": "True True"
+ },
+ "errors": [],
+ "exe": "<test-area>\\bin\\rocksy.exe",
+ "pids": [
+  4268
+ ],
+ "csp": null,
+ "ourPidsStillAlive": []
+}

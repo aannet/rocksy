@@ -3,7 +3,8 @@
 // application supplies the editors, the dialogs and the retargeting of its panes; the tests drive this module with the
 // mock backend.
 //
-// Entry points for the interface: `rename(path, name)`, `cut(path)` and `paste(folder)` (the tree menu of part 2),
+// Entry points for the interface: `rename(path, name)`, `cut(path)`, `copy(path)` and `paste(folder)` of a cut entry
+// (the tree menu; the paste of a copied entry is in copyactions.ts),
 // `undo()` and `reopenJournal()` (palette), `checkJournal()` (after the tree of a vault arrives).
 import type { Backend } from "./backend";
 import { toApiError } from "./backend";
@@ -176,7 +177,7 @@ export class FileOps<D extends SyncDoc> {
     this.host.runningChanged?.();
   }
 
-  // ---------------------------------------------------------------- clipboard (cut here, copy in lot I)
+  // ---------------------------------------------------------------- clipboard (cut and copy)
 
   get clipboard(): ClipEntry | null {
     return this.clip;
@@ -195,6 +196,11 @@ export class FileOps<D extends SyncDoc> {
   /** Couper: the entry is moved by the next paste. */
   cut(path: string): void {
     this.setClipboard({ mode: "cut", path });
+  }
+
+  /** Copier: the entry is copied by every following paste (copyactions.ts); the clipboard keeps it. */
+  copy(path: string): void {
+    this.setClipboard({ mode: "copy", path });
   }
 
   /** The clipboard follows a move, and is emptied when the vault changes. */

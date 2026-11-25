@@ -8,8 +8,9 @@ import { formatNumber, t, tn, type TextKey } from "./i18n";
 import { shortcutText } from "./shortcuts";
 import { SearchPanel } from "./searchpanel";
 import { type ContextMenu, MenuRegistry, type MenuTarget, openContextMenu } from "./contextmenu";
-import { askName } from "./dialog";
+import { askChoice, askName } from "./dialog";
 import { treeActions } from "./treeactions";
+import { copyActions } from "./copyactions";
 import { moveActions } from "./moveactions";
 import { retargetRels } from "./fileops";
 import { displayName, type FilterResult, noResult, TreeFilter } from "./treefilter";
@@ -186,7 +187,8 @@ export class Sidebar {
     this.vaultBtn.addEventListener("contextmenu", (e) => this.onVaultMenu(e));
     // Each lot adds the entries of its file operations here.
     this.menuEntries.add(...treeActions({ host: app, askName, reveal: (rel) => this.reveal(rel) }));
-    this.menuEntries.add(...moveActions(app));
+    const copies = copyActions({ host: app, askChoice, reveal: (rel) => this.reveal(rel) });
+    this.menuEntries.add(...moveActions(app, copies.paste), ...copies.entries);
     // The row of a cut entry is dimmed as long as the clipboard holds it.
     app.fileOps.onClipboardChange(() => this.queueRender(true));
     this.treeEl.addEventListener("mousedown", (e) => {

@@ -8,13 +8,15 @@
 //! After that a failure stops the copy and what was made stays: nothing is
 //! deleted to clean up, except the temporary file of the file being copied.
 //!
-//! The shell holds the [`super::OperationLock`] around [`copy_entry`].
+//! The command of the shell is [`run_copy`], which holds the
+//! [`super::OperationLock`] around [`copy_entry`].
 
 use super::commands::{allowed, OpenVault};
 use super::names::{name_error, split_extension, validate_carried_name, NameReason};
 use super::ops::temporary_name_fits;
-use super::{copy_file_new, create_dir_new, Checked, EntryKind, SourceUse, VaultGuard, MAX_PATH_UNITS};
+use super::{copy_file_new, create_dir_new, Checked, EntryKind, OperationLock, SourceUse, VaultGuard, MAX_PATH_UNITS};
 use crate::error::{ApiError, ErrorCode, Result};
+use crate::moves::refuse_if_interrupted;
 use crate::paths::join_rel;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -69,6 +71,34 @@ const LIMITS: Limits = Limits { entries: MAX_COPY_ENTRIES, bytes: MAX_COPY_BYTES
 /// (`exists`, `index_not_ready`), `not_found`, `io`.
 pub fn copy_entry(vault: OpenVault<'_>, source: &str, dest_parent: &str, name: &str) -> Result<CopyResult> {
     copy_entry_with(vault, source, dest_parent, name, LIMITS, &mut |_| Ok(()))
+}
+
+/// What the command `copy_entry` runs: one file operation at a time, none
+/// while a rename or move is interrupted, then [`copy_entry`]. Once something
+/// was created (a partial copy included) `refresh` gets the vault root, with
+/// the operation lock still held. It takes no other lock, so saves go on
+/// during a long copy, and it must not wait for the main thread: the shutdown
+/// waits for the operation lock there.
+///
+/// Errors: those of [`copy_entry`]; `conflict` (`busy`).
+pub fn run_copy(
+    ops: &OperationLock,
+    ops_dir: &Path,
+    vault: OpenVault<'_>,
+    source: &str,
+    dest_parent: &str,
+    name: &str,
+    refresh: &mut dyn FnMut(&str),
+) -> Result<CopyResult> {
+    let _operation = ops.begin()?;
+    if let Some(root) = vault.root {
+        refuse_if_interrupted(ops_dir, root)?;
+    }
+    let result = copy_entry(vault, source, dest_parent, name)?;
+    if let Some(root) = vault.root {
+        refresh(root);
+    }
+    Ok(result)
 }
 
 /// [`copy_entry`] with the caps and a hook tests set. `before_change` gets the
@@ -343,7 +373,8 @@ fn unchanged(path: &Path, before: &Metadata) -> Result<()> {
 /// is not validated: [`copy_entry`] does that.
 ///
 /// No command calls this: the interface chooses the name it sends, with the
-/// same rule.
+/// same rule (`freeCopyName` in `app/ui/src/newname.ts`; both play
+/// `app/testdata/copy_name_cases.json`).
 pub fn free_copy_name<'a>(
     name: &str,
     kind: EntryKind,

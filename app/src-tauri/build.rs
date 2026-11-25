@@ -10,6 +10,7 @@ const COMMANDS: &[&str] = &[
     "create_folder",
     "reveal_path",
     "copy_path",
+    "copy_entry",
     "plan_move",
     "apply_plan",
     "file_op_journal",

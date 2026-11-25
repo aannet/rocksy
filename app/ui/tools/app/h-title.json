@@ -379,6 +379,22 @@
    "sleep": 500
   },
   {
+   "click": ".tab[data-i=\"1\"] .tab-name"
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "JSON.stringify(H.st())",
+   "save": "H5_plainTabClick"
+  },
+  {
+   "click": ".tab[data-i=\"0\"] .tab-name"
+  },
+  {
+   "sleep": 500
+  },
+  {
    "click": ".cm-title-input"
   },
   {
@@ -520,6 +536,12 @@
    "a": "v0",
    "b": "v6",
    "save": "H6_diffAfterUndoAll"
+  },
+  {
+   "eval": "(()=>{H.v().scrollDOM.scrollTop=0;return 1})()"
+  },
+  {
+   "sleep": 600
   },
   {
    "eval": "(()=>{window.__g.calls.length=0;const rel=H.rel(rocksy.activeDoc().path);const dir=rel.slice(0,rel.lastIndexOf('/')+1);const other=rocksy.tree.entries.find(e=>!e.isDir&&e.path.startsWith(dir)&&!e.path.slice(dir.length).includes('/')&&e.path.endsWith('.md')&&e.path!==rel);return other?other.path.slice(dir.length,-3):null})()",

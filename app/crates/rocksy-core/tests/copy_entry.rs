@@ -7,8 +7,8 @@ mod common;
 
 use common::{fingerprint, make_vault, FileState, TempDir};
 use rocksy_core::{
-    copy_entry, free_copy_name, list_tree, AccessPolicy, ApiError, CopyResult, EntryKind, ErrorCode, ErrorKind,
-    OpenVault, Result, Tree, VaultRef,
+    copy_entry, free_copy_name, list_tree, run_copy, AccessPolicy, ApiError, CopyResult, EntryKind, ErrorCode,
+    ErrorKind, OpenVault, OperationLock, Result, Tree, VaultRef,
 };
 use std::collections::BTreeMap;
 use std::fs;
@@ -614,4 +614,77 @@ fn the_result_serializes_as_the_contract_will_say() {
     );
     assert_eq!(ErrorCode::TooMany.as_str(), "too_many");
     assert_eq!(serde_json::to_value(ErrorCode::TooMany).unwrap(), "too_many");
+}
+
+/// The cases shared with `freeCopyName` of the interface.
+#[test]
+fn shared_copy_name_cases() {
+    #[derive(serde::Deserialize)]
+    struct Case {
+        name: String,
+        kind: String,
+        siblings: Vec<String>,
+        keep: bool,
+        expected: String,
+    }
+    let cases: Vec<Case> = serde_json::from_str(include_str!("../../../testdata/copy_name_cases.json")).unwrap();
+    assert!(cases.len() > 10);
+    for c in cases {
+        let kind = if c.kind == "folder" { EntryKind::Folder } else { EntryKind::File };
+        let got = free_copy_name(&c.name, kind, c.siblings.iter().map(String::as_str), c.keep);
+        assert_eq!(got, c.expected, "{} among {:?}", c.name, c.siblings);
+    }
+}
+
+/// `run_copy`, what the command runs: one operation at a time, and a refresh
+/// once something was created, never for a refusal.
+#[test]
+fn the_command_holds_the_operation_lock_and_asks_for_a_refresh() {
+    let v = Vault::new("cp-command");
+    let ops = OperationLock::new();
+    let ops_dir = v.dir.path().join("ops");
+    let mut refreshed: Vec<String> = Vec::new();
+    let mut run = |ops: &OperationLock, name: &str| {
+        run_copy(ops, &ops_dir, v.open(), &v.abs("Accueil.md"), &v.abs("03 Vide"), name, &mut |root| {
+            // The lock is still held.
+            assert_eq!(ops.begin().unwrap_err().code, Some(ErrorCode::Busy));
+            refreshed.push(root.to_string());
+        })
+    };
+    let before = v.print();
+    let running = ops.begin().unwrap();
+    assert_eq!(run(&ops, "a.md").unwrap_err().code, Some(ErrorCode::Busy));
+    drop(running);
+    assert_eq!(v.print(), before, "busy: nothing created");
+    assert!(run(&ops, "a.md").unwrap().complete);
+    assert_eq!(run(&ops, "a.md").unwrap_err().code, Some(ErrorCode::Exists));
+    drop(ops.begin().expect("released after a success and after a refusal"));
+    ops.close();
+    assert_eq!(run(&ops, "b.md").unwrap_err().code, Some(ErrorCode::Busy));
+    assert_eq!(refreshed, std::slice::from_ref(&v.root));
+}
+
+/// A partial copy is a success for the command: the refresh is asked too.
+#[cfg(unix)]
+#[test]
+fn a_partial_copy_asks_for_a_refresh() {
+    use std::os::unix::fs::PermissionsExt;
+    let v = Vault::with("cp-command-partial", |root| {
+        fs::create_dir(root.join("Part")).unwrap();
+        fs::write(root.join("Part/a.md"), "a").unwrap();
+        fs::write(root.join("Part/b.md"), "b").unwrap();
+    });
+    let locked = v.path("Part/b.md");
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+    if fs::read(&locked).is_ok() {
+        return; // Running as root: the file cannot be made unreadable.
+    }
+    let ops = OperationLock::new();
+    let mut refreshed = 0;
+    let result = run_copy(&ops, &v.dir.path().join("ops"), v.open(), &v.abs("Part"), &v.abs("03 Vide"), "Part", &mut |_| {
+        refreshed += 1
+    });
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(!result.unwrap().complete);
+    assert_eq!(refreshed, 1);
 }

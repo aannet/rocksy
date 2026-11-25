@@ -1,0 +1,16 @@
+[
+  { "name": "Libre.md", "kind": "file", "siblings": ["Note.md"], "keep": true, "expected": "Libre.md" },
+  { "name": "Libre.md", "kind": "file", "siblings": [], "keep": false, "expected": "Libre 1.md" },
+  { "name": "Note.md", "kind": "file", "siblings": ["Note.md", "note 1.MD", "Note 3.md"], "keep": true, "expected": "Note 2.md" },
+  { "name": "NOTE.md", "kind": "file", "siblings": ["Note.md"], "keep": true, "expected": "NOTE 1.md" },
+  { "name": "Note.md", "kind": "file", "siblings": ["Note.md", "note 1.MD"], "keep": false, "expected": "Note 2.md" },
+  { "name": "Note 3.md", "kind": "file", "siblings": ["Note 3.md"], "keep": true, "expected": "Note 3 1.md" },
+  { "name": "Réunion.md", "kind": "file", "siblings": ["RÉUNION.md"], "keep": true, "expected": "Réunion 1.md" },
+  { "name": "Plan.canvas", "kind": "file", "siblings": ["Plan.canvas", "Plan 1.md"], "keep": false, "expected": "Plan 1.canvas" },
+  { "name": "README", "kind": "file", "siblings": ["readme"], "keep": true, "expected": "README 1" },
+  { "name": "a.tar.gz", "kind": "file", "siblings": ["a.tar.gz"], "keep": true, "expected": "a.tar 1.gz" },
+  { "name": "Dossier", "kind": "folder", "siblings": ["Dossier"], "keep": true, "expected": "Dossier 1" },
+  { "name": "Dossier", "kind": "folder", "siblings": [], "keep": true, "expected": "Dossier" },
+  { "name": "v1.2", "kind": "folder", "siblings": ["v1.2"], "keep": true, "expected": "v1.2 1" },
+  { "name": "v1.2", "kind": "folder", "siblings": ["v1.2", "v1.2 1", "V1.2 2"], "keep": false, "expected": "v1.2 3" }
+]

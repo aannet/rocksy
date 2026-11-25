@@ -74,7 +74,8 @@ export function pasteFolder(target: MenuTarget): string {
   return parent ? joinAbs(target.root, parent) : target.root;
 }
 
-export function moveActions(host: MoveActionsHost): MenuEntry[] {
+/** `pasteCopy`: the paste of a copied entry (copyactions.ts); without it Paste is offered for a cut entry only. */
+export function moveActions(host: MoveActionsHost, pasteCopy?: (folder: string) => Promise<unknown>): MenuEntry[] {
   /** The menu belongs to the vault it was opened on. */
   const sameVault = (target: MenuTarget) => !!host.vaultRoot && samePath(host.vaultRoot, target.root);
   return [
@@ -92,9 +93,15 @@ export function moveActions(host: MoveActionsHost): MenuEntry[] {
       order: 50,
       label: "file-ops.paste",
       on: ["root", "folder", "file"],
-      visible: () => host.fileOps.clipboard?.mode === "cut",
+      visible: () => {
+        const mode = host.fileOps.clipboard?.mode;
+        return mode === "cut" || (mode === "copy" && !!pasteCopy);
+      },
       run: async (target) => {
-        if (sameVault(target)) await host.fileOps.paste(pasteFolder(target));
+        if (!sameVault(target)) return;
+        const folder = pasteFolder(target);
+        if (host.fileOps.clipboard?.mode === "copy") await pasteCopy?.(folder);
+        else await host.fileOps.paste(folder);
       },
     },
     {
