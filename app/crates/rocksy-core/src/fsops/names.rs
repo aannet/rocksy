@@ -109,7 +109,7 @@ pub fn validate_name(name: &str, kind: EntryKind) -> std::result::Result<(), Nam
 
 /// `name` split before its extension, the dot staying with the extension.
 /// The dot that opens a name starts no extension.
-fn split_extension(name: &str) -> (&str, Option<&str>) {
+pub(super) fn split_extension(name: &str) -> (&str, Option<&str>) {
     match name.rfind('.') {
         Some(dot) if dot > 0 => (&name[..dot], Some(&name[dot..])),
         _ => (name, None),
@@ -123,6 +123,31 @@ pub(super) fn validate_file_name(full: &str) -> std::result::Result<(), NameReas
     let (stem, extension) = split_extension(full);
     check(stem, extension.map_or(0, units))?;
     check(full, 0)
+}
+
+/// Checks the name of an entry inside a folder being copied. The copy creates
+/// it again as it is, so only what would not give that very entry is refused: a
+/// reserved name, a character Windows forbids, a trailing dot or space (which
+/// Windows drops: another entry would be read or created), a name too long. A
+/// name that only breaks links (`#^[]`) or starts with a space is carried.
+pub(super) fn validate_carried_name(name: &str) -> std::result::Result<(), NameReason> {
+    if name.is_empty() {
+        Err(NameReason::Empty)
+    } else if units(name) > MAX_NAME_UNITS {
+        Err(NameReason::TooLong)
+    } else if name.chars().any(char::is_control) {
+        Err(NameReason::Control)
+    } else if name.contains(FORBIDDEN) {
+        Err(NameReason::ForbiddenChar)
+    } else if name.ends_with(char::is_whitespace) {
+        Err(NameReason::EdgeSpace)
+    } else if name.ends_with('.') {
+        Err(NameReason::TrailingDot)
+    } else if is_reserved(name) {
+        Err(NameReason::Reserved)
+    } else {
+        Ok(())
+    }
 }
 
 pub(super) fn name_error(name: &str, reason: NameReason) -> ApiError {

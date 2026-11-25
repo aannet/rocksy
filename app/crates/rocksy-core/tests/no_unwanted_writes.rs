@@ -333,3 +333,32 @@ fn copy_path_writes_nothing() {
     });
     assert!(added.is_empty(), "{added:?}");
 }
+
+#[test]
+fn copy_entry_adds_only_the_copy() {
+    use rocksy_core::paths::join_rel;
+    let (added, dir) = fingerprint_of_a_command("f7-copy-entry", |vault, root| {
+        // A duplicate of a note, and a folder copied into another one.
+        let folder = join_rel(root, "01 Travail");
+        rocksy_core::copy_entry(vault, &join_rel(&folder, "Journal.md"), &folder, "Journal 1.md").unwrap();
+        let result = rocksy_core::copy_entry(vault, &folder, &join_rel(root, "03 Vide"), "01 Travail").unwrap();
+        assert!(result.complete, "{result:?}");
+    });
+    assert_eq!(
+        added,
+        [
+            "vault/01 Travail/Journal 1.md",
+            "vault/03 Vide/01 Travail/",
+            "vault/03 Vide/01 Travail/Journal 1.md",
+            "vault/03 Vide/01 Travail/Journal.md",
+            "vault/03 Vide/01 Travail/Reunions/",
+            "vault/03 Vide/01 Travail/Reunions/Point.md",
+        ]
+    );
+    // The folder copy takes what is on disk, the duplicate made since the
+    // listing included. Every copy has the bytes of the note.
+    let source = fs::read(dir.path().join("vault/01 Travail/Journal.md")).unwrap();
+    for copy in ["01 Travail/Journal 1.md", "03 Vide/01 Travail/Journal.md", "03 Vide/01 Travail/Journal 1.md"] {
+        assert_eq!(fs::read(dir.path().join("vault").join(copy)).unwrap(), source, "{copy}");
+    }
+}

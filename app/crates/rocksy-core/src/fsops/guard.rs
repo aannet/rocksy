@@ -405,6 +405,19 @@ impl VaultGuard {
         self.fresh(checked).map(|_| ())
     }
 
+    /// Rules 2 to 4 for a path below the root that the listed tree may not
+    /// hold: an entry inside a folder being copied, or one the copy has just
+    /// created. `rel` is `/`-separated, empty for the root. A folder is not
+    /// walked (rule 5 is that of [`VaultGuard::source`]). Returns the path.
+    ///
+    /// Errors: `invalid` (`protected`), `not_found`, `io`.
+    pub(super) fn recheck_below(&self, rel: &str, kind: EntryKind) -> Result<PathBuf> {
+        if !rel.is_empty() {
+            check_components(rel, self.windows(), rel)?;
+        }
+        self.verify(rel, kind, Role::Entry).map(|checked| checked.path)
+    }
+
     /// `checked` verified again, with its current content.
     fn fresh(&self, checked: &Checked) -> Result<Checked> {
         // A value from the guard of another vault, or of an older tree, proves
