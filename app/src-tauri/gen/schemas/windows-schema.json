@@ -381,6 +381,12 @@
           "markdownDescription": "Enables the close_vault command without any pre-configured scope."
         },
         {
+          "description": "Enables the copy_entry command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-copy-entry",
+          "markdownDescription": "Enables the copy_entry command without any pre-configured scope."
+        },
+        {
           "description": "Enables the copy_path command without any pre-configured scope.",
           "type": "string",
           "const": "allow-copy-path",
@@ -571,6 +577,12 @@
           "type": "string",
           "const": "deny-close-vault",
           "markdownDescription": "Denies the close_vault command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the copy_entry command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-copy-entry",
+          "markdownDescription": "Denies the copy_entry command without any pre-configured scope."
         },
         {
           "description": "Denies the copy_path command without any pre-configured scope.",

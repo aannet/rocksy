@@ -514,6 +514,26 @@ fn copy_path(state: State<'_, AppState>, path: String, relative: bool) -> ApiRes
     })
 }
 
+/// Copy and duplicate. The lock, the journal refusal and the refresh are
+/// decided by the core; the refresh (one listing, `tree-updated`, then the
+/// index) is posted also after a partial copy. A copy can be long: this runs
+/// on a command thread, never waits for the main thread, and the saves go on.
+#[tauri::command(async)]
+fn copy_entry(
+    state: State<'_, AppState>,
+    source: String,
+    dest_parent: String,
+    name: String,
+) -> ApiResult<core::CopyResult> {
+    guarded("copy_entry", || {
+        with_open_vault(&state, |vault| {
+            core::run_copy(&state.ops, &state.ops_dir, vault, &source, &dest_parent, &name, &mut |root| {
+                send_refresh(&state, root, false, true)
+            })
+        })
+    })
+}
+
 // ---------------------------------------------------------------------------
 // Commands: rename and move (docs/specs/link-update.md, G)
 // ---------------------------------------------------------------------------
@@ -1858,6 +1878,7 @@ fn main() {
             create_folder,
             reveal_path,
             copy_path,
+            copy_entry,
             plan_move,
             apply_plan,
             file_op_journal,

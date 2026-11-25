@@ -48,6 +48,21 @@ export type ApplyResult = {
   edited: string[];
   skipped: SkippedFile[];
 };
+/** What `copy_entry` did. */
+export type CopyResult = {
+  /** Absolute path of the copy. */
+  path: string;
+  /** Files copied. */
+  files: number;
+  /** Folders created, the top one included. */
+  folders: number;
+  /** Dot entries not copied. */
+  skipped: number;
+  /** False: the copy stopped on an error, what was copied stays. */
+  complete: boolean;
+  /** Why it stopped, when `complete` is false. */
+  error?: ApiError;
+};
 /** The journal of the last rename or move of the open vault (`file_op_journal`). */
 export type FileOpJournal = {
   id: string;

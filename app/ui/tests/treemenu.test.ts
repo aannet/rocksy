@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import raw from "../../testdata/name_cases.json?raw";
 import { type ContextMenu, MenuRegistry, type MenuTarget, openContextMenu, type TargetKind } from "../src/contextmenu";
+import { copyActions } from "../src/copyactions";
 import { askName, dialogOpen, type NameDialogOptions } from "../src/dialog";
 import { setLangForTests } from "../src/i18n";
 import { createMock } from "../src/mock/mock";
@@ -16,7 +17,7 @@ import type { ApiError, Tree } from "../src/types";
 
 vi.mock("../src/searchpanel", () => ({ SearchPanel: class { body = { hidden: false }; reset() {} show() {} onIndex() {} } }));
 
-const SOURCES = import.meta.glob("../src/{app,contextmenu,dialog,moveactions,sidebar,treeactions}.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const SOURCES = import.meta.glob("../src/{app,contextmenu,copyactions,dialog,moveactions,sidebar,treeactions}.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const source = (name: string) => SOURCES["../src/" + name];
 
 // ------------------------------------------------------------ DOM stand-in
@@ -329,7 +330,7 @@ describe("name dialog (EU-2, EU-3)", () => {
     const hostile = '<img src=x onerror=alert(1)>"&';
     const d = dialog({ title: hostile, initial: hostile, check: () => hostile });
     expect([d.input.value, d.reason.textContent, d.backdrop.children[0].children[0].textContent]).toEqual([hostile, hostile, hostile]);
-    for (const name of ["contextmenu.ts", "dialog.ts", "moveactions.ts", "treeactions.ts"]) expect(source(name), name).not.toContain("innerHTML");
+    for (const name of ["contextmenu.ts", "copyactions.ts", "dialog.ts", "moveactions.ts", "treeactions.ts"]) expect(source(name), name).not.toContain("innerHTML");
     void d.key("Escape");
   });
 });
@@ -359,7 +360,18 @@ function moveHost() {
 const registry = (moves = moveHost()) => {
   const r = new MenuRegistry();
   r.add(...treeActions({ host: host(), askName: async () => false, reveal: () => undefined }));
-  r.add(...moveActions(moves.h));
+  const copyHost = {
+    ...host(),
+    fileOps: {
+      running: false,
+      get clipboard() {
+        return moves.h.fileOps.clipboard;
+      },
+      copy: (path: string) => void moves.done.push("copy " + path),
+    },
+  };
+  const copies = copyActions({ host: copyHost, askChoice: async () => "close", reveal: () => undefined });
+  r.add(...moveActions(moves.h, async (folder) => void moves.done.push("pasteCopy " + folder)), ...copies.entries);
   return r;
 };
 
@@ -367,20 +379,34 @@ describe("menu registry (EU-1)", () => {
   it("offers exactly the items of the table for each kind of row, in its order, and none of a lot not merged", () => {
     const labels = (kind: TargetKind) => registry().itemsFor(target(kind)).map((e) => e.id);
     expect(labels("root")).toEqual(["file.newNote", "file.newFolder", "file.copyPath", "file.reveal"]);
-    expect(labels("folder")).toEqual(["file.newNote", "file.newFolder", "file.cut", "file.rename", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
-    expect(labels("file")).toEqual(["file.cut", "file.rename", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
+    expect(labels("folder")).toEqual(["file.newNote", "file.newFolder", "file.cut", "file.copy", "file.rename", "file.duplicate", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
+    expect(labels("file")).toEqual(["file.cut", "file.copy", "file.rename", "file.duplicate", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
   });
 
-  it("offers Paste only while the clipboard holds a cut entry, on the root, a folder and a file", () => {
+  it("offers Paste while the clipboard holds a cut or a copied entry, on the root, a folder and a file", () => {
     const moves = moveHost();
     const r = registry(moves);
     const labels = (kind: TargetKind) => r.itemsFor(target(kind)).map((e) => e.id);
+    for (const mode of ["cut", "copy"] as const) {
+      moves.state.clip = { mode, path: ROOT + "\\x" };
+      expect(labels("root")).toEqual(["file.newNote", "file.newFolder", "file.paste", "file.copyPath", "file.reveal"]);
+      expect(labels("folder")).toEqual(["file.newNote", "file.newFolder", "file.cut", "file.copy", "file.paste", "file.rename", "file.duplicate", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
+      expect(labels("file")).toEqual(["file.cut", "file.copy", "file.paste", "file.rename", "file.duplicate", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
+    }
+  });
+
+  it("copies the entry clicked and pastes a copied entry through the copy, never across vaults", async () => {
+    const moves = moveHost();
     moves.state.clip = { mode: "copy", path: ROOT + "\\x" };
-    expect(labels("folder")).not.toContain("file.paste");
-    moves.state.clip = { mode: "cut", path: ROOT + "\\x" };
-    expect(labels("root")).toEqual(["file.newNote", "file.newFolder", "file.paste", "file.copyPath", "file.reveal"]);
-    expect(labels("folder")).toEqual(["file.newNote", "file.newFolder", "file.cut", "file.paste", "file.rename", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
-    expect(labels("file")).toEqual(["file.cut", "file.paste", "file.rename", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
+    const r = registry(moves);
+    const run = async (kind: TargetKind, rel: string, id: string) => {
+      const on = target(kind, rel);
+      await r.itemsFor(on).find((e) => e.id === id)!.run(on);
+    };
+    await run("file", "a/b.md", "file.copy");
+    await run("file", "a/b.md", "file.paste");
+    await run("folder", "a", "file.paste");
+    expect(moves.done).toEqual([`copy ${ROOT}\\a/b.md`, `pasteCopy ${ROOT}\\a`, `pasteCopy ${ROOT}\\a`]);
   });
 
   it("cuts and renames the entry clicked, pastes into the folder clicked or the folder of a file, never across vaults", async () => {
@@ -408,10 +434,10 @@ describe("menu registry (EU-1)", () => {
   it("takes the entries of a later lot at their place, and hides one that says it has nothing to do", () => {
     const r = registry();
     let clipboard = false;
-    r.add({ id: "x.copy", order: 40, label: "file-ops.create", on: ["root", "folder"], visible: () => clipboard, run: () => undefined });
+    r.add({ id: "x.copy", order: 45, label: "file-ops.create", on: ["root", "folder"], visible: () => clipboard, run: () => undefined });
     expect(r.itemsFor(target("folder")).map((e) => e.id)).not.toContain("x.copy");
     clipboard = true;
-    expect(r.itemsFor(target("folder")).map((e) => e.id)).toEqual(["file.newNote", "file.newFolder", "file.cut", "x.copy", "file.rename", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
+    expect(r.itemsFor(target("folder")).map((e) => e.id)).toEqual(["file.newNote", "file.newFolder", "file.cut", "file.copy", "x.copy", "file.rename", "file.duplicate", "file.copyPath", "file.copyRelativePath", "file.reveal"]);
     expect(() => r.add({ id: "file.reveal", order: 1, label: "file-ops.reveal", on: ["file"], run: () => undefined })).toThrow();
   });
 });
@@ -555,7 +581,7 @@ describe("menu on the tree (EU-1, EU-4)", () => {
     const e = t.rightClick("Projets");
     expect(e.preventDefault).toHaveBeenCalled();
     expect([t.s.menu.target.kind, t.s.menu.target.path]).toEqual(["folder", ROOT + "\\Projets"]);
-    expect(t.ids()).toHaveLength(7);
+    expect(t.ids()).toHaveLength(9);
     const row = t.row("Projets");
     expect(row.classes.has("is-menu")).toBe(true);
     // A render while the menu is open keeps the highlight, on that row only.
@@ -564,7 +590,7 @@ describe("menu on the tree (EU-1, EU-4)", () => {
     expect(t.s.sizer.innerHTML.match(/is-menu/g)).toHaveLength(1);
     expect(t.s.sizer.innerHTML).toMatch(/is-dir is-menu" data-i="0"/);
     t.rightClick("Accueil.md");
-    expect([t.s.menu.target.kind, t.s.menu.target.path, t.ids()!.length]).toEqual(["file", ROOT + "\\Accueil.md", 5]);
+    expect([t.s.menu.target.kind, t.s.menu.target.path, t.ids()!.length]).toEqual(["file", ROOT + "\\Accueil.md", 7]);
     expect(body.children.filter((c) => c.className === "ctx-menu")).toHaveLength(1);
   });
 

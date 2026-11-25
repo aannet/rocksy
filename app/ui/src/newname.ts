@@ -1,6 +1,6 @@
 // What the tree says about a name being typed (docs/specs/tree-operations.md, "Names"): the shared rules, the
 // path length and the sibling names. Pure logic; the backend checks the disk again.
-import { type EntryKind, type NameReason, validateName } from "./names";
+import { type EntryKind, extensionOf, type NameReason, validateName } from "./names";
 import { joinAbs } from "./paths";
 import type { Tree } from "./types";
 
@@ -36,5 +36,21 @@ export function firstFreeName(siblings: ReadonlySet<string>, base: string, kind:
   for (let i = 0; ; i++) {
     const name = i ? `${base} ${i}` : base;
     if (!siblings.has(leafName(name, kind).toLowerCase())) return name;
+  }
+}
+
+/**
+ * The name a paste (`keepIfFree`) or a duplicate gives to the copy of the entry `name` in a folder that holds
+ * `siblings` (lowercased): the name itself if it may be kept and is free, else the first free "<stem> 1",
+ * "<stem> 2"… (extension kept; a folder has none). Not validated: the backend does that. Twin of `free_copy_name`
+ * of the core; both play testdata/copy_name_cases.json.
+ */
+export function freeCopyName(name: string, kind: EntryKind, siblings: ReadonlySet<string>, keepIfFree: boolean): string {
+  if (keepIfFree && !siblings.has(name.toLowerCase())) return name;
+  const extension = kind === "file" ? extensionOf(name) : "";
+  const stem = name.slice(0, name.length - extension.length);
+  for (let i = 1; ; i++) {
+    const candidate = `${stem} ${i}${extension}`;
+    if (!siblings.has(candidate.toLowerCase())) return candidate;
   }
 }

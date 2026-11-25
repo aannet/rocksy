@@ -12,7 +12,8 @@ use rocksy_core::moves::{
 };
 use rocksy_core::paths::join_rel;
 use rocksy_core::{
-    list_tree, AccessPolicy, ApiError, BuildOptions, CancelToken, ErrorCode, OwnWrites, Result, TagIndex, VaultRef,
+    list_tree, run_copy, AccessPolicy, ApiError, BuildOptions, CancelToken, ErrorCode, OpenVault, OperationLock,
+    OwnWrites, Result, TagIndex, VaultRef,
 };
 use std::collections::HashMap;
 use std::fs;
@@ -215,6 +216,15 @@ fn an_interrupted_journal_makes_every_mutating_command_busy_until_undone_or_dism
     assert_eq!(code(&refuse_if_interrupted(&v.ops, &v.roots).map(|_| ())), Some(ErrorCode::Busy));
     v.reconcile();
     assert_eq!(code(&v.svc.plan(&v.mv(), &v.rename("b/x.md", "y.md"))), Some(ErrorCode::Busy));
+    // Copy and duplicate too.
+    let tree = list_tree(&v.root).unwrap();
+    let open = OpenVault { policy: &v.policy, root: Some(&v.roots), tree: Some(&tree) };
+    let ops = OperationLock::new();
+    let before = fingerprint(&v.root);
+    let copy = run_copy(&ops, &v.ops, open, &v.abs("b/x.md"), &v.abs("b"), "x 1.md", &mut |_| panic!("refused"));
+    assert_eq!(code(&copy), Some(ErrorCode::Busy));
+    assert_eq!(fingerprint(&v.root), before);
+    drop(ops.begin().expect("the lock is released"));
     // Dismiss forgets it; the vault stays as it is.
     let before = fingerprint(&v.root);
     v.svc.dismiss(&v.mv(), &v.roots).unwrap();
