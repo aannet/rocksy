@@ -51,6 +51,7 @@ async function boot(): Promise<void> {
     // Kept in the session so the next ordinary launch restores it; loaded only if one of its tabs is activated.
     app.dormantVault = session.activeVault;
   }
+  app.reserveRightPanel();
   if (session) for (const p of session.tabs) app.addTab(p);
   for (const p of info.argFiles) app.addTab(p);
 
@@ -93,6 +94,8 @@ async function boot(): Promise<void> {
     }
     app.mark("first-file-prefetched", app.metrics.firstFilePrefetched ?? 0);
     app.flushMarks();
+    // The panel left open is loaded and filled now; closed, its module is never requested.
+    void app.startRightPanel();
   });
   const idle = (fn: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 600 }) : setTimeout(fn, 60));
   idle(() => {

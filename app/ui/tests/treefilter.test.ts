@@ -9,7 +9,6 @@ import { setLangForTests } from "../src/i18n";
 import type { Tree, TreeEntry } from "../src/types";
 
 vi.mock("../src/searchpanel", () => ({ SearchPanel: class { body = { hidden: false }; reset() {} show() {} onIndex() {} } }));
-vi.mock("../src/linkspanel", () => ({ LinksPanel: class { body = { hidden: false }; refresh() {} } }));
 
 const SOURCES = import.meta.glob("../src/{app,treefilter,sidebar}.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 

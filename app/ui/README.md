@@ -25,7 +25,9 @@ Sous Tauri, l'interface utilise l'API globale (`withGlobalTauri`) : `window.__TA
 | `src/docsync.ts` | Sans DOM, testé : enregistrement (attente de l'enregistrement en cours, nouvelles tentatives après une erreur `io` : 2 s, 5 s, 15 s puis 30 s), rechargement, conflits (`save`, `external`, `deleted`), lecture seule, séquence de fermeture (`close-requested` → `close_ack` → enregistrements attendus → dialogue si besoin → `quit`) |
 | `src/eol.ts` | Fins de ligne et BOM : fichier homogène réécrit tel quel ; fichier mixte conservé ligne par ligne (lignes inchangées en tête et en queue : fin d'origine ; lignes modifiées ou ajoutées : fin majoritaire) |
 | `src/names.ts` | Règles de noms des opérations sur les fichiers (partagées avec le cœur) |
-| `src/dialog.ts` | Dialogue de l'application (fermeture avec modifications non enregistrées) ; jamais `window.confirm` |
+| `src/dialog.ts` | Dialogues de l'application (fermeture avec modifications non enregistrées, saisie d'un nom) ; jamais `window.confirm` |
+| `src/contextmenu.ts` | Menu contextuel de l'arborescence : registre des entrées (chaque lot ajoute les siennes) et élément de menu |
+| `src/treeactions.ts`, `src/newname.ts` | Entrées « nouvelle note », « nouveau dossier », « copier le chemin », « afficher dans l'Explorateur » ; contrôle d'un nom saisi contre l'arborescence (sans DOM) |
 | `src/shortcuts.ts` | Déclarations des raccourcis de l'application, correspondance clavier, noms de touches traduits |
 | `src/shortcutsview.ts` | Liste des raccourcis (`view.shortcuts`), en lecture seule, chargée à la première ouverture |
 | `src/treefilter.ts` | Filtre de l'arborescence : correspondance des noms et construction des lignes (sans DOM) |
@@ -38,7 +40,10 @@ Sous Tauri, l'interface utilise l'API globale (`withGlobalTauri`) : `window.__TA
 | `src/editor/extras.ts` | Chargé après le premier rendu : recherche/remplacement, autocomplétion `[[` et `#` |
 | `src/editor/langs.ts` | Langages des blocs de code, chacun derrière un import dynamique |
 | `src/sidebar.ts` | Arbre virtualisé et panneau des tags (chargé après l'éditeur) |
-| `src/searchpanel.ts`, `src/linkspanel.ts` | Recherche plein texte (Ctrl+Maj+F) et liens de la note active (entrants, sortants), dans le même chunk paresseux que le panneau latéral |
+| `src/searchpanel.ts` | Recherche plein texte (Ctrl+Maj+F), dans le même chunk paresseux que le panneau latéral |
+| `src/rightpanel.ts`, `src/rightpanelmodel.ts`, `src/linkspanel.ts` | Panneau de droite (plan, propriétés, tags, liens, informations du fichier), chunk paresseux ; le modèle, sans DOM et testé, décide quoi calculer et quand |
+| `src/rightpanelprefs.ts` | Ouverture et largeur du panneau de droite (chargé au démarrage pour réserver la colonne) |
+| `src/outline.ts`, `src/noteinfo.ts` | Logique pure : titres, propriétés, tags, comptage des mots (partagé avec la barre d'état) |
 | `src/excerpt.ts` | Logique pure : segments surlignés depuis des plages UTF-16, repli casse/accents, analyse de requête, groupement |
 | `src/editor/termhl.ts` | Surlignage des termes de la dernière recherche dans la note ouverte |
 | `src/picker.ts` | Sélecteur flou : Ctrl+O, Ctrl+P, choix du vault |
@@ -51,7 +56,7 @@ Choix à connaître :
 - Un fichier passé en ligne de commande s'ouvre seul : le vault de la session n'est pas chargé (il reste noté dans la session et se charge si l'on active un de ses onglets).
 - Les images distantes (`http…`) ne sont pas chargées : aucun appel réseau.
 - Le correcteur orthographique du WebView est désactivé dans l'éditeur.
-- Préférences d'interface (largeur du panneau, repli des dossiers, enregistrement automatique, langue `rocksy.lang`) dans `localStorage`, jamais dans le vault.
+- Préférences d'interface (ouverture, largeur et repli des panneaux, repli des dossiers, enregistrement automatique, langue `rocksy.lang`) dans `localStorage`, jamais dans le vault.
 
 ## Langues
 
@@ -59,10 +64,9 @@ Règles : `../../docs/specs/i18n.md`. Pour ajouter une chaîne : l'écrire dans 
 
 ## Raccourcis
 
-Ctrl+S enregistrer · Ctrl+Maj+F rechercher dans le vault · Ctrl+O ouvrir une note · Ctrl+P palette · Ctrl+W fermer l'onglet · Ctrl+Tab onglet suivant · Ctrl+E Live Preview / source · Ctrl+\ deux volets · Ctrl+F rechercher · Ctrl+B / Ctrl+I gras / italique · Ctrl+clic sur un tag : panneau des tags. La liste complète est dans l'application : palette, « Raccourcis clavier ».
+Ctrl+S enregistrer · Ctrl+Maj+F rechercher dans le vault · Ctrl+Maj+H filtrer l'arborescence · Ctrl+Maj+B panneau de droite · Ctrl+O ouvrir une note · Ctrl+P palette · Ctrl+W fermer l'onglet · Ctrl+Tab onglet suivant · Ctrl+E Live Preview / source · Ctrl+\ deux volets · Ctrl+F rechercher · Ctrl+B / Ctrl+I gras / italique · Ctrl+clic sur un tag : panneau des tags. La liste complète est dans l'application : palette, « Raccourcis clavier ».
 
 Règles : `../../docs/specs/keyboard-shortcuts.md`. Un raccourci d'application se déclare en une ligne dans `APP_SHORTCUTS` (`src/shortcuts.ts`) sous l'identifiant de sa commande ; il est sans effet et non listé tant que la commande n'existe pas. Les modificateurs sont exacts. Raccourcis d'éditeur de Rocksy : `ROCKSY_EDITOR_KEYS` (`src/editor/editor.ts`). Touches d'une liste, d'un champ ou d'un dialogue : ajouter leurs lignes à `FIELD_KEYS` (`src/shortcutsview.ts`), un test compare avec les sources.
-Ctrl+S enregistrer · Ctrl+Maj+F rechercher dans le vault · Ctrl+Maj+H filtrer l'arborescence · Ctrl+O ouvrir une note · Ctrl+P palette · Ctrl+W fermer l'onglet · Ctrl+Tab onglet suivant · Ctrl+E Live Preview / source · Ctrl+\ deux volets · Ctrl+F rechercher · Ctrl+B / Ctrl+I gras / italique · Ctrl+clic sur un tag : panneau des tags.
 
 ## Tests dans Edge headless
 
@@ -78,22 +82,24 @@ Il n'y a pas de navigateur sous WSL. `tools/run.sh <scénario>…` copie `dist/`
 | `scale` | Arbre de ~19 000 entrées, Ctrl+O, panneau des tags, fragment surligné |
 | `misc` | Fichier hors vault, canvas, premier lancement, mode source |
 | `search` | Recherche : état « en préparation », résultats, navigation clavier, ouverture à la ligne, syntaxe, latence |
-| `links` | Liens entrants et sortants, mise à jour après enregistrement, image, fichier hors vault, liens non résolus |
+| `links` | Liens entrants et sortants dans le panneau de droite, mise à jour après enregistrement, image, fichier hors vault, liens non résolus |
+| `right-panel` | Panneau de droite : raccourci, plan (texte non enregistré, clics, grande note), propriétés, tags, informations, hors vault, canvas, image, volets, dernier onglet fermé, texte hostile, largeur, persistance après rechargement |
 | `perf` | Note de ~320 Ko : démarrage et latence de frappe à quatre endroits |
 | `close` | Fermeture : `close_ack` immédiat, enregistrements attendus avant `quit`, dialogue si échec / conflit / enregistrement automatique désactivé, demandes répétées, fermeture d'onglet pendant un enregistrement, nouvelle tentative automatique |
 | `readonly` | Lecture seule (`FileContent.readOnly`), chemin refusé, fichier trop gros, liens et images en chemin réseau |
 | `reload` | Frappe pendant un rechargement, fichier supprimé, `tree-updated` sans changement de chemins, événements d'un autre vault, panneau des liens et `linksGeneration`, filtre des tags en cache, écouteurs du canvas, `close_vault`, `firstFile` |
 | `security` | Canvas hostile, cellule de tableau pathologique |
 | `treefilter` | Filtre de l'arborescence : frappe, dossiers, Échap, Entrée, Ctrl+Maj+H, palette, mise à jour de l'arbre, changement de vault, durée par frappe sur ~19 000 entrées |
+| `treemenu` | Menu de l'arborescence : clic droit, clavier, fermetures, position, nouvelle note et nouveau dossier, refus de nom, copie et affichage (simulés), anglais |
 | `i18n` | Les deux langues : textes de l'interface en anglais (aucun français hors contenu), sélecteur, application au démarrage suivant sans rechargement |
 
-App réelle (WebView2 + cœur Rust) : `tools/run-app.sh <scénario>…` joue les scénarios de `tools/app/` (`it-*` pour la 0.1, `is-*` pour la recherche et les liens, `a5-*` pour les correctifs d'audit de la 0.2.1, `tf-x20` pour le filtre de l'arborescence, `e2-files` pour les commandes de création et leurs refus) avec un profil `ROCKSY_DATA_DIR` neuf sous le dossier d'essai ; résultats dans `...\ui\shots-app\`. L'exe joué est par défaut celui de `rocksy-test\wip` (jamais celui de `bin`, qu'Alec utilise). Variables (chemins Windows) : `ROCKSY_EXE` (exe à essayer), `ROCKSY_IT` (dossier d'essai : profils et copies de travail, par défaut `rocksy-test\it`), `ROCKSY_VAULTS` (dossier visé par `T.ref()` : y mettre des copies pour ne jamais ouvrir les vaults de référence). À la fin de chaque scénario, le pilote relève les violations de la politique de sécurité du contenu (`window.rocksyCsp`, aucune attendue ; `"allowCspLog": true` dans un scénario qui injecte volontairement du contenu hostile), les erreurs de console et les requêtes sorties de l'application.
+App réelle (WebView2 + cœur Rust) : `tools/run-app.sh <scénario>…` joue les scénarios de `tools/app/` (`it-*` pour la 0.1, `is-*` pour la recherche et les liens, `a5-*` pour les correctifs d'audit de la 0.2.1, `tf-x20` pour le filtre de l'arborescence, `e2-files` pour les commandes de création et leurs refus, `e-treemenu` pour le menu de l'arborescence (presse-papiers et explorateur remplacés dans la page), `right-panel` pour le panneau de droite) avec un profil `ROCKSY_DATA_DIR` neuf sous le dossier d'essai ; résultats dans `...\ui\shots-app\`. L'exe joué est par défaut celui de `rocksy-test\wip` (jamais celui de `bin`, qu'Alec utilise). Variables (chemins Windows) : `ROCKSY_EXE` (exe à essayer), `ROCKSY_IT` (dossier d'essai : profils et copies de travail, par défaut `rocksy-test\it`), `ROCKSY_VAULTS` (dossier visé par `T.ref()` : y mettre des copies pour ne jamais ouvrir les vaults de référence). À la fin de chaque scénario, le pilote relève les violations de la politique de sécurité du contenu (`window.rocksyCsp`, aucune attendue ; `"allowCspLog": true` dans un scénario qui injecte volontairement du contenu hostile), les erreurs de console et les requêtes sorties de l'application.
 
 Langue : le réglage de scénario `app.lang` (`fr` par défaut, ou `en`) fixe la langue système de la WebView (`--lang`) ; `i18n-en` et `i18n-fr` vérifient les deux langues, la détection et le changement.
 
 Ce que ces scénarios ne couvrent pas, parce qu'un profil isolé est sa propre instance et que l'ajout de vault y est libre : le second lancement absorbé par l'instance en cours, le refus d'`add_vault` pour un dossier non choisi dans le dialogue (couvert par les tests du cœur et du backend simulé), les dialogues natifs, le glisser-déposer. Les fichiers hors vault qu'un scénario doit modifier sont passés en arguments de ligne de commande (`app.args`) : un fichier voisin ouvert par son chemin est en lecture seule.
 
-Paramètres d'URL du backend simulé : `lang=fr|en` (écrit `rocksy.lang` à la création du backend ; le pilote ajoute `lang=fr` à toute navigation `{DIST}` sans `lang`), `tree=<entrées>`, `start=session|arg|fresh|novault`, `open=<chemin relatif au vault>`, `delay=<facteur>`, `bigkb=<Ko>`, `searchdelay=<ms>` (délai avant `searchReady`), `firstfile=0` (pas de `StartupInfo.firstFile`). Dans la console : `rocksy` (l'app), `rocksyMock` (journal des appels, `touch(path, texte)` pour simuler une modification externe, `remove(path)` une suppression, `setFile(path, texte, taille?)`, `textOf(path)`, `allowOpened(path)`, `failSaves` (erreurs injectées), `saveDelayMs`, `readDelayMs`, `emit(événement, charge)`, par exemple `emit('close-requested', null)` ; pour les opérations sur les fichiers : `indexReady`, `opDelayMs`, `revealed`, `copied`, sans presse-papiers ni explorateur réels).
+Paramètres d'URL du backend simulé : `lang=fr|en` (écrit `rocksy.lang` à la création du backend ; le pilote ajoute `lang=fr` à toute navigation `{DIST}` sans `lang`), `panel=0|1` (panneau de droite fermé ou ouvert, largeur et replis par défaut ; le pilote ajoute `panel=0` à la première navigation d'un scénario), `tree=<entrées>`, `start=session|arg|fresh|novault`, `open=<chemin relatif au vault>`, `delay=<facteur>`, `bigkb=<Ko>`, `searchdelay=<ms>` (délai avant `searchReady`), `firstfile=0` (pas de `StartupInfo.firstFile`). Dans la console : `rocksy` (l'app), `rocksyMock` (journal des appels, `touch(path, texte)` pour simuler une modification externe, `remove(path)` une suppression, `setFile(path, texte, taille?)`, `textOf(path)`, `allowOpened(path)`, `failSaves` (erreurs injectées), `saveDelayMs`, `readDelayMs`, `emit(événement, charge)`, par exemple `emit('close-requested', null)` ; pour les opérations sur les fichiers : `indexReady`, `opDelayMs`, `revealed`, `copied`, sans presse-papiers ni explorateur réels).
 
 Le backend simulé applique le contrat, refus compris : chemins hors des vaults enregistrés et des fichiers ouverts explicitement (`invalid`), `readOnly`, enregistrement des seuls `.md` / `.markdown`, 50 Mio, `limit` plafonné à 1000, `vault` dans les événements d'index, ordre de `tags_list` identique à celui du cœur.
 
@@ -101,7 +107,7 @@ Le backend simulé applique le contrat, refus compris : chemins hors des vaults 
 
 - Liens externes : `open_external(url)` (http, https, mailto) sous Tauri ; `window.open` en mode navigateur seulement.
 - Recherche : l'appel `search` part 80 ms après la dernière frappe ; `unresolved_links` est appelé avec `limit: 5000` ; les positions (`line`, `col`, `len`) comptent le BOM, que l'éditeur retire (compensé sur la ligne 0).
-- Après `save_file`, l'interface redemande elle-même les liens de la note active si le panneau est affiché (le cœur n'émet pas `index-ready` à ce moment, donc `linksGeneration` n'est pas connu) ; le DOM n'est remplacé que si le résultat diffère. Dans les autres cas (`index-ready`, changement d'onglet), rien n'est redemandé tant que le vault, la note et `linksGeneration` sont ceux déjà affichés.
+- Liens du panneau de droite : redemandés seulement quand le vault, la note ou `linksGeneration` changent (après un enregistrement qui modifie des liens, `index-ready` apporte la nouvelle génération) ; le DOM n'est remplacé que si le résultat diffère.
 - Filtre des tags : la liste complète (`tags_list("")`) est mise en cache et filtrée en mémoire avec la règle du cœur (`filterTagLibrary`, test de parité) ; elle est invalidée par `tags-ready`, `index-ready`, un enregistrement et un changement de vault.
 - `unresolved_links` est appelé avec `limit: 1000` (plafond du contrat) : dans un vault qui a plus de 1000 cibles non résolues, seules les plus citées sont listées.
 - Fins de ligne et BOM : l'interface renvoie à `save_file` le texte avec les fins de ligne d'origine et le BOM s'il y en avait un. Vérifié dans l'app réelle (version 0.2.0) sur des fichiers LF, CRLF, avec BOM, et sans saut de ligne final : seule la ligne modifiée change sur disque. Fichier aux fins de ligne mixtes : conservé tel quel, les lignes modifiées ou ajoutées prennent la fin majoritaire (`src/eol.ts`, tests unitaires ; pas encore vérifié dans l'app réelle).

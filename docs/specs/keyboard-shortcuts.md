@@ -26,7 +26,7 @@ Each row is a key combination (or several for the same action) and a label. Thre
 |---|---|
 | Application | Every global shortcut, including `Ctrl+P` and `Ctrl+Shift+Tab`; `Ctrl+Shift+H` (tree filter) and `Ctrl+Shift+B` (right panel) once their commands exist |
 | Editor | Every Rocksy editor binding, and a chosen set of the CodeMirror ones under their own sub-headings (history, search in the note, suggestions, lines and selection) |
-| Pickers and fields | Pickers, search panel, tree filter field (once it exists), tag field, dialogs |
+| Pickers and fields | Pickers, search panel, tree filter field (once it exists), tag field, context menu of the tree, dialogs (the name dialog included) |
 
 The CodeMirror bindings listed are:
 

@@ -130,6 +130,39 @@ struct MdFile {
     meta: (u64, u64),
 }
 
+/// Notes and links of the index, copied for the move engine
+/// ([`TagIndex::link_snapshot`]).
+pub(crate) struct LinkSnapshot {
+    pub root: String,
+    /// [`TagIndex::links_generation`] of this content.
+    pub generation: u64,
+    pub notes: Vec<NoteLinks>,
+    /// Relative paths of the other visible files, sorted.
+    pub others: Vec<String>,
+}
+
+/// One note of a [`LinkSnapshot`].
+pub(crate) struct NoteLinks {
+    /// Absolute path.
+    pub path: String,
+    /// Relative to the vault root, `/`-separated.
+    pub rel: String,
+    /// (size, mtime in ms) of the content indexed; `None` when unknown.
+    pub meta: Option<(u64, u64)>,
+    /// In document order.
+    pub links: Vec<IndexedLink>,
+}
+
+/// A link as the index holds it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct IndexedLink {
+    pub target: String,
+    pub markdown: bool,
+    pub embed: bool,
+    pub line: u32,
+    pub col: u32,
+}
+
 enum ReadOutcome {
     Parsed { parsed: FileParsed, text: Option<String> },
     NotUtf8,
@@ -1113,6 +1146,36 @@ impl TagIndex {
     /// its refresh. Values are never reused within a process.
     pub fn links_generation(&self) -> u64 {
         self.read().links_generation
+    }
+
+    /// A consistent copy of what the move engine resolves (`crate::moves`):
+    /// every present note with its links, the other files, the links
+    /// generation, all taken under one read lock. `None` without a vault.
+    pub(crate) fn link_snapshot(&self) -> Option<LinkSnapshot> {
+        let live = self.read();
+        let (root, _) = live.root.clone()?;
+        let notes = live
+            .files
+            .iter()
+            .filter(|f| f.present && !f.rel.is_empty())
+            .map(|f| NoteLinks {
+                path: f.path.clone(),
+                rel: f.rel.clone(),
+                meta: f.meta,
+                links: f
+                    .links
+                    .iter()
+                    .map(|l| IndexedLink {
+                        target: l.target.clone(),
+                        markdown: l.markdown,
+                        embed: l.embed,
+                        line: l.line,
+                        col: l.col,
+                    })
+                    .collect(),
+            })
+            .collect();
+        Some(LinkSnapshot { root, generation: live.links_generation, notes, others: live.others.clone() })
     }
 
     fn target_path(live: &Inner, target: Target) -> String {

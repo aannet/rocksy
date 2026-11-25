@@ -64,14 +64,18 @@ Commands and labels are given in English, followed by the French label in parent
 | Keyboard shortcuts | Ctrl+P > "Keyboard shortcuts" ("Raccourcis clavier"): read-only list of the shortcuts of the application, of the main ones of the editor and of those of lists, fields and dialogs |
 | Save | Ctrl+S, and autosave 2 s after the last keystroke (can be turned off in the status bar) |
 | Search the vault | Ctrl+Shift+F or the magnifier: search as you type, case and accents ignored, words combined with AND. `"exact phrase"`, `-word` to exclude, `path:text`, `tag:a/b` |
-| Links of a note | "Links of the note" ("Liens de la note") tab of the side panel: incoming links (backlinks) and outgoing links of the active note; Ctrl+P > "Unresolved links" ("Liens non résolus") |
+| Details of a note (from 0.3.0) | Right panel, Ctrl+Shift+B (Ctrl+Maj+B) or Ctrl+P > "Note panel…" ("Panneau de la note…"): outline (click to jump to a heading), properties (read-only), tags (click to see their fragments), incoming and outgoing links, file path, word and character counts, modification date |
+| Links of a note | Link button of the left bar, or Ctrl+P > "Show the links of the note (incoming and outgoing)" ("Afficher les liens de la note (entrants et sortants)"): incoming links (backlinks) and outgoing links, in the right panel; Ctrl+P > "Unresolved links" ("Liens non résolus") |
 | Filter the file tree (from 0.3.0) | Field above the tree, or Ctrl+Shift+H (Ctrl+Maj+H), or Ctrl+P > "Filter the files of the tree" ("Filtrer les fichiers de l'arborescence"): part of a name, case and accents ignored, several words combined with AND (folder names too, not paths). Enter opens the first matching file; Esc clears, then returns to the note |
+| File tree menu (from 0.3.0) | Right click on a file, a folder, the empty area of the tree or the vault name: "New note" ("Nouvelle note") and "New folder" ("Nouveau dossier") on a folder or the vault, "Copy path" ("Copier le chemin"), "Copy relative path" ("Copier le chemin relatif"), "Show in file explorer" ("Afficher dans l'Explorateur"). A creation never replaces an existing file or folder |
 | Tags | Tag panel: filter, click a tag to see its fragments, click a fragment to open the note at the exact spot |
 | Canvas, `.txt` and other non-Markdown files | Read-only (padlock on the tab) |
 | Close | The close button first saves everything that is modified. If a save is impossible, or if autosave is turned off, Rocksy asks: save, quit without saving, or cancel |
 
 ## What's new in 0.3.0 (not released)
 
+- **Menu of the file tree** (right click): new note, new folder, copy path, show in file explorer. These are the first changes Rocksy makes in a vault besides saving notes: it only adds empty notes and folders.
+- **Right panel** (Ctrl+Shift+B): outline, properties, tags, links and file information of the active note. The "Links" tab of the left panel moves there.
 - **Filter field above the file tree** (Ctrl+Shift+H), to narrow the tree to the files and folders whose name matches.
 - **English interface**, next to the French one, chosen from the command palette (see "Interface language").
 - **List of keyboard shortcuts**, from the command palette.

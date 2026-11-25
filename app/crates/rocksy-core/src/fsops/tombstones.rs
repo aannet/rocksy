@@ -67,6 +67,32 @@ impl Tombstones {
         }
     }
 
+    /// Records several paths that have just left their place, each one newer
+    /// than the one before: when the set is full, the first paths of the
+    /// batch leave before the last ones. A caller puts the paths it must
+    /// keep longest (open documents) at the end.
+    pub fn add_batch<'a>(&self, paths: impl IntoIterator<Item = &'a str>) {
+        self.add_batch_at(paths, Instant::now());
+    }
+
+    /// [`Tombstones::add_batch`] with an explicit clock.
+    pub fn add_batch_at<'a>(&self, paths: impl IntoIterator<Item = &'a str>, now: Instant) {
+        let ttl = self.ttl;
+        let mut map = self.lock();
+        map.retain(|_, at| now.saturating_duration_since(*at) < ttl);
+        // One nanosecond apart: the order of the batch is the order of age.
+        for (i, path) in paths.into_iter().enumerate() {
+            map.insert(path_key_for(path, self.windows), now + Duration::from_nanos(i as u64));
+        }
+        if map.len() > self.capacity {
+            let mut by_age: Vec<(Instant, String)> = map.iter().map(|(k, at)| (*at, k.clone())).collect();
+            by_age.sort();
+            for (_, key) in by_age.into_iter().take(map.len() - self.capacity) {
+                map.remove(&key);
+            }
+        }
+    }
+
     /// Was `path` removed by the app less than the expiry delay ago?
     pub fn contains(&self, path: &str) -> bool {
         self.contains_at(path, Instant::now())
@@ -121,6 +147,31 @@ mod tests {
         let unix = Tombstones::with_style(TOMBSTONE_TTL, TOMBSTONE_CAPACITY, false);
         unix.add("/v/A.md");
         assert!(!unix.contains("/v/a.md"));
+    }
+
+    #[test]
+    fn a_batch_keeps_its_last_paths_when_it_overflows() {
+        let t = Tombstones::with_limits(TOMBSTONE_TTL, 4);
+        let start = Instant::now();
+        t.add_at("/v/older.md", start);
+        // Six paths into four places, the open document last.
+        let batch = ["/v/a.md", "/v/b.md", "/v/c.md", "/v/d.md", "/v/e.md", "/v/open.md"];
+        t.add_batch_at(batch, start + Duration::from_secs(1));
+        assert_eq!(t.len(), 4);
+        let now = start + Duration::from_secs(2);
+        for kept in ["/v/c.md", "/v/d.md", "/v/e.md", "/v/open.md"] {
+            assert!(t.contains_at(kept, now), "{kept}");
+        }
+        for gone in ["/v/older.md", "/v/a.md", "/v/b.md"] {
+            assert!(!t.contains_at(gone, now), "{gone}");
+        }
+        // The full capacity, 4096 paths before one open document: it stays.
+        let t = Tombstones::new();
+        let many: Vec<String> = (0..TOMBSTONE_CAPACITY + 500).map(|i| format!("/v/{i}.md")).collect();
+        t.add_batch(many.iter().map(String::as_str).chain(["/v/open.md"]));
+        assert_eq!(t.len(), TOMBSTONE_CAPACITY);
+        assert!(t.contains("/v/open.md"));
+        assert!(!t.contains("/v/0.md"));
     }
 
     #[test]

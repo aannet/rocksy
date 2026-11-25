@@ -32,6 +32,9 @@ import { iconSvg } from "./icons";
 import { chooseLanguage, formatNumber, LANGUAGES, markedLang, t, tn } from "./i18n";
 import { BLOCKED_KEYS, declaredKeys, keyNames, matchShortcut, pressed, shortcutText } from "./shortcuts";
 import type { Sidebar, SidebarTab } from "./sidebar";
+import type { RightPanel } from "./rightpanel";
+import { OPEN_KEY, shownWidth, storedOpen, storedWidth, WIDTH_KEY, writeStorage } from "./rightpanelprefs";
+import { countText } from "./noteinfo";
 import { setTermsEffect, termsField } from "./editor/termhl";
 import type { PickerItem } from "./picker";
 
@@ -322,6 +325,11 @@ export class App implements EditorHost {
   /** History of `index-ready` payloads since launch (diagnostics and tests). */
   indexEvents: (IndexReady & { atMs: number })[] = [];
   sidebar: Sidebar | null = null;
+  rightPanel: RightPanel | null = null;
+  private rightOpen = storedOpen();
+  /** Preferred width of the right panel; the width shown also depends on the window and the sidebar. */
+  private rightWidth = storedWidth();
+  private rightLoading: Promise<RightPanel> | null = null;
   tagsProgress: { done: number; total: number } | null = null;
   tagsInfo: { files: number; tags: number; occurrences: number; ms: number; fromCache?: boolean; reread?: number; removed?: number } | null = null;
   /** Measurements exposed to the test driver. */
@@ -337,6 +345,7 @@ export class App implements EditorHost {
   private marksSent = false;
   private pendingMarks: [string, number][] = [];
   private epochN = 0;
+  private readonly treeListeners = new Set<() => void>();
   private sessionTimer = 0;
   private statusTimer = 0;
   private toastTimer = 0;
@@ -345,6 +354,7 @@ export class App implements EditorHost {
   private pickerOpen = false;
   private readonly ws = document.getElementById("workspace")!;
   private readonly sidebarEl = document.getElementById("sidebar")!;
+  private readonly rightEl = document.getElementById("rightpanel")!;
   private readonly st = {
     path: document.createElement("span"),
     toast: document.createElement("span"),
@@ -378,6 +388,8 @@ export class App implements EditorHost {
     this.buildStatusBar();
     this.buildCommands();
     window.addEventListener("keydown", (e) => this.onKey(e), true);
+    window.addEventListener("resize", () => this.layoutRightPanel());
+    new ResizeObserver(() => this.layoutRightPanel()).observe(this.sidebarEl);
     // No `beforeunload` save: it was not awaited. Closing goes through `close-requested` (see requestClose).
   }
 
@@ -420,7 +432,21 @@ export class App implements EditorHost {
     this.markFocus();
     this.updateStatus();
     this.queueSession();
+    this.activeChanged();
+  }
+
+  /** The active document of the focused pane is another one, or there is none anymore. */
+  private activeChanged(): void {
     this.sidebar?.onActiveDoc();
+    this.panelChanged();
+  }
+
+  /**
+   * The single notification of the right panel: active document, loading, modification date, vault, index. The panel
+   * compares with what it shows; its text changes come from `onUpdate`.
+   */
+  private panelChanged(): void {
+    this.rightPanel?.update();
   }
 
   docs(): Doc[] {
@@ -584,6 +610,8 @@ export class App implements EditorHost {
       void this.openVault(v);
     }
     if (!doc.loaded && !doc.error) {
+      // Nothing of the previous document stays in the panel while this one loads.
+      this.panelChanged();
       const pending = this.load(doc);
       // Avoid flashing an empty pane for fast reads.
       let shown = false;
@@ -605,7 +633,7 @@ export class App implements EditorHost {
     this.applySearchTerms();
     this.updateStatus();
     this.queueSession();
-    this.sidebar?.onActiveDoc();
+    this.activeChanged();
   }
 
   async closeDoc(doc: Doc): Promise<void> {
@@ -645,15 +673,18 @@ export class App implements EditorHost {
       if (next) {
         pane.renderTabs();
         await this.activate(next);
-      } else if (this.panes.length > 1) {
-        this.removePane(pane);
       } else {
-        if (pane.view) {
-          pane.view.destroy();
-          pane.view = null;
+        if (this.panes.length > 1) this.removePane(pane);
+        else {
+          if (pane.view) {
+            pane.view.destroy();
+            pane.view = null;
+          }
+          pane.renderTabs();
+          pane.show();
         }
-        pane.renderTabs();
-        pane.show();
+        // The last tab of a pane was closed (welcome screen, or the pane removed): no activation says so.
+        this.activeChanged();
       }
     } else pane.renderTabs();
     this.updateStatus();
@@ -695,6 +726,7 @@ export class App implements EditorHost {
       this.focused = pane;
       this.markFocus();
       pane.show();
+      this.activeChanged();
     }
     this.queueSession();
   }
@@ -751,6 +783,8 @@ export class App implements EditorHost {
     doc.pane.renderTabs();
     if (doc.pane.active === doc) doc.pane.renderBanner();
     this.updateSaveState();
+    // A save or a reload changes the modification date.
+    if (doc === this.activeDoc()) this.panelChanged();
   }
 
   /**
@@ -818,6 +852,7 @@ export class App implements EditorHost {
         this.sync.scheduleAutosave(doc);
       }
       this.queueStatus();
+      if (doc === this.activeDoc()) this.rightPanel?.contentChanged(u.changes);
       if (this.lat.active && this.lat.t0) {
         const t1 = performance.now();
         this.lat.update.push(t1 - this.lat.t0);
@@ -906,8 +941,9 @@ export class App implements EditorHost {
     });
   }
 
-  openTag(tag: string): void {
-    void this.showSidebar("tags").then(() => this.sidebar?.selectTag(tag));
+  /** `thisFile`: the tag of a document outside the vault, whose fragments the vault does not hold. */
+  openTag(tag: string, thisFile = false): void {
+    void this.showSidebar("tags").then(() => this.sidebar?.selectTag(tag, thisFile));
   }
 
   /** A file referenced by a canvas: resolved by the vault index and kept under the vault root (see resolveCanvasFile). */
@@ -1027,6 +1063,67 @@ export class App implements EditorHost {
     } else void this.showSidebar();
   }
 
+  // ------------------------------------------------------------ right panel
+
+  /** Reserves the column before the first document is shown, so that the editor does not shift later. */
+  reserveRightPanel(): void {
+    this.rightEl.hidden = !this.rightOpen;
+    this.layoutRightPanel();
+    document.getElementById("rb-links")?.classList.toggle("is-on", this.rightOpen);
+  }
+
+  private layoutRightPanel(): void {
+    if (!this.rightOpen) return;
+    const sidebar = this.sidebarEl.hidden ? 0 : this.sidebarEl.offsetWidth;
+    document.documentElement.style.setProperty("--right-w", shownWidth(this.rightWidth, window.innerWidth, sidebar) + "px");
+  }
+
+  /** Drag of the resize handle; `persist` at the end of it. */
+  setRightPanelWidth(width: number, persist: boolean): void {
+    const sidebar = this.sidebarEl.hidden ? 0 : this.sidebarEl.offsetWidth;
+    this.rightWidth = shownWidth(width, window.innerWidth, sidebar);
+    if (persist) writeStorage(WIDTH_KEY, String(this.rightWidth));
+    this.layoutRightPanel();
+  }
+
+  private ensureRightPanel(): Promise<RightPanel> {
+    this.rightLoading ??= import("./rightpanel").then((m) => (this.rightPanel = new m.RightPanel(this.rightEl, this)));
+    return this.rightLoading;
+  }
+
+  /** Fills the panel left open at the previous run; called once the editor is usable. */
+  async startRightPanel(): Promise<void> {
+    if (!this.rightOpen) return;
+    const panel = await this.ensureRightPanel();
+    if (this.rightOpen) panel.setOpen(true);
+  }
+
+  /** Shows the panel without moving the focus; `links`: with its two link sections unfolded. */
+  async openRightPanel(links = false): Promise<void> {
+    this.rightOpen = true;
+    writeStorage(OPEN_KEY, "1");
+    this.reserveRightPanel();
+    const panel = await this.ensureRightPanel();
+    if (!this.rightOpen) return;
+    if (links) panel.unfoldLinks();
+    panel.setOpen(true);
+  }
+
+  closeRightPanel(): void {
+    this.rightOpen = false;
+    writeStorage(OPEN_KEY, "0");
+    this.rightPanel?.setOpen(false);
+    // The focus only moves when it was in the panel being hidden.
+    const focused = this.rightEl.contains(document.activeElement);
+    this.reserveRightPanel();
+    if (focused) this.focused.focusEditor();
+  }
+
+  toggleRightPanel(): void {
+    if (this.rightOpen) this.closeRightPanel();
+    else void this.openRightPanel();
+  }
+
   /** `view.treeFilter`: the filter field of the file tree, focused and selected. */
   async showTreeFilter(): Promise<void> {
     if (this.pickerOpen || dialogOpen()) return;
@@ -1034,7 +1131,18 @@ export class App implements EditorHost {
     this.sidebar?.focusFilter();
   }
 
+  /** Calls `cb` after every change of `tree` or `vaultRoot`; returns the unsubscribe function. */
+  onTreeChange(cb: () => void): () => void {
+    this.treeListeners.add(cb);
+    return () => void this.treeListeners.delete(cb);
+  }
+
+  private treeChanged(): void {
+    for (const cb of [...this.treeListeners]) cb();
+  }
+
   async openVault(path: string): Promise<void> {
+    this.sidebar?.closeMenu();
     const t0 = performance.now();
     const previous = this.vaultRoot;
     // Changing vault: the backend stops following the previous one and releases its index.
@@ -1053,6 +1161,8 @@ export class App implements EditorHost {
     this.reserveSidebar();
     if (!previous || !samePath(previous, path)) this.sidebar?.resetFilter();
     this.updateStatus();
+    this.panelChanged();
+    this.treeChanged();
     // The index is requested at the same time as the tree, in either order: the backend makes one listing serve
     // both and never drops the index pass of the vault being opened (see CONTRACT.md, `build_tags`).
     const opening = this.backend.openVault(path);
@@ -1078,6 +1188,8 @@ export class App implements EditorHost {
         this.vaultRoot = null;
         this.reserveSidebar();
         this.refreshOutside();
+        this.panelChanged();
+        this.treeChanged();
         void this.backend.closeVault(path).catch(() => undefined);
       }
     }
@@ -1085,6 +1197,7 @@ export class App implements EditorHost {
   }
 
   closeVault(): void {
+    this.sidebar?.closeMenu();
     const closed = this.vaultRoot;
     this.vaultRoot = null;
     this.dormantVault = null;
@@ -1102,6 +1215,8 @@ export class App implements EditorHost {
     this.refreshPreviews();
     this.sidebar?.setTree(null);
     this.updateStatus();
+    this.panelChanged();
+    this.treeChanged();
     this.queueSession();
     // The backend stops the watcher and the reconciliations of this vault, persists and releases its index.
     if (closed) void this.backend.closeVault(closed).catch(() => undefined);
@@ -1114,6 +1229,7 @@ export class App implements EditorHost {
     if (samePaths) {
       // Same set of files: links and images resolve as before. Nothing is rebuilt, images are not recreated.
       this.sidebar?.setTree(tree, true);
+      this.treeChanged();
       return;
     }
     const hadIndex = !!this.index;
@@ -1125,6 +1241,7 @@ export class App implements EditorHost {
     this.refreshPreviews();
     // A canvas shown before the tree was known could not resolve its files: mount it again, once.
     if (!hadIndex) for (const p of this.panes) if (p.active?.kind === "canvas" && p.active.loaded && !p.active.outside) p.show();
+    this.treeChanged();
   }
 
   /** Forgets the cached tag list (`tags-ready`, `index-ready`, a save, a vault change): the next use asks the backend once. */
@@ -1329,7 +1446,8 @@ export class App implements EditorHost {
     c("view.tags", t("sidebar.cmdTags"), () => void this.showSidebar("tags"));
     c("view.treeFilter", t("tree-filter.command"), () => void this.showTreeFilter());
     c("view.search", t("search.cmdShow"), () => void this.showSidebar("search"));
-    c("view.links", t("links.cmdShow"), () => void this.showSidebar("links"));
+    c("view.links", t("links.cmdShow"), () => void this.openRightPanel(true));
+    c("view.rightPanel", t("right-panel.cmdToggle"), () => this.toggleRightPanel());
     c("links.unresolved", t("links.cmdUnresolved"), () => void this.showUnresolved());
     c("search.clear", t("search.cmdClear"), () => this.setSearchTerms([]));
     c("view.preview", t("editor.cmdPreview"), () => this.togglePreview());
@@ -1443,7 +1561,7 @@ export class App implements EditorHost {
     btn("rb-files", "files", t("sidebar.files"), () => void this.showSidebar("files"));
     btn("rb-search", "search", t("search.ribbon", { keys: shortcutText("view.search") }), () => void this.showSidebar("search"));
     btn("rb-tags", "tag", t("sidebar.tags"), () => void this.showSidebar("tags"));
-    btn("rb-links", "link", t("links.title"), () => void this.showSidebar("links"));
+    btn("rb-links", "link", t("links.title"), () => void this.openRightPanel(true));
     btn("rb-open", "quick", t("picker.ribbonQuickOpen", { keys: shortcutText("file.quickopen") }), () => void this.quickOpen());
     btn("rb-palette", "command", t("picker.ribbonPalette", { keys: shortcutText("palette") }), () => void this.palette());
     const sp = document.createElement("div");
@@ -1451,6 +1569,7 @@ export class App implements EditorHost {
     rb.appendChild(sp);
     btn("rb-vault", "vault", t("app.ribbonVaults"), () => void this.chooseVault());
     document.getElementById("rb-sidebar")?.classList.toggle("is-on", !this.sidebarEl.hidden);
+    document.getElementById("rb-links")?.classList.toggle("is-on", this.rightOpen);
   }
 
   private buildStatusBar(): void {
@@ -1522,11 +1641,8 @@ export class App implements EditorHost {
     } else s.path.textContent = "";
     const state = d && d.kind === "md" ? this.stateOf(d) : null;
     if (state) {
-      const text = state.doc.toString();
-      let words = 0;
-      const re = /[\p{L}\p{N}][\p{L}\p{N}'’_-]*/gu;
-      while (re.exec(text)) words++;
-      s.words.textContent = `${tn("app.words", words)} · ${tn("app.chars", text.length)}`;
+      const { words, chars } = countText(state.doc.toString());
+      s.words.textContent = `${tn("app.words", words)} · ${tn("app.chars", chars)}`;
     } else s.words.textContent = "";
     this.updateSaveState();
     s.auto.textContent = this.autosave ? t("app.autoStateOn") : t("app.autoStateOff");
@@ -1618,6 +1734,7 @@ export class App implements EditorHost {
       if (this.indexEvents.length < 50) this.indexEvents.push({ ...p, atMs: Math.round(performance.now()) });
       this.updateTagsStatus();
       this.sidebar?.onIndexReady();
+      this.panelChanged();
     });
     b.onFileDrop((paths) => void this.openFiles(paths));
   }

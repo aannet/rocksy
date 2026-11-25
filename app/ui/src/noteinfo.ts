@@ -155,7 +155,8 @@ export interface TagRows {
   omitted: number;
 }
 
-const collator = new Intl.Collator(undefined, { sensitivity: "base" });
+/** Created at the first use: this module is also loaded at startup, for the word count. */
+let collator: Intl.Collator | null = null;
 
 /** Groups the answer of `file_tags`: one fragment is one occurrence. No parent level is added or summed. */
 export function groupTags(fragments: readonly Fragment[]): TagRows {
@@ -166,7 +167,8 @@ export function groupTags(fragments: readonly Fragment[]): TagRows {
     if (row) row.count++;
     else byKey.set(key, { tag: f.tag, count: 1 });
   }
-  const rows = [...byKey.values()].sort((a, b) => collator.compare(a.tag, b.tag));
+  const byName = (collator ??= new Intl.Collator(undefined, { sensitivity: "base" }));
+  const rows = [...byKey.values()].sort((a, b) => byName.compare(a.tag, b.tag));
   const omitted = Math.max(0, rows.length - TAGS_MAX_ROWS);
   if (omitted) rows.length = TAGS_MAX_ROWS;
   return { rows, omitted };

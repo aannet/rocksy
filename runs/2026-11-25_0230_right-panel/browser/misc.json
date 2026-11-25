@@ -1,0 +1,10 @@
+{
+ "scenario": "misc",
+ "saved": {
+  "outsideStartup": "{\"metrics\":{\"mark:script-start\":107,\"mark:backend-ready\":115,\"mark:startup-info\":119,\"mark:file-read\":142,\"firstFilePrefetched\":1,\"mark:state-created\":153,\"editorReadyMs\":239,\"mark:events-wired\":241,\"mark:vault-requested\":241,\"mark:first-frame\":261,\"editorPaintedMs\":264,\"mark:nav-response-end\":7,\"mark:nav-dom-content-loaded\":109,\"mark:first-file-prefetched\":1},\"timings\":[{\"name\":\"editor-ready\",\"ms\":239},{\"name\":\"editor-ready-since-navigation\",\"ms\":239},{\"name\":\"editor-painted-since-navigation\",\"ms\":264},{\"name\":\"ui-script-start\",\"ms\":107},{\"name\":\"ui-backend-ready\",\"ms\":115},{\"name\":\"ui-startup-info\",\"ms\":119},{\"name\":\"ui-file-read\",\"ms\":142},{\"name\":\"ui-state-created\",\"ms\":153},{\"name\":\"ui-events-wired\",\"ms\":241},{\"name\":\"ui-vault-requested\",\"ms\":241},{\"name\":\"ui-first-frame\",\"ms\":261},{\"name\":\"ui-nav-response-end\",\"ms\":7},{\"name\":\"ui-nav-dom-content-loaded\",\"ms\":109},{\"name\":\"ui-first-file-prefetched\",\"ms\":1}],\"calls\":[\"startup_info\"],\"vault\":null,\"sidebarHidden\":true}",
+  "outsideCalls": "{\"calls\":[\"startup_info\",\"file_tags\",\"file_tags\"]}",
+  "canvasZoom": "{\"before\":\"0.900\",\"after\":\"1.640\",\"canvasMs\":1.8,\"saves\":0,\"state\":\"Lecture seule\"}"
+ },
+ "errors": [],
+ "csp": []
+}

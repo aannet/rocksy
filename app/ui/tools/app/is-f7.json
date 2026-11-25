@@ -80,7 +80,7 @@
    "click": "#rb-links"
   },
   {
-   "wait": "rocksy.sidebar.tab==='links' && document.querySelector('.links-sec')",
+   "wait": "!!rocksy.rightPanel && rocksy.rightPanel.controller.isOpen && document.querySelector('.links-sec')",
    "timeout": 6000
   },
   {

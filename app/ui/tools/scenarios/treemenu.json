@@ -1,0 +1,684 @@
+{
+ "steps": [
+  {
+   "nav": "{DIST}?tree=1200"
+  },
+  {
+   "wait": "window.rocksyReady && window.rocksy.tree && !window.rocksy.tree.fromSnapshot && rocksyMock.tagsReady",
+   "timeout": 30000
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "(async()=>{await rocksy.showSidebar('files');await rocksy.openPath(rocksy.vaultRoot+'\\\\00__DEMO\\\\Journal.md');return rocksy.tree.entries.length})()",
+   "save": "entries"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "(()=>{window.__st=()=>{const q=s=>document.querySelector(s),a=document.activeElement,sb=rocksy.sidebar,m=q('.ctx-menu'),d=q('.dialog'),name=e=>!e?null:e.dataset&&e.dataset.i!==undefined&&e.classList.contains('tree-row')?'row '+sb.rows[+e.dataset.i].path:e===sb.treeEl?'tree':e===sb.vaultBtn?'vault button':e.closest&&e.closest('.cm-editor')?'editor':(e.dataset&&e.dataset.id)||e.className||e.tagName;\nlet menu=null;if(m){const r=m.getBoundingClientRect();menu={items:[...m.children].map(b=>b.textContent),inWindow:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,on:sb.menu&&sb.menu.target.kind+' '+sb.menu.target.rel}}\nreturn JSON.stringify({menu,highlight:[...document.querySelectorAll('.tree-row.is-menu')].map(name),focus:name(a),dialog:d&&d.querySelector('input')?{title:d.querySelector('h2').textContent,value:d.querySelector('input').value,selected:d.querySelector('input').value.slice(d.querySelector('input').selectionStart,d.querySelector('input').selectionEnd),suffix:(d.querySelector('.dialog-field span')||{}).textContent||null,reason:d.querySelector('.dialog-reason').textContent,okDisabled:d.querySelector('[data-choice=ok]').disabled}:null,toast:q('.st-toast').textContent,active:rocksy.activeDoc()&&rocksy.activeDoc().path})};\nwindow.__row=(path)=>{const sb=rocksy.sidebar;let i=sb.rows.findIndex(r=>r.path===path);if(i<0)return -1;sb.renderedFrom=-1;sb.renderRows();document.querySelectorAll('#t-row').forEach(e=>e.removeAttribute('id'));const e=sb.sizer.querySelector('.tree-row[data-i=\"'+i+'\"]');if(!e)return -1;e.id='t-row';return i};return 1})()"
+  },
+  {
+   "eval": "__row(\"00__DEMO\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "M1_folderMenu"
+  },
+  {
+   "shot": "treemenu-folder.png"
+  },
+  {
+   "key": "ArrowDown"
+  },
+  {
+   "key": "ArrowDown"
+  },
+  {
+   "eval": "__st()",
+   "save": "M1_downTwice"
+  },
+  {
+   "key": "ArrowUp"
+  },
+  {
+   "key": "ArrowUp"
+  },
+  {
+   "key": "ArrowUp"
+  },
+  {
+   "eval": "__st()",
+   "save": "M1_upWraps"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "wait": "!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "M1_afterEscape"
+  },
+  {
+   "eval": "__row(\"00__DEMO/Journal.md\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "M2_fileMenu"
+  },
+  {
+   "click": ".cm-content"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "__st()",
+   "save": "M2_pressOutside"
+  },
+  {
+   "click": ".sb-vault",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "M3_vaultMenu"
+  },
+  {
+   "eval": "(()=>{window.dispatchEvent(new Event('blur'));return 1})()"
+  },
+  {
+   "eval": "__st()",
+   "save": "M3_windowBlur"
+  },
+  {
+   "eval": "(()=>{const i=rocksy.sidebar.filterInput;i.value='zzzzzz';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "click": ".tree",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "M4_emptyArea"
+  },
+  {
+   "key": "f",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "__st()",
+   "save": "M4_otherTab"
+  },
+  {
+   "eval": "(async()=>{await rocksy.showSidebar('files');const i=rocksy.sidebar.filterInput;i.value='';i.dispatchEvent(new Event('input'));return 1})()"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar;for(const e of rocksy.tree.entries)if(e.isDir)sb.expanded.add(e.path);sb.flatten();sb.renderedFrom=-1;sb.renderRows();return sb.rows.length})()",
+   "save": "M5_rows"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "__row(\"00__DEMO\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.treeEl.scrollTop=300;return 1})()"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "__st()",
+   "save": "M5_scroll"
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.treeEl.scrollTop=0;return 1})()"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "(()=>{const t=rocksy.sidebar.treeEl,r=t.getBoundingClientRect();window.__pt=[r.left+60,r.bottom-8];return window.__pt})()",
+   "save": "M6_point"
+  },
+  {
+   "eval": "(()=>{const e=document.elementFromPoint(...window.__pt).closest('.tree-row');document.querySelectorAll('#t-row').forEach(x=>x.removeAttribute('id'));e.id='t-row';return rocksy.sidebar.rows[+e.dataset.i].path})()"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "(()=>{const r=document.querySelector('.ctx-menu').getBoundingClientRect();return {pointer:window.__pt,menu:[r.left,r.top,r.right,r.bottom],window:[innerWidth,innerHeight]}})()",
+   "save": "M6_rect"
+  },
+  {
+   "eval": "__st()",
+   "save": "M6_bottom"
+  },
+  {
+   "shot": "treemenu-bottom.png"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "eval": "__row(\"00__DEMO\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "(()=>{const t=rocksy.tree;window.__entries=t.entries;rocksyMock.emit('tree-updated',{root:t.root,fromSnapshot:false,entries:t.entries.filter(e=>e.path!=='00__DEMO'&&!e.path.startsWith('00__DEMO/'))});return 1})()"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "__st()",
+   "save": "M7_entryGone"
+  },
+  {
+   "eval": "(()=>{const t=rocksy.tree;rocksyMock.emit('tree-updated',{root:t.root,fromSnapshot:false,entries:window.__entries});return 1})()"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "__row(\"00__DEMO\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "(()=>{window.__root=rocksy.vaultRoot;rocksy.closeVault();return 1})()"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "JSON.stringify({menu:!!document.querySelector('.ctx-menu')})",
+   "save": "M8_vaultClosed"
+  },
+  {
+   "eval": "rocksy.openVault(window.__root).then(()=>1)"
+  },
+  {
+   "wait": "window.rocksyReady && window.rocksy.tree && !window.rocksy.tree.fromSnapshot && rocksyMock.tagsReady",
+   "timeout": 30000
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "eval": "rocksy.showSidebar('files').then(()=>1)"
+  },
+  {
+   "eval": "__row(\"00__DEMO\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "!!document.querySelector('.dialog input')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "N1_dialog"
+  },
+  {
+   "shot": "treemenu-newnote.png"
+  },
+  {
+   "type": "a/b"
+  },
+  {
+   "eval": "__st()",
+   "save": "N2_forbidden"
+  },
+  {
+   "shot": "treemenu-refused.png"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "__st()",
+   "save": "N2_enterRefused"
+  },
+  {
+   "eval": "(()=>{document.querySelector('.dialog input').select();return 1})()"
+  },
+  {
+   "type": "journal"
+  },
+  {
+   "eval": "__st()",
+   "save": "N3_taken"
+  },
+  {
+   "eval": "(()=>{document.querySelector('.dialog input').select();return rocksyMock.calls.filter(c=>c==='create_note').length})()",
+   "save": "N3_createCallsBefore"
+  },
+  {
+   "type": "Réunion d'essai"
+  },
+  {
+   "eval": "__st()",
+   "save": "N4_accepted"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "!document.querySelector('.dialog')",
+   "timeout": 8000
+  },
+  {
+   "wait": "rocksy.activeDoc() && rocksy.activeDoc().name===\"Réunion d'essai\" && rocksy.activeDoc().loaded",
+   "timeout": 8000
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "__st()",
+   "save": "N5_opened"
+  },
+  {
+   "eval": "(()=>{const sb=rocksy.sidebar,i=sb.rows.findIndex(r=>r.path===\"00__DEMO/Réunion d'essai.md\");const e=sb.sizer.querySelector('.tree-row[data-i=\"'+i+'\"]');return JSON.stringify({row:i,rendered:!!e,active:!!e&&e.classList.contains('is-active'),expanded:sb.expanded.has('00__DEMO'),editorFocused:!!document.activeElement.closest('.cm-editor'),calls:rocksyMock.calls.filter(c=>c==='create_note').length})})()",
+   "save": "N5_tree"
+  },
+  {
+   "type": "texte"
+  },
+  {
+   "key": "s",
+   "mods": "ctrl"
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "rocksyMock.textOf(rocksy.activeDoc().path)",
+   "save": "N6_saved"
+  },
+  {
+   "click": ".sb-vault",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "key": "ArrowDown"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "!!document.querySelector('.dialog input')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "F1_dialog"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "!document.querySelector('.dialog')",
+   "timeout": 8000
+  },
+  {
+   "wait": "rocksy.tree.entries.some(e=>e.path==='Nouveau dossier'&&e.isDir)",
+   "timeout": 8000
+  },
+  {
+   "sleep": 300
+  },
+  {
+   "eval": "__st()",
+   "save": "F2_created"
+  },
+  {
+   "shot": "treemenu-newfolder.png"
+  },
+  {
+   "eval": "JSON.stringify({visible:(()=>{const sb=rocksy.sidebar,i=sb.rows.findIndex(r=>r.path==='Nouveau dossier'),y=i*26,t=sb.treeEl;return i>=0&&y>=t.scrollTop&&y+26<=t.scrollTop+t.clientHeight})(),calls:rocksyMock.calls.filter(c=>c==='create_folder').length})",
+   "save": "F2_revealed"
+  },
+  {
+   "click": ".sb-vault",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.newFolder\"]"
+  },
+  {
+   "wait": "!!document.querySelector('.dialog input')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "F3_numbered"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "wait": "!document.querySelector('.dialog')",
+   "timeout": 8000
+  },
+  {
+   "eval": "(()=>{window.__real=rocksy.backend.createNote;rocksy.backend.createNote=async()=>{throw {kind:'conflict',code:'exists',message:'x'}};return 1})()"
+  },
+  {
+   "click": ".sb-vault",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.newNote\"]"
+  },
+  {
+   "wait": "!!document.querySelector('.dialog input')",
+   "timeout": 8000
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "__st()",
+   "save": "E1_existsKeepsOpen"
+  },
+  {
+   "shot": "treemenu-exists.png"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "wait": "!document.querySelector('.dialog')",
+   "timeout": 8000
+  },
+  {
+   "eval": "(()=>{rocksy.backend.createNote=window.__real;rocksyMock.indexReady=false;return 1})()"
+  },
+  {
+   "click": ".sb-vault",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.newNote\"]"
+  },
+  {
+   "wait": "!!document.querySelector('.dialog input')",
+   "timeout": 8000
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "!document.querySelector('.dialog')",
+   "timeout": 8000
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "__st()",
+   "save": "E2_notListed"
+  },
+  {
+   "eval": "(()=>{rocksyMock.indexReady=true;return 1})()"
+  },
+  {
+   "eval": "(()=>{rocksy.sidebar.treeEl.scrollTop=0;rocksy.sidebar.renderRows();return 1})()"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "__row(\"00__DEMO/Journal.md\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.copyPath\"]"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "__st()",
+   "save": "C1_copy"
+  },
+  {
+   "eval": "__row(\"00__DEMO/Journal.md\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.copyRelativePath\"]"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "__st()",
+   "save": "C2_copyRelative"
+  },
+  {
+   "eval": "__row(\"00__DEMO/Journal.md\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.reveal\"]"
+  },
+  {
+   "sleep": 150
+  },
+  {
+   "eval": "__st()",
+   "save": "C3_reveal"
+  },
+  {
+   "eval": "JSON.stringify({copied:rocksyMock.copied,revealed:rocksyMock.revealed,csp:window.rocksyCsp})",
+   "save": "C4_mock"
+  },
+  {
+   "nav": "{DIST}?tree=200&lang=en"
+  },
+  {
+   "wait": "window.rocksyReady && window.rocksy.tree && !window.rocksy.tree.fromSnapshot && rocksyMock.tagsReady",
+   "timeout": 30000
+  },
+  {
+   "sleep": 500
+  },
+  {
+   "eval": "rocksy.showSidebar('files').then(()=>1)"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "(()=>{window.__st=()=>{const q=s=>document.querySelector(s),a=document.activeElement,sb=rocksy.sidebar,m=q('.ctx-menu'),d=q('.dialog'),name=e=>!e?null:e.dataset&&e.dataset.i!==undefined&&e.classList.contains('tree-row')?'row '+sb.rows[+e.dataset.i].path:e===sb.treeEl?'tree':e===sb.vaultBtn?'vault button':e.closest&&e.closest('.cm-editor')?'editor':(e.dataset&&e.dataset.id)||e.className||e.tagName;\nlet menu=null;if(m){const r=m.getBoundingClientRect();menu={items:[...m.children].map(b=>b.textContent),inWindow:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,on:sb.menu&&sb.menu.target.kind+' '+sb.menu.target.rel}}\nreturn JSON.stringify({menu,highlight:[...document.querySelectorAll('.tree-row.is-menu')].map(name),focus:name(a),dialog:d&&d.querySelector('input')?{title:d.querySelector('h2').textContent,value:d.querySelector('input').value,selected:d.querySelector('input').value.slice(d.querySelector('input').selectionStart,d.querySelector('input').selectionEnd),suffix:(d.querySelector('.dialog-field span')||{}).textContent||null,reason:d.querySelector('.dialog-reason').textContent,okDisabled:d.querySelector('[data-choice=ok]').disabled}:null,toast:q('.st-toast').textContent,active:rocksy.activeDoc()&&rocksy.activeDoc().path})};\nwindow.__row=(path)=>{const sb=rocksy.sidebar;let i=sb.rows.findIndex(r=>r.path===path);if(i<0)return -1;sb.renderedFrom=-1;sb.renderRows();document.querySelectorAll('#t-row').forEach(e=>e.removeAttribute('id'));const e=sb.sizer.querySelector('.tree-row[data-i=\"'+i+'\"]');if(!e)return -1;e.id='t-row';return i};return 1})()"
+  },
+  {
+   "eval": "__row(\"00__DEMO\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "sleep": 120
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "EN1_menu"
+  },
+  {
+   "key": "Enter"
+  },
+  {
+   "wait": "!!document.querySelector('.dialog input')",
+   "timeout": 8000
+  },
+  {
+   "type": "con"
+  },
+  {
+   "eval": "__st()",
+   "save": "EN2_dialog"
+  },
+  {
+   "shot": "treemenu-english.png"
+  },
+  {
+   "key": "Escape"
+  }
+ ]
+}

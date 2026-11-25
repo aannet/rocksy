@@ -66,6 +66,8 @@ Pure functions, no I/O, exported by `rocksy_core` for the later rename and move 
 - `LinkResolver::new(paths)`: a resolver over any vault-relative, `/`-separated paths (notes and attachments together). `resolve(source_rel, target) -> Option<&str>` returns the path as given, following "Link resolution"; `resolve_index` returns its position in the input.
 - `percent_decode(s)`: the decoding applied to Markdown destinations.
 
+Inside the crate, the move engine (`docs/specs/link-update.md`, lot F) also takes a consistent copy of the notes and their links under one lock (`TagIndex::link_snapshot`) and finds the quote of a frontmatter value with `quote_around` (`app/crates/rocksy-core/src/tags/frontmatter.rs`), which follows the rule the scanner uses to find quoted values.
+
 The interface counterpart is `FileIndex.fromPaths(paths)`, `resolveLink(target, fromRel, index)` and `percentDecode(s)` in `app/ui/src/resolve.ts`.
 
 ## Code

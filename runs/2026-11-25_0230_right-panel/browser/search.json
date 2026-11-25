@@ -1,0 +1,19 @@
+{
+ "scenario": "search",
+ "saved": {
+  "startup_and_status_beforeSearchReady": "{\"metrics\":{\"mark:script-start\":88,\"mark:backend-ready\":97,\"mark:startup-info\":278,\"mark:file-read\":297,\"firstFilePrefetched\":1,\"mark:state-created\":311,\"editorReadyMs\":424,\"mark:events-wired\":428,\"mark:vault-requested\":479,\"mark:first-frame\":499,\"editorPaintedMs\":509,\"mark:nav-response-end\":7,\"mark:nav-dom-content-loaded\":89,\"mark:first-file-prefetched\":1,\"openVaultMs\":89,\"mark:tree-received\":517,\"mark:tree-applied\":539,\"treeBuildMs\":8.2,\"treeEntries\":18348,\"treeReadyMs\":568,\"treeRowsInDom\":50},\"calls\":[\"startup_info\",\"open_vault\",\"build_tags\"],\"status\":\"Index : tags ✓ liens ✓ · recherche…\",\"title\":\"8 976 notes · 43 tags · 53 427 liens (53 410 non résolus) · recherche : en préparation\"}",
+  "whileNotReady": "{\"msg\":\"Index de recherche en préparation… La recherche se lancera dès qu'il sera prêt.\",\"ready\":false,\"calls\":1}",
+  "autoReplayWaitMs": 4257,
+  "resultsAfterReady": "{\"info\":\"8 277 fichiers · 62 ms · 50 premiers affichés\",\"files\":50,\"matches\":150,\"marks\":173,\"status\":\"Index ✓\"}",
+  "selectedRow": "{\"sel\":\"8- ~~pendant selon avant trajectoire compte dépendance analyse processus~~ analy\",\"row\":{\"path\":\"C:\\\\Vaults\\\\Demo\\\\01__WORK\\\\équipe\\\\jalon-045\\\\Planning objectif 09251.md\",\"line\":7,\"col\":111,\"len\":4}}",
+  "enterToFlashMs": 32,
+  "openedFromResult": "{\"doc\":\"__WORK\\\\équipe\\\\jalon-045\\\\Planning objectif 09251.md\",\"expected\":{\"path\":\"C:\\\\Vaults\\\\Demo\\\\01__WORK\\\\équipe\\\\jalon-045\\\\Planning objectif 09251.md\",\"line\":7,\"col\":111,\"len\":4},\"cursorLine0\":7,\"cursorCol\":115,\"lineText\":\"- ~~pendant selon avant trajectoire compte dépendance analyse processus~~ analys\",\"atCursor\":\" des q\",\"termMarks\":13,\"flash\":1,\"focusInInput\":false}",
+  "openedByClick": "{\"doc\":\"Planning version 07370\",\"cursorLine0\":10,\"atCursor\":\"ning e\"}",
+  "afterEscape": "{\"value\":\"\",\"rows\":0,\"termMarks\":0,\"help\":true}",
+  "searchLatency(typed 140ms apart, 8976 notes)": "{\"n\":80,\"keystrokeToPainted\":{\"median\":172.1,\"p95\":229.2,\"max\":270.6},\"callRoundTrip\":{\"median\":76.3,\"p95\":129.8,\"max\":164.7},\"backend\":{\"median\":73.3,\"p95\":126.8,\"max\":161.8},\"docs\":82,\"info\":\"2 439 fichiers · 35 ms · 50 premiers affichés\"}",
+  "syntaxCases": "{\"\\\"plan de\\\"\":{\"info\":\"1 212 fichiers · 31 ms · 50 premiers affichés\",\"files\":50,\"first\":\"Plan déploiement 00045\"},\"plan -budget\":{\"info\":\"765 fichiers · 11 ms · 50 premiers affichés\",\"files\":50,\"first\":\"Estimation plan 10010\"},\"path:00__demo tableau\":{\"info\":\"2 fichiers · 3,1 ms\",\"files\":2,\"first\":\"Tableaux et code\"},\"zzzzqq\":{\"info\":\"0 fichier · 4,5 ms\",\"files\":0,\"msg\":\"Aucun résultat pour « zzzzqq »\"},\"tag:demo\":{\"info\":\"4 fichiers · 4,7 ms\",\"files\":4,\"first\":\"Callouts\"},\"resume\":{\"info\":\"0 fichier · 33 ms\",\"files\":0,\"msg\":\"Aucun résultat pour « resume »\"}}",
+  "staleAnswerIgnored": "{\"lastQuery\":\"planning budget\",\"info\":\"6 625 fichiers · 67 ms · 50 premiers affichés\",\"first\":\"# Budget planning 17254\"}"
+ },
+ "errors": [],
+ "csp": []
+}

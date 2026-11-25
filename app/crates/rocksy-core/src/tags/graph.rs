@@ -58,7 +58,7 @@ pub(super) struct Graph {
 
 /// Resolves `.` and `..` in a `/`-separated path. `None` if it climbs above
 /// the root.
-fn clean_path(path: &str) -> Option<String> {
+pub(crate) fn clean_path(path: &str) -> Option<String> {
     let mut parts: Vec<&str> = Vec::new();
     for part in path.split('/') {
         match part {

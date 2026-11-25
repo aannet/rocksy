@@ -88,7 +88,7 @@
    "sleep": 700
   },
   {
-   "eval": "document.querySelector('.links-panel').innerText",
+   "eval": "document.getElementById('rightpanel').innerText",
    "save": "fr_links"
   },
   {

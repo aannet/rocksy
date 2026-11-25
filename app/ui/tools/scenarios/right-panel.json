@@ -1,0 +1,213 @@
+{
+ "steps": [
+  {
+   "nav": "{DIST}?open=00__DEMO/Live%20Preview.md&searchdelay=300"
+  },
+  {
+   "wait": "window.rocksyReady && window.rocksy.tree && rocksyMock.searchReady",
+   "timeout": 30000
+  },
+  {
+   "eval": "(()=>{const R=window.R={\n w:ms=>new Promise(r=>setTimeout(r,ms)),\n async until(f,ms=6000){const t=performance.now();while(performance.now()-t<ms){try{if(f())return Math.round(performance.now()-t)}catch(e){}await R.w(15)}return -1},\n p:()=>rocksy.rightPanel.controller,\n txt:s=>[...document.querySelectorAll(s)].map(e=>e.textContent),\n sec:id=>document.querySelector('.rp-section[data-id=\"'+id+'\"]'),\n snap(){const o={title:document.querySelector('.rp-title').textContent,none:!document.querySelector('.rp-none').hidden};for(const id of ['outline','properties','tags','linksIn','linksOut','info']){const s=R.sec(id);o[id]=s.hidden?'absent':[...s.querySelector('.rp-content').children].slice(0,12).map(e=>e.textContent)}return o},\n focus:()=>document.activeElement&&document.activeElement.className,\n line(){const s=rocksy.focused.view.state;const l=s.doc.lineAt(s.selection.main.head);return [l.number,l.text.slice(0,60)]},\n rows:()=>R.txt('.rp-h'),\n clickRow(text,n=0){const r=[...document.querySelectorAll('.rp-h')].filter(e=>e.textContent===text)[n];r.click();return !!r},\n open:rel=>rocksy.openPath(rocksyMock.root+'\\\\'+rel),\n};return 'ok'})()"
+  },
+  {
+   "eval": "(async()=>{await R.w(600);return JSON.stringify({panel:rocksy.rightPanel===null, hidden:document.getElementById('rightpanel').hidden, calls:rocksyMock.calls.filter(c=>/backlinks|outgoing|file_tags/i.test(c)), ribbon:document.getElementById('rb-links').className, sidebarTabs:[...document.querySelectorAll('.sb-tabs button')].map(b=>b.dataset.tab)})})()",
+   "save": "closedAtStart"
+  },
+  {
+   "eval": "(()=>{rocksy.focused.view.focus();return 1})()"
+  },
+  {
+   "key": "b",
+   "mods": "ctrl+shift"
+  },
+  {
+   "wait": "rocksy.rightPanel && document.querySelector('.rp-h') && document.querySelector('.lk-out') && document.querySelector('.rp-tag')",
+   "timeout": 8000
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "eval": "(async()=>{return JSON.stringify({focus:R.focus(), snap:R.snap(), rows:R.rows(), width:document.getElementById('rightpanel').offsetWidth, editor:rocksy.focused.el.offsetWidth, status:document.querySelector('#statusbar span:nth-child(5)').textContent, csp:window.rocksyCsp})})()",
+   "save": "openedByShortcut"
+  },
+  {
+   "shot": "rp-open.png"
+  },
+  {
+   "eval": "(async()=>{const v=rocksy.focused.view;rocksy.lat;const before=R.rows().length;v.dispatch({changes:{from:v.state.doc.length,insert:'\\n\\nTitre souligné\\n---\\n\\n## Doublon\\n\\ntexte #nouveau/tag\\n\\n## Doublon\\n\\n```\\n# pas un titre\\n```\\n'}});const at0=R.rows().length;await R.w(120);const at120=R.rows().length;await R.until(()=>R.rows().includes('Doublon'));await R.w(200);return JSON.stringify({before,at0,at120,rows:R.rows(),tags:R.txt('.rp-tag'),info:R.txt('.rp-info .rp-prop'),status:rocksy.st.words.textContent,dirty:rocksy.activeDoc().dirty})})()",
+   "save": "unsavedEdits"
+  },
+  {
+   "eval": "(async()=>{const out={};R.clickRow('Doublon',1);await R.w(150);out.second=R.line();out.focus=R.focus();R.clickRow('Doublon',0);await R.w(150);out.first=R.line();R.clickRow('Titre souligné');await R.w(150);out.setext=R.line();out.flash=!!document.querySelector('.cm-lp-flash');const v=rocksy.focused.view;v.dispatch({changes:{from:0,insert:'avant\\n\\n\\n'}});R.clickRow('Doublon',1);await R.w(100);out.afterEditNotYetShown=R.line();v.dispatch({changes:{from:0,to:8}});await R.w(500);return JSON.stringify(out)})()",
+   "save": "outlineClicks"
+  },
+  {
+   "click": ".rp-l2"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "JSON.stringify({line:R.line(),focus:R.focus()})",
+   "save": "realMouseClickOnRow"
+  },
+  {
+   "click": ".rp-section[data-id=\"info\"] .rp-sec"
+  },
+  {
+   "sleep": 100
+  },
+  {
+   "eval": "JSON.stringify({focus:R.focus(),folded:R.p().sections.info.folded,stored:localStorage.getItem('rocksy.fileInfoFold')})",
+   "save": "headerClickKeepsFocus"
+  },
+  {
+   "click": ".rp-section[data-id=\"info\"] .rp-sec"
+  },
+  {
+   "eval": "(async()=>{await R.until(()=>!rocksy.activeDoc().dirty,8000);const m0=rocksy.activeDoc().mtimeMs;const t0=R.txt('.rp-info .rp-prop');const v=rocksy.focused.view;v.dispatch({changes:{from:v.state.doc.length,insert:'\\nVoir [[Journal]].\\n'}});const outBefore=rocksy.metrics.outgoing;await rocksy.save(rocksy.activeDoc());await R.w(700);return JSON.stringify({m0,m1:rocksy.activeDoc().mtimeMs,infoBefore:t0,infoAfter:R.txt('.rp-info .rp-prop'),outBefore,outAfter:rocksy.metrics.outgoing})})()",
+   "save": "infoBeforeAndAfterSave"
+  },
+  {
+   "click": ".rp-tag[data-tag=\"demo/apercu\"]"
+  },
+  {
+   "wait": "rocksy.sidebar && rocksy.sidebar.tab==='tags' && document.querySelector('.frag')",
+   "timeout": 6000
+  },
+  {
+   "eval": "(async()=>{await R.w(200);return JSON.stringify({active:R.txt('.tag-row.is-active'),mode:R.txt('.tags-mode .is-on'),head:R.txt('.frag-head')})})()",
+   "save": "tagClickVault"
+  },
+  {
+   "eval": "(async()=>{await rocksy.openPath(rocksyMock.outside);await R.until(()=>R.rows().includes('Fichier hors vault'));await R.w(300);return JSON.stringify(R.snap())})()",
+   "save": "outsideVault"
+  },
+  {
+   "click": ".rp-tag[data-tag=\"horsvault\"]"
+  },
+  {
+   "eval": "(async()=>{await R.w(500);return JSON.stringify({mode:R.txt('.tags-mode .is-on'),head:R.txt('.frag-head'),frags:document.querySelectorAll('.frag').length,paths:R.txt('.frag-path span:first-child')})})()",
+   "save": "tagClickOutside"
+  },
+  {
+   "shot": "rp-outside.png"
+  },
+  {
+   "eval": "(async()=>{await R.open('00__DEMO\\\\Carte.canvas');await R.w(500);return JSON.stringify(R.snap())})()",
+   "save": "canvas"
+  },
+  {
+   "eval": "(async()=>{await R.open('_ASSETS\\\\schema.png');await R.w(500);return JSON.stringify(R.snap())})()",
+   "save": "image"
+  },
+  {
+   "eval": "(async()=>{await rocksy.openPath('C:\\\\Temp\\\\Notes\\\\memo.txt');await R.w(500);return JSON.stringify(R.snap())})()",
+   "save": "textFileOutside"
+  },
+  {
+   "eval": "(async()=>{await R.open('00__DEMO\\\\absente.md');await R.w(500);return JSON.stringify(R.snap())})()",
+   "save": "failedLoad"
+  },
+  {
+   "eval": "(async()=>{const t=performance.now();await rocksy.openPath(rocksyMock.bigPath);const opened=Math.round(performance.now()-t);const done=await R.until(()=>rocksy.metrics.outlineComplete===1&&document.querySelector('.rp-h')&&R.p().sections.outline.body.complete,15000);await R.w(200);return JSON.stringify({openMs:opened,completeAfterMs:done,rows:rocksy.metrics.outlineRows,extractMs:rocksy.metrics.outlineMs,slices:rocksy.metrics.outlineSlices||0,inDom:document.querySelectorAll('.rp-h').length,title:document.querySelector('.rp-title').textContent})})()",
+   "save": "largeNote"
+  },
+  {
+   "eval": "(async()=>{const rs=[...document.querySelectorAll('.rp-h')];const last=rs[rs.length-1];const text=last.textContent;last.click();await R.w(300);return JSON.stringify({text,line:R.line()})})()",
+   "save": "largeNoteLastHeading"
+  },
+  {
+   "eval": "(async()=>{for(const d of rocksy.docs()){await rocksy.closeDoc(d)}await R.w(400);return JSON.stringify({docs:rocksy.docs().length,snap:R.snap(),rows:R.rows().length,links:R.txt('.lk-out, .sr-match').length,treeActive:document.querySelectorAll('.tree-row.is-active').length})})()",
+   "save": "lastTabClosed"
+  },
+  {
+   "shot": "rp-empty.png"
+  },
+  {
+   "eval": "(async()=>{await R.open('00__DEMO\\\\Journal.md');await R.w(400);const one=R.snap().title;rocksy.splitRight();await R.w(300);const emptyPane=R.snap();rocksy.setFocused(rocksy.panes[0]);await R.w(300);const back=R.snap().title;rocksy.setFocused(rocksy.panes[1]);await R.w(200);const again=R.snap().none;await R.open('00__DEMO\\\\Callouts.md');await R.w(400);const second=R.snap().title;rocksy.setFocused(rocksy.panes[0]);await R.w(300);const first=R.snap().title;rocksy.setFocused(rocksy.panes[1]);await R.w(300);await rocksy.closeDoc(rocksy.activeDoc());await R.w(400);return JSON.stringify({one,emptyPane,back,again,second,first,afterRemovalPanes:rocksy.panes.length,afterRemoval:R.snap().title,rows:R.rows()})})()",
+   "save": "panes"
+  },
+  {
+   "eval": "(async()=>{await R.open('00__DEMO\\\\Journal.md');await R.w(300);const v=rocksy.focused.view;const x='<img src=x onerror=\"window.__pwn=1\">';v.dispatch({changes:{from:0,to:v.state.doc.length,insert:'---\\n'+x+': '+x+'\\nl:\\n  - '+x+'\\n---\\n\\n# '+x+'\\n\\n[['+x+'|'+x+']] #a\\n'}});await rocksy.save(rocksy.activeDoc());await R.w(900);return JSON.stringify({snap:R.snap(),imgs:document.querySelectorAll('#rightpanel img').length,pwn:!!window.__pwn,csp:window.rocksyCsp})})()",
+   "save": "hostile"
+  },
+  {
+   "shot": "rp-hostile.png"
+  },
+  {
+   "eval": "(async()=>{R.p().toggle('linksIn');R.p().toggle('linksOut');R.p().toggle('outline');rocksy.setRightPanelWidth(5000,false);const max=document.getElementById('rightpanel').offsetWidth;rocksy.setRightPanelWidth(10,false);const min=document.getElementById('rightpanel').offsetWidth;await rocksy.showSidebar('files');rocksy.closeRightPanel();const closed=document.getElementById('rightpanel').hidden;const c0=rocksyMock.calls.filter(c=>/backlinks|outgoing|file_tags/i.test(c)).length;await R.open('00__DEMO\\\\Callouts.md');await R.w(600);const c1=rocksyMock.calls.filter(c=>/backlinks|outgoing|file_tags/i.test(c)).length;rocksy.runCommand('view.links');await R.w(500);return JSON.stringify({max,min,closed,callsWhileClosed:c1-c0,afterViewLinks:{open:!document.getElementById('rightpanel').hidden,inFolded:R.p().sections.linksIn.folded,outFolded:R.p().sections.linksOut.folded,outlineFolded:R.p().sections.outline.folded,title:R.snap().title}})})()",
+   "save": "closeAndViewLinks"
+  },
+  {
+   "eval": "JSON.stringify((()=>{const r=document.querySelector('.rp-resizer').getBoundingClientRect();window.__drag=[r.x+3,r.y+200];return window.__drag})())",
+   "save": "handle"
+  },
+  {
+   "eval": "(async()=>{rocksy.focused.view.focus();const el=document.querySelector('.rp-resizer');const x=window.__drag[0];el.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true,clientX:x,clientY:300}));window.dispatchEvent(new MouseEvent('mousemove',{clientX:x-150,clientY:300}));window.dispatchEvent(new MouseEvent('mouseup',{clientX:x-150,clientY:300}));await R.w(100);return JSON.stringify({width:document.getElementById('rightpanel').offsetWidth,stored:localStorage.getItem('rocksy.rightPanelWidth'),focus:R.focus()})})()",
+   "save": "dragged"
+  },
+  {
+   "key": "f",
+   "mods": "ctrl+shift"
+  },
+  {
+   "sleep": 400
+  },
+  {
+   "eval": "JSON.stringify({rightOpen:!document.getElementById('rightpanel').hidden,sidebarTab:rocksy.sidebar.tab})",
+   "save": "searchDoesNotTouchPanel"
+  },
+  {
+   "nav": "{DIST}?open=00__DEMO/Live%20Preview.md&searchdelay=300&r=2"
+  },
+  {
+   "wait": "window.rocksyReady && window.rocksy.tree && rocksyMock.searchReady",
+   "timeout": 30000
+  },
+  {
+   "eval": "(()=>{const R=window.R={\n w:ms=>new Promise(r=>setTimeout(r,ms)),\n async until(f,ms=6000){const t=performance.now();while(performance.now()-t<ms){try{if(f())return Math.round(performance.now()-t)}catch(e){}await R.w(15)}return -1},\n p:()=>rocksy.rightPanel.controller,\n txt:s=>[...document.querySelectorAll(s)].map(e=>e.textContent),\n sec:id=>document.querySelector('.rp-section[data-id=\"'+id+'\"]'),\n snap(){const o={title:document.querySelector('.rp-title').textContent,none:!document.querySelector('.rp-none').hidden};for(const id of ['outline','properties','tags','linksIn','linksOut','info']){const s=R.sec(id);o[id]=s.hidden?'absent':[...s.querySelector('.rp-content').children].slice(0,12).map(e=>e.textContent)}return o},\n focus:()=>document.activeElement&&document.activeElement.className,\n line(){const s=rocksy.focused.view.state;const l=s.doc.lineAt(s.selection.main.head);return [l.number,l.text.slice(0,60)]},\n rows:()=>R.txt('.rp-h'),\n clickRow(text,n=0){const r=[...document.querySelectorAll('.rp-h')].filter(e=>e.textContent===text)[n];r.click();return !!r},\n open:rel=>rocksy.openPath(rocksyMock.root+'\\\\'+rel),\n};return 'ok'})()"
+  },
+  {
+   "wait": "rocksy.rightPanel && document.querySelector('.lk-out')",
+   "timeout": 8000
+  },
+  {
+   "eval": "(async()=>{await R.w(400);return JSON.stringify({open:!document.getElementById('rightpanel').hidden,width:document.getElementById('rightpanel').offsetWidth,outlineFolded:R.p().sections.outline.folded,rows:R.rows().length,outlineBody:R.p().sections.outline.body.t,title:R.snap().title,ribbon:document.getElementById('rb-links').className,marks:Object.fromEntries(Object.entries(rocksy.metrics).filter(([k])=>/editorReady|editorPainted/.test(k)))})})()",
+   "save": "afterReload"
+  },
+  {
+   "eval": "(async()=>{R.p().toggle('outline');await R.w(400);const rows=R.rows().length;rocksy.closeVault();await R.w(600);return JSON.stringify({rows,snap:R.snap()})})()",
+   "save": "vaultClosed"
+  },
+  {
+   "shot": "rp-novault.png"
+  },
+  {
+   "click": ".rp-close"
+  },
+  {
+   "sleep": 200
+  },
+  {
+   "eval": "JSON.stringify({hidden:document.getElementById('rightpanel').hidden,stored:localStorage.getItem('rocksy.rightPanel')})",
+   "save": "closeButton"
+  },
+  {
+   "nav": "{DIST}?open=00__DEMO/Live%20Preview.md&searchdelay=300&r=3"
+  },
+  {
+   "wait": "window.rocksyReady && window.rocksy.tree && rocksyMock.searchReady",
+   "timeout": 30000
+  },
+  {
+   "sleep": 600
+  },
+  {
+   "eval": "JSON.stringify({panel:rocksy.rightPanel===null,calls:rocksyMock.calls.filter(c=>/backlinks|outgoing|file_tags/i.test(c)),csp:window.rocksyCsp})",
+   "save": "closedAfterReload"
+  }
+ ]
+}

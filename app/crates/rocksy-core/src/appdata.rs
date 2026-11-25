@@ -113,9 +113,10 @@ pub fn migrate_derived_data(roaming: &Path, local: &Path) -> DerivedData {
 
 /// Deletes what Rocksy derived from the vault `root` and stored in
 /// `derived_dir`: its tree snapshot, its tags and links, its full-text
-/// index. Nothing in the vault is touched, and the data of other vaults
-/// stays. Close the index of that vault first (the full-text index keeps
-/// files open). Returns the number of items deleted (0 to 3).
+/// index, the journal of its last rename or move and the backups of that
+/// journal (`ops/`). Nothing in the vault is touched, and the data of other
+/// vaults stays. Close the index of that vault first (the full-text index
+/// keeps files open). Returns the number of items deleted (0 to 5).
 ///
 /// Errors: `io` if something exists and could not be deleted (the rest is
 /// deleted anyway).
@@ -137,6 +138,13 @@ pub fn purge_vault_data(derived_dir: &Path, root: &Path) -> Result<usize> {
     let search = search_dir(derived_dir, &root);
     let result = fs::remove_dir_all(&search);
     done(search, result);
+    // The journal of the last rename or move, then its backups (a journal
+    // never names a backup that is gone).
+    let (journal, backups) = crate::moves::journal_paths(&derived_dir.join(crate::moves::OPS_DIR), &root);
+    let result = fs::remove_file(&journal);
+    done(journal, result);
+    let result = fs::remove_dir_all(&backups);
+    done(backups, result);
     match failure {
         Some(e) => Err(e),
         None => Ok(removed),
