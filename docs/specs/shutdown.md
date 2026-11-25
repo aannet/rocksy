@@ -12,7 +12,7 @@ Closing the window: no text lost, no frozen window, index persisted. Rationale: 
 1. The user closes the window; the backend does not close it and emits `close-requested`.
 2. The UI calls `close_ack` at once. Without `close_ack` within 5 s, the backend closes the app.
 3. The UI saves every modified document and waits for each save. If a save fails, a document is in conflict, or autosave is off with changes left, it asks (save / quit without saving / cancel) in an app dialog.
-4. The UI calls `quit`. The backend stops the watcher, cancels the running indexation (waits 2 s at most), persists the index, exits.
+4. The UI calls `quit`. The backend first waits for a running file operation (`docs/specs/tree-operations.md`) to end, however long it takes, and refuses new ones (`busy`); the 5 s guard of step 2 and the end of the event loop wait in the same way. It then stops the watcher, cancels the running indexation (waits 2 s at most), persists the index, exits.
 
 ## Invariants
 
@@ -28,7 +28,8 @@ Closing the window: no text lost, no frozen window, index persisted. Rationale: 
 | SH-8 | The 5 s guard, the watcher stop, the 2 s indexation cancel and the final persist are done by the backend | not covered by a unit test (the shell has none on Linux; constant `CLOSE_ACK_TIMEOUT` in `app/src-tauri/src/main.rs`). Real app: scenarios `a5-loss`, `a5-robust-x20-quit` (`app/ui/tools/app/`) |
 | SH-9 | A cancelled indexation keeps a consistent, resumable index and removes nothing; pending search changes are committed when the engine is released | `a_cancelled_pass_removes_nothing_and_leaves_a_state_that_resumes`, `pending_search_changes_are_committed_when_the_engine_is_released`, `cancelled_reconcile_keeps_a_consistent_index_and_a_loadable_checkpoint` |
 | SH-10 | The 0.2.1 integration run observed: close right after typing exits in 125 ms with the text on disk; closing during the first indexation of x20 exits in 365 ms and the next launch reloads the already indexed notes. These are observations on synthetic vaults, not tests | `runs/2026-11-23_2240_integration-audits/notes.md` sections 3 and 4 |
+| SH-11 | A running file operation ends before the process exits, whichever way the app closes; none starts once closing | `close_waits_for_the_running_operation_and_refuses_the_next_ones`, `a_panic_releases_the_lock` (`app/crates/rocksy-core/src/fsops/oplock.rs`). That `finalize` calls it first in the shell: not covered by a test (code review) |
 
 ## Code
 
-`app/ui/src/docsync.ts`, `app/ui/src/app.ts`, `app/src-tauri/src/main.rs` (`close_ack`, `quit`, `finalize`).
+`app/ui/src/docsync.ts`, `app/ui/src/app.ts`, `app/src-tauri/src/main.rs` (`close_ack`, `quit`, `finalize`), `app/crates/rocksy-core/src/fsops/oplock.rs`.

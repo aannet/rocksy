@@ -43,6 +43,8 @@ pub enum ErrorCode {
     InvalidTarget,
     /// A file operation: the known tree comes from a snapshot.
     IndexNotReady,
+    /// A file operation while another one runs, or while the app closes.
+    Busy,
 }
 
 impl ErrorCode {
@@ -58,6 +60,7 @@ impl ErrorCode {
             ErrorCode::Protected => "protected",
             ErrorCode::InvalidTarget => "invalid_target",
             ErrorCode::IndexNotReady => "index_not_ready",
+            ErrorCode::Busy => "busy",
         }
     }
 }

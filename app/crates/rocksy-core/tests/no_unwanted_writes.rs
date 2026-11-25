@@ -1,7 +1,8 @@
 //! F7: the core never writes to a vault on its own. Opening the tree,
 //! reconciling, indexing tags, reading files and managing the registry must
 //! leave every byte and every modification time of the vault untouched, and
-//! create nothing in it. The only write is `save_file` on the file asked for.
+//! create nothing in it. The only writes are `save_file` on the file asked
+//! for and the file operations, each of which changes only what it plans.
 //! The only deletion is that of Rocksy's own orphaned temporary files
 //! (`.<name>.rocksy-tmp`, older than an hour) when a vault is opened.
 
@@ -9,9 +10,10 @@ mod common;
 
 use common::{fingerprint, make_vault, TempDir};
 use rocksy_core::{
-    add_vault, clean_vault_temp_files, file_tags, list_tree, list_vaults, load_session, open_tree,
-    purge_vault_data, read_file, reconcile_tree, refresh_pass, remove_vault, save_file, save_session,
-    vault_for_path, BuildOptions, CancelToken, ChangedPaths, ErrorKind, OwnWrites, Session, TagIndex,
+    add_vault, clean_vault_temp_files, clipboard_text, create_entry, file_tags, list_tree, list_vaults,
+    load_session, open_tree, purge_vault_data, read_file, reconcile_tree, refresh_pass, remove_vault, reveal_target,
+    save_file, save_session, vault_for_path, AccessPolicy, BuildOptions, CancelToken, ChangedPaths, EntryKind,
+    ErrorKind, OpenVault, OwnWrites, Session, TagIndex,
 };
 use std::fs;
 use std::time::{Duration, SystemTime};
@@ -228,4 +230,58 @@ fn opening_a_vault_removes_only_rocksys_old_temporary_files() {
     // fingerprint).
     assert_eq!(fingerprint(&vault), expected);
     assert!(recent.exists());
+}
+
+/// One test per command of the file operations: the whole difference between
+/// before and after is the planned entry.
+fn fingerprint_of_a_command(label: &str, run: impl Fn(OpenVault<'_>, &str)) -> (Vec<String>, TempDir) {
+    let dir = TempDir::new(label);
+    make_vault(&dir, "vault");
+    let tree = list_tree(&dir.path().join("vault")).unwrap();
+    let vaults = [rocksy_core::VaultRef { path: tree.root.clone(), name: "vault".into() }];
+    let policy = AccessPolicy::new(&vaults);
+    let before = fingerprint(dir.path());
+    run(OpenVault { policy: &policy, root: Some(&tree.root), tree: Some(&tree) }, &tree.root);
+    let after = fingerprint(dir.path());
+    for (path, state) in &before {
+        assert_eq!(after.get(path), Some(state), "{path} changed or disappeared");
+    }
+    let added = after.keys().filter(|k| !before.contains_key(*k)).cloned().collect();
+    (added, dir)
+}
+
+#[test]
+fn create_note_adds_one_empty_note_and_nothing_else() {
+    let (added, dir) = fingerprint_of_a_command("f7-note", |vault, root| {
+        let parent = rocksy_core::paths::join_rel(root, "01 Travail");
+        create_entry(vault, &parent, "Neuve", EntryKind::File).unwrap();
+    });
+    assert_eq!(added, ["vault/01 Travail/Neuve.md"]);
+    assert_eq!(fs::read(dir.path().join("vault/01 Travail/Neuve.md")).unwrap(), b"");
+}
+
+#[test]
+fn create_folder_adds_one_empty_folder_and_nothing_else() {
+    let (added, _dir) = fingerprint_of_a_command("f7-folder", |vault, root| {
+        create_entry(vault, root, "Neuf", EntryKind::Folder).unwrap();
+    });
+    assert_eq!(added, ["vault/Neuf/"]);
+}
+
+#[test]
+fn reveal_path_writes_nothing() {
+    let (added, _dir) = fingerprint_of_a_command("f7-reveal", |vault, root| {
+        reveal_target(vault, root).unwrap();
+        reveal_target(vault, &rocksy_core::paths::join_rel(root, "Accueil.md")).unwrap();
+    });
+    assert!(added.is_empty(), "{added:?}");
+}
+
+#[test]
+fn copy_path_writes_nothing() {
+    let (added, _dir) = fingerprint_of_a_command("f7-copy-path", |vault, root| {
+        clipboard_text(vault, root, false).unwrap();
+        clipboard_text(vault, &rocksy_core::paths::join_rel(root, "Accueil.md"), true).unwrap();
+    });
+    assert!(added.is_empty(), "{added:?}");
 }

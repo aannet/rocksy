@@ -375,6 +375,24 @@
           "markdownDescription": "Enables the close_vault command without any pre-configured scope."
         },
         {
+          "description": "Enables the copy_path command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-copy-path",
+          "markdownDescription": "Enables the copy_path command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the create_folder command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-create-folder",
+          "markdownDescription": "Enables the create_folder command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the create_note command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-create-note",
+          "markdownDescription": "Enables the create_note command without any pre-configured scope."
+        },
+        {
           "description": "Enables the file_tags command without any pre-configured scope.",
           "type": "string",
           "const": "allow-file-tags",
@@ -439,6 +457,12 @@
           "type": "string",
           "const": "allow-remove-vault",
           "markdownDescription": "Enables the remove_vault command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the reveal_path command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-reveal-path",
+          "markdownDescription": "Enables the reveal_path command without any pre-configured scope."
         },
         {
           "description": "Enables the save_file command without any pre-configured scope.",
@@ -513,6 +537,24 @@
           "markdownDescription": "Denies the close_vault command without any pre-configured scope."
         },
         {
+          "description": "Denies the copy_path command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-copy-path",
+          "markdownDescription": "Denies the copy_path command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the create_folder command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-create-folder",
+          "markdownDescription": "Denies the create_folder command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the create_note command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-create-note",
+          "markdownDescription": "Denies the create_note command without any pre-configured scope."
+        },
+        {
           "description": "Denies the file_tags command without any pre-configured scope.",
           "type": "string",
           "const": "deny-file-tags",
@@ -577,6 +619,12 @@
           "type": "string",
           "const": "deny-remove-vault",
           "markdownDescription": "Denies the remove_vault command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the reveal_path command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-reveal-path",
+          "markdownDescription": "Denies the reveal_path command without any pre-configured scope."
         },
         {
           "description": "Denies the save_file command without any pre-configured scope.",

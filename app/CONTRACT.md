@@ -1,7 +1,7 @@
 # Interface contract
 
 Status: normative
-Last verified at: release 0.2.1 (branch kb-restructure); section "Links": branch feat/lot-d (link fidelity)
+Last verified at: release 0.2.1 (branch kb-restructure); section "Links": branch feat/lot-d (link fidelity); section "File operations" and its four commands: branch feat/lot-e2
 
 Source of truth between the Rust core (`app/crates/rocksy-core`), the Tauri glue (`app/src-tauri`) and the frontend (`app/ui`).
 Any change goes through the main session. Identifiers are in English, JSON is `camelCase`.
@@ -20,8 +20,8 @@ app/
 
 ## Hard rules
 
-- Never write into `.obsidian/`, into a `.canvas`, or next to a file outside a vault. The only write into a vault is `save_file` on a `.md` or `.markdown` (atomic: temporary file in the same folder + rename; the temporary file starts with `.`, ends with `.rocksy-tmp` and is deleted on failure).
-- Only exception: when a vault is opened (`open_vault`), Rocksy may delete its own orphaned atomic-write temporary files (name starting with `.` and ending with `.rocksy-tmp`), older than one hour, in the visible folders of the vault. Nothing else is deleted, nothing is created.
+- Never write into `.obsidian/`, into the content of a `.canvas`, or next to a file outside a vault. Writes into a vault: `save_file` on a `.md` or `.markdown` (atomic: temporary file in the same folder + rename; the temporary file starts with `.`, ends with `.rocksy-tmp` and is deleted on failure), and the file operations of the open vault (see "File operations"). Nothing in a vault is ever deleted permanently: a delete moves the item to the system trash, or is refused.
+- Only exception to the previous point: when a vault is opened (`open_vault`), Rocksy may delete its own orphaned atomic-write temporary files (name starting with `.` and ending with `.rocksy-tmp`), older than one hour, in the visible folders of the vault.
 - Rocksy's own data: never in the vault, never computed from the vault. Two folders (see "Application data"): the vault list and the session in the roaming data folder; derived and bulky data (tree snapshots, indexes) in the local data folder.
 - The web page is not trusted: every path it sends is checked by the backend (see "File access"), and no command lets it widen its own rights (see "What the page cannot do").
 - The page is served with a strict content security policy (see "Content security policy"): no inline script, no `eval`, no network connection.
@@ -36,6 +36,10 @@ app/
 | `startup_info` | — | `StartupInfo` |
 | `read_file` | `path` | `FileContent`; `invalid` if the page has no right to read this path, or beyond 50 MiB |
 | `save_file` | `path`, `text`, `expectedMtimeMs?` | `{ mtimeMs, size }`; `conflict` if the file changed on disk since `expectedMtimeMs`; `invalid` if the write is not allowed or the extension is neither `.md` nor `.markdown`; `io` if the file stays locked (the replacement is retried for about 2 s, the conflict check is redone before each attempt) |
+| `create_note` | `parent`, `name` | `CreatedEntry`: creates the empty note `<parent>/<name>.md` in the open vault (`parent`: the vault root or a visible folder; `name`: without extension). Never replaces anything: `exists` if the name is taken (case-insensitive). See "File operations" |
+| `create_folder` | `parent`, `name` | `CreatedEntry`: creates the folder `<parent>/<name>` in the open vault, same rules as `create_note` |
+| `reveal_path` | `path` | `void`: shows the vault root or a visible entry of the open vault in the system file explorer |
+| `copy_path` | `path`, `relative` | `void`: writes the absolute path (`relative: false`) or the vault-relative path with `/` (`relative: true`) of the vault root or a visible entry of the open vault to the system clipboard. The page never supplies the text |
 | `list_vaults` | — | `VaultRef[]` |
 | `add_vault` | `path` | `VaultRef[]`; `invalid` (code `not_allowed`) if `path` is neither a folder returned by `pick_folder` during this session nor an already registered vault (see "File access") |
 | `remove_vault` | `path` | `VaultRef[]`; closes the vault if it is open and deletes its derived data (tree snapshot, tag and link index, search index); touches no file of the vault |
@@ -95,6 +99,20 @@ Review of all commands (0.2.1): none lets the page obtain access it does not alr
 - `tags_list`, `tag_fragments`, `search`, `backlinks`, `outgoing_links`, `unresolved_links` only read the index of the open vault; `file_tags` reads no file (text supplied).
 - `open_external` only opens `http`, `https` and `mailto`; `log_timing` adds one bounded line to `timings.jsonl`; `startup_info` and `list_vaults` only read.
 - The page can only listen to events (`listen`/`unlisten`); it cannot emit them. Commands can only be called from the main window (capability `default`).
+- `create_note`, `create_folder` and the other file operations act only on the visible entries of the open vault and never widen a right; `reveal_path` and `copy_path` only show or copy the path of such an entry, the page never supplies the clipboard text.
+
+## File operations
+
+Rules shared by `create_note`, `create_folder` and the file operations added later; details and invariants in `docs/specs/tree-operations.md` and `docs/specs/link-update.md`.
+
+- Only in the vault open in the tree, only on the vault root or entries of the tree the backend listed (not a snapshot: `index_not_ready`). Never on the vault root as a source, a dot entry, an entry that holds `.obsidian`, a symbolic link or a junction (`protected`).
+- Names follow one rule set shared by the core and the interface (`docs/specs/tree-operations.md`, "Names"); a broken rule gives `invalid_name`. Extensions never change.
+- Nothing is ever replaced: an existing name (case-insensitive) gives `exists`. A move is a rename on the same volume, never a copy followed by a delete.
+- One operation at a time (`busy`).
+
+`reveal_path` and `copy_path` write nothing and are not subject to "one at a time"; they apply the first rule (vault root or visible entry of the listed tree, `index_not_ready` while it comes from a snapshot). A path the access policy refuses is `protected` for these four commands (never `not_allowed` or `network_path`). `not_found`: the entry is gone from disk since the listing.
+
+After `create_note` and `create_folder` the entry is in the tree only after the listing the backend then makes (`tree-updated`; the index follows): until that event, a command that names the new entry is refused (`protected`). A close request waits for a running operation to end (see "Closing").
 
 ## Content security policy
 
@@ -111,6 +129,12 @@ Review of all commands (0.2.1): none lets the page obtain access it does not alr
 | `not_allowed` | `invalid` | `read_file`, `save_file`: path outside the registered vaults and the opened files; `open_vault`, `build_tags`: folder that is not a registered vault; `add_vault`: folder not chosen in the dialog |
 | `read_only` | `invalid` | `save_file`: extension other than `.md`/`.markdown`, `.canvas`, `.obsidian/` |
 | `gone` | `conflict` | `save_file` with `expectedMtimeMs`: the file no longer exists on disk |
+| `invalid_name` | `invalid` | file operations: the name breaks a rule of "Names", or the path is too long |
+| `exists` | `conflict` | file operations: an entry with this name (case-insensitive) is already in the destination folder |
+| `protected` | `invalid` | file operations, `reveal_path`, `copy_path`: dot entry, symbolic link or junction, outside the open vault, not an entry of the listed tree (later operations also: vault root as a source, `.obsidian` inside) |
+| `invalid_target` | `invalid` | file operations: the destination is not a folder; `copy_path`: the vault root has no relative path |
+| `busy` | `conflict` | file operations: another one is running, or the application is closing |
+| `index_not_ready` | `conflict` | file operations, `reveal_path`, `copy_path`: the tree of the open vault comes from a snapshot (not listed yet) |
 
 Other errors have no `code` (malformed path, folder instead of a file, date conflict, I/O error…). The interface never recognises an error from the text of `message`.
 
@@ -176,7 +200,7 @@ After `open_vault`, the backend listens to the vault folder (dot-folders ignored
 1. The user asks to close the window (cross, Alt+F4). The window does not close by itself: the backend emits `close-requested`.
 2. The interface calls `close_ack` on receipt, to signal that it is alive. Without `close_ack` within 5 s, the backend closes the application (frozen interface or page not loaded). Repeated close requests during the wait change nothing.
 3. The interface saves all modified documents, waiting for the end of each save. If a save fails, if a document is in conflict, or if autosave is disabled and modifications remain, it asks for confirmation (save / quit without saving / cancel) in an application dialog (not `window.confirm`).
-4. When everything is saved or the user has confirmed, the interface calls `quit`. The backend stops the watcher, cancels the indexing in progress (waiting 2 s at most), persists the index, then exits. If the user cancels, the interface calls nothing and the application stays open; a new close request restarts the sequence.
+4. When everything is saved or the user has confirmed, the interface calls `quit`. The backend waits for a running file operation to end (no new one starts: `busy`; the 5 s guard of step 2 waits too), stops the watcher, cancels the indexing in progress (waiting 2 s at most), persists the index, then exits. If the user cancels, the interface calls nothing and the application stays open; a new close request restarts the sequence.
 
 ## Application data
 
@@ -198,6 +222,7 @@ type StartupInfo = {
   processStartMs: number;      // epoch ms at the start of main()
 };
 type VaultRef = { path: string; name: string };
+type CreatedEntry = { path: string };   // absolute path of the new note or folder
 type Session = { activeVault: string | null; tabs: string[]; activeTab: string | null };
 type FileContent = { path: string; text: string; mtimeMs: number; size: number; readOnly: boolean };
 type Tree = { root: string; fromSnapshot: boolean; entries: TreeEntry[] };   // sorted: folders first, case-insensitive alphabetical order
@@ -270,7 +295,8 @@ type FileChanged = { path: string; mtimeMs: number; deleted?: boolean };
 type ApiError = {
   kind: "not_found" | "not_utf8" | "conflict" | "io" | "invalid";
   message: string;             // English, for humans; never parsed by the interface
-  code?: "too_large" | "network_path" | "not_allowed" | "read_only" | "gone";  // see "Errors"
+  code?: "too_large" | "network_path" | "not_allowed" | "read_only" | "gone"
+    | "invalid_name" | "exists" | "protected" | "invalid_target" | "busy" | "index_not_ready";  // see "Errors"
 };
 ```
 

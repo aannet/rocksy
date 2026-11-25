@@ -112,6 +112,7 @@ Fix release, from three audits (security, robustness, performance). No new featu
 ## What Rocksy writes, and where
 
 - In a vault or next to a file: **only** the `.md` or `.markdown` you save (atomic write: a temporary file `.<name>.…rocksy-tmp` in the same folder, renamed immediately). Never in `.obsidian/`, never in a `.canvas`, never in any other file type.
+- Builds made after 0.2.1 also contain the commands that create an empty note or an empty folder in the open vault, without ever replacing anything. Nothing in the interface calls them yet.
 - The only possible deletion in a vault: when it opens, the `…rocksy-tmp` temporary files left by an interrupted save of Rocksy itself, if they are more than one hour old.
 - `%APPDATA%\dev.rocksy.app\` (follows a roaming profile): vault list, last session, list of files opened outside a vault (`opened.json`), timings log (`timings.jsonl`, no note content).
 - `%LOCALAPPDATA%\dev.rocksy.app\` (stays on the machine): tree snapshots, tag and link indexes, search index. The search index contains the text of your notes: treat this folder like your notes if you back it up or share it.
