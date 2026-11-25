@@ -3,6 +3,7 @@ import type {
   ApiError,
   BackendEvents,
   ApplyResult,
+  CopyResult,
   CreatedEntry,
   FileContent,
   FileOpJournal,
@@ -33,6 +34,8 @@ export interface Backend {
   revealPath(path: string): Promise<void>;
   /** The backend puts the absolute or vault-relative path of the entry in the clipboard (`copy_path`). */
   copyPath(path: string, relative: boolean): Promise<void>;
+  /** Copies a visible entry into `destParent` under `name`, its full name; never replaces anything (`copy_entry`). */
+  copyEntry(source: string, destParent: string, name: string): Promise<CopyResult>;
   /** Plans the rename (same `destParent`) or move of a visible entry, with the rewrite of its links; writes nothing (`plan_move`). */
   planMove(source: string, destParent: string, name: string): Promise<MovePlan>;
   /** Applies the plan the backend kept (`apply_plan`); `plan_stale` when it is not that plan any more. */
@@ -134,6 +137,7 @@ function tauriBackend(): Backend {
     createFolder: (parent, name) => call("create_folder", { parent, name }),
     revealPath: (path) => call("reveal_path", { path }),
     copyPath: (path, relative) => call("copy_path", { path, relative }),
+    copyEntry: (source, destParent, name) => call("copy_entry", { source, destParent, name }),
     planMove: (source, destParent, name) => call("plan_move", { source, destParent, name }),
     applyPlan: (planId) => call("apply_plan", { planId }),
     fileOpJournal: (vault) => call("file_op_journal", { vault }),

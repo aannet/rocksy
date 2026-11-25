@@ -1,0 +1,675 @@
+{
+ "app": {
+  "dataDir": "{IT}\\data-i-copy",
+  "args": []
+ },
+ "before": [
+  {
+   "py": "rmtree",
+   "path": "{IT}\\ic"
+  },
+  {
+   "py": "rmtree",
+   "path": "{IT}\\ic-outside"
+  },
+  {
+   "py": "rmtree",
+   "path": "{IT}\\data-i-copy"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ic\\Note.md",
+   "text": "# Note\n\nVers [[Autre]] et [l](Dossier/a.md). #copie\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ic\\Autre.md",
+   "text": "# Autre\n\n[[Note]]\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ic\\Plan.canvas",
+   "text": "{\"nodes\":[{\"id\":\"1\",\"type\":\"file\",\"file\":\"Note.md\",\"x\":0,\"y\":0,\"width\":300,\"height\":200}],\"edges\":[]}\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ic\\Dossier\\a.md",
+   "text": "a [[Note]]\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ic\\Dossier\\sub\\b.md",
+   "text": "b\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ic\\Dossier\\.cache",
+   "text": "dot file\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ic\\Dossier\\.hidden\\x.md",
+   "text": "dot folder\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ic\\Cible\\keep.md",
+   "text": "keep\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ic\\Imbrique\\.obsidian\\app.json",
+   "text": "{}\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ic\\Imbrique\\n.md",
+   "text": "n\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ic\\Piege\\p.md",
+   "text": "p\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ic\\.obsidian\\app.json",
+   "text": "{\"a\":1}\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ic\\Dossier\\image.bin",
+   "hex": "000102ff0d0a00efbbbf10"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\ic-outside\\secret.md",
+   "text": "secret\n"
+  },
+  {
+   "py": "junction",
+   "path": "{IT}\\ic\\Piege\\lien",
+   "target": "{IT}\\ic-outside"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\ic",
+   "save": "v0",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\ic-outside",
+   "save": "o0",
+   "folders": true,
+   "mtimes": true
+  }
+ ],
+ "steps": [
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 20000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "T.addVault(T.it('ic'))",
+   "save": "treeEntries"
+  },
+  {
+   "wait": "rocksy.indexEvents.some(e=>!e.fromCache&&e.searchReady)",
+   "timeout": 60000
+  },
+  {
+   "eval": "rocksy.showSidebar('files').then(()=>1)"
+  },
+  {
+   "sleep": 3000
+  },
+  {
+   "eval": "(()=>{const sb=()=>rocksy.sidebar;\nwindow.__row=(rel)=>{const s=sb();for(let i=rel.indexOf('/');i>=0;i=rel.indexOf('/',i+1))s.expanded.add(rel.slice(0,i));s.flatten();const i=s.rows.findIndex(r=>r.path===rel);if(i<0)return -1;const y=i*26,t=s.treeEl;if(y<t.scrollTop||y+26>t.scrollTop+t.clientHeight)t.scrollTop=Math.max(0,y-100);s.renderedFrom=-1;s.renderRows();document.querySelectorAll('#t-row').forEach(e=>e.removeAttribute('id'));const e=s.sizer.querySelector('.tree-row[data-i=\"'+i+'\"]');if(!e)return -1;e.id='t-row';return i};\nwindow.__rel=(p)=>p&&p.slice(rocksy.vaultRoot.length+1).replace(/\\\\/g,'/');\nwindow.__st=()=>{const s=sb(),c=rocksy.fileOps.clipboard,m=document.querySelector('.ctx-menu');return {menu:m&&[...m.children].map(b=>b.textContent),clipboard:c&&{mode:c.mode,path:__rel(c.path)},rows:s.rows.map(r=>r.path),active:rocksy.activeDoc()?__rel(rocksy.activeDoc().path):null,toast:document.querySelector('.st-toast').textContent,dialog:document.querySelector('.dialog')&&document.querySelector('.dialog').textContent}};\nconst g=(window.__g=[]);const b=rocksy.backend,c=b.copyEntry;b.copyEntry=async(...x)=>{try{const r=await c(...x);g.push({source:__rel(x[0]),into:__rel(x[1])||'',name:x[2],result:{...r,path:__rel(r.path)}});return r}catch(e){g.push({source:__rel(x[0]),into:__rel(x[1])||'',name:x[2],error:e.code||e.kind,message:e.message});throw e}};\nreturn true})()"
+  },
+  {
+   "eval": "__row(\"Note.md\")"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(\"Note.md\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "S1_menu"
+  },
+  {
+   "shot": "i-menu-file.png",
+   "settle": 300
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.duplicate\"]"
+  },
+  {
+   "eval": "T.wait(()=>rocksy.tree.entries.some(e=>e.path===\"Note 1.md\"),20000)",
+   "save": "S1"
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "__st()",
+   "save": "S1_state"
+  },
+  {
+   "eval": "__row(\"Note.md\")"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(\"Note.md\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.duplicate\"]"
+  },
+  {
+   "eval": "T.wait(()=>rocksy.tree.entries.some(e=>e.path===\"Note 2.md\"),20000)",
+   "save": "S2"
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "__st()",
+   "save": "S2_state"
+  },
+  {
+   "shot": "i-duplicated.png",
+   "settle": 300
+  },
+  {
+   "eval": "__row(\"Note.md\")"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(\"Note.md\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.copy\"]"
+  },
+  {
+   "eval": "__st()",
+   "save": "S3_copied"
+  },
+  {
+   "eval": "__row(\"Cible\")"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(\"Cible\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "S3_menu"
+  },
+  {
+   "shot": "i-menu-paste.png",
+   "settle": 300
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.paste\"]"
+  },
+  {
+   "eval": "T.wait(()=>rocksy.tree.entries.some(e=>e.path===\"Cible/Note.md\"),20000)",
+   "save": "S3"
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "__st()",
+   "save": "S3_state"
+  },
+  {
+   "eval": "__row(\"Cible/keep.md\")"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(\"Cible/keep.md\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.paste\"]"
+  },
+  {
+   "eval": "T.wait(()=>rocksy.tree.entries.some(e=>e.path===\"Cible/Note 1.md\"),20000)",
+   "save": "S4"
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "__st()",
+   "save": "S4_state"
+  },
+  {
+   "eval": "__row(\"Dossier\")"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(\"Dossier\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "S5_menu"
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.duplicate\"]"
+  },
+  {
+   "eval": "T.wait(()=>rocksy.tree.entries.some(e=>e.path===\"Dossier 1\"),20000)",
+   "save": "S5"
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "__st()",
+   "save": "S5_state"
+  },
+  {
+   "eval": "__row(\"Plan.canvas\")"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(\"Plan.canvas\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.duplicate\"]"
+  },
+  {
+   "eval": "T.wait(()=>rocksy.tree.entries.some(e=>e.path===\"Plan 1.canvas\"),20000)",
+   "save": "S6"
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "__st()",
+   "save": "S6_state"
+  },
+  {
+   "eval": "__row(\"Plan.canvas\")"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(\"Plan.canvas\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.copy\"]"
+  },
+  {
+   "eval": "__row(\"Cible\")"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(\"Cible\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.paste\"]"
+  },
+  {
+   "eval": "T.wait(()=>rocksy.tree.entries.some(e=>e.path===\"Cible/Plan.canvas\"),20000)",
+   "save": "S7"
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "__st()",
+   "save": "S7_state"
+  },
+  {
+   "eval": "__row(\"Dossier\")"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(\"Dossier\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.copy\"]"
+  },
+  {
+   "eval": "__row(\"Cible\")"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(\"Cible\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.paste\"]"
+  },
+  {
+   "eval": "T.wait(()=>rocksy.tree.entries.some(e=>e.path===\"Cible/Dossier\"),20000)",
+   "save": "S8"
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "__st()",
+   "save": "S8_state"
+  },
+  {
+   "eval": "(()=>{const s=rocksy.sidebar;s.expanded.clear();s.flatten();s.treeEl.scrollTop=0;s.renderedFrom=-1;s.renderRows();return 1})()"
+  },
+  {
+   "eval": "(()=>{const r=rocksy.sidebar.vaultBtn||document.querySelector('.vault-btn');r.id='t-vault';return 1})()"
+  },
+  {
+   "click": "#t-vault",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "eval": "__st()",
+   "save": "S9_menu"
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.paste\"]"
+  },
+  {
+   "eval": "T.wait(()=>rocksy.tree.entries.some(e=>e.path===\"Dossier 2\"),20000)",
+   "save": "S9"
+  },
+  {
+   "sleep": 700
+  },
+  {
+   "eval": "__st()",
+   "save": "S9_state"
+  },
+  {
+   "sleep": 3000
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\ic",
+   "save": "s1",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "s1",
+   "save": "copies_diff"
+  },
+  {
+   "eval": "__row(\"Dossier\")"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(\"Dossier\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.copy\"]"
+  },
+  {
+   "eval": "__row(\"Dossier/sub\")"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(\"Dossier/sub\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.paste\"]"
+  },
+  {
+   "sleep": 1200
+  },
+  {
+   "eval": "__st()",
+   "save": "R1_into_itself"
+  },
+  {
+   "eval": "__row(\"Piege\")"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(\"Piege\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.duplicate\"]"
+  },
+  {
+   "sleep": 1200
+  },
+  {
+   "eval": "__st()",
+   "save": "R2_junction"
+  },
+  {
+   "eval": "__row(\"Imbrique\")"
+  },
+  {
+   "sleep": 250
+  },
+  {
+   "eval": "__row(\"Imbrique\")"
+  },
+  {
+   "click": "#t-row",
+   "button": "right"
+  },
+  {
+   "wait": "!!document.querySelector('.ctx-menu')",
+   "timeout": 8000
+  },
+  {
+   "click": ".ctx-menu button[data-id=\"file.duplicate\"]"
+  },
+  {
+   "sleep": 1200
+  },
+  {
+   "eval": "__st()",
+   "save": "R3_nested_vault"
+  },
+  {
+   "shot": "i-refusal.png",
+   "settle": 300
+  },
+  {
+   "eval": "(async()=>{const r=rocksy.vaultRoot,j=(...p)=>[r,...p].join('\\\\');const cases={exists:[j('Note.md'),r,'Autre.md'],existsCase:[j('Note.md'),r,'AUTRE.MD'],extension:[j('Note.md'),r,'Note.txt'],reserved:[j('Note.md'),r,'CON.md'],forbidden:[j('Note.md'),r,'a?.md'],dotName:[j('Note.md'),r,'.x.md'],rootSource:[r,j('Cible'),'x'],obsidianSource:[j('.obsidian'),r,'conf'],obsidianDest:[j('Note.md'),j('.obsidian'),'x.md'],outside:[j('Note.md'),T.it('ic-outside'),'x.md'],throughJunction:[j('Piege','lien','secret.md'),r,'secret.md'],junctionDest:[j('Note.md'),j('Piege','lien'),'x.md'],intoFile:[j('Note.md'),j('Autre.md'),'x.md'],intoItself:[j('Dossier'),j('Dossier','sub'),'Dossier'],missing:[j('Absent.md'),r,'x.md']};const out={};for(const[k,[source,destParent,name]]of Object.entries(cases)){try{await T.inv('copy_entry',{source,destParent,name});out[k]='ACCEPTED'}catch(e){out[k]=e.code||e.kind}}return out})()",
+   "save": "R4_commands"
+  },
+  {
+   "sleep": 3000
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\ic",
+   "save": "s2",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "s1",
+   "b": "s2",
+   "save": "refusals_diff"
+  },
+  {
+   "py": "diff",
+   "a": "v0",
+   "b": "s2",
+   "save": "total_diff"
+  },
+  {
+   "py": "hash",
+   "dir": "{IT}\\ic-outside",
+   "save": "o1",
+   "folders": true,
+   "mtimes": true
+  },
+  {
+   "py": "diff",
+   "a": "o0",
+   "b": "o1",
+   "save": "outside_diff"
+  },
+  {
+   "eval": "JSON.parse(JSON.stringify(__g))",
+   "save": "ops"
+  },
+  {
+   "eval": "JSON.stringify(window.rocksyCsp||[])",
+   "save": "csp"
+  },
+  {
+   "py": "close",
+   "save": "closed"
+  }
+ ]
+}

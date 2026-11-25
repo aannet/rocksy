@@ -15,6 +15,7 @@
     "allow-create-folder",
     "allow-reveal-path",
     "allow-copy-path",
+    "allow-copy-entry",
     "allow-plan-move",
     "allow-apply-plan",
     "allow-file-op-journal",

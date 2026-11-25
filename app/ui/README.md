@@ -28,6 +28,7 @@ Sous Tauri, l'interface utilise l'API globale (`withGlobalTauri`) : `window.__TA
 | `src/dialog.ts` | Dialogues de l'application (fermeture avec modifications non enregistrées, saisie d'un nom) ; jamais `window.confirm` |
 | `src/contextmenu.ts` | Menu contextuel de l'arborescence : registre des entrées (chaque lot ajoute les siennes) et élément de menu |
 | `src/moveactions.ts` | Entrées « couper », « coller », « renommer » du menu et dialogue de renommage (sans DOM) |
+| `src/copyactions.ts` | Entrées « copier » et « dupliquer » du menu, collage d'une copie, dialogue de copie incomplète (sans DOM) |
 | `src/treeactions.ts`, `src/newname.ts` | Entrées « nouvelle note », « nouveau dossier », « copier le chemin », « afficher dans l'Explorateur » ; contrôle d'un nom saisi contre l'arborescence (sans DOM) |
 | `src/shortcuts.ts` | Déclarations des raccourcis de l'application, correspondance clavier, noms de touches traduits |
 | `src/shortcutsview.ts` | Liste des raccourcis (`view.shortcuts`), en lecture seule, chargée à la première ouverture |

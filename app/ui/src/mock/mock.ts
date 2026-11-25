@@ -5,7 +5,7 @@
 // URL parameters: tree=<entries> start=session|arg|fresh|novault open=<vault-relative path> delay=<factor> bigkb=<KB>
 // firstfile=0 (no `StartupInfo.firstFile`)
 import type { Backend } from "../backend";
-import type { ApiError, ApplyResult, BackendEvents, CreatedEntry, FileContent, FileOpJournal, Fragment, MovePlan, MoveWarning, Session, SkippedFile, TagCount, Tree, TreeEntry, VaultRef } from "../types";
+import type { ApiError, ApplyResult, BackendEvents, CopyResult, CreatedEntry, FileContent, FileOpJournal, Fragment, MovePlan, MoveWarning, Session, SkippedFile, TagCount, Tree, TreeEntry, VaultRef } from "../types";
 import { storeLang } from "../i18n";
 import { OPEN_KEY, writeStorage } from "../rightpanelprefs";
 import { basename, dirname, extname, isImagePath, isMarkdownPath, isNetworkPath, joinAbs, samePath, toRel } from "../paths";
@@ -70,6 +70,8 @@ export interface MockControl {
   indexReady: boolean;
   /** How long `create_note` / `create_folder` run, in ms: meanwhile another one is `busy`. */
   opDelayMs: number;
+  /** The next copy stops with an `io` error once it created this many entries (0: nothing, an error). */
+  failCopyAfter: number | null;
   /** Paths `reveal_path` was asked to show (no file explorer is started). */
   revealed: string[];
   /** Texts `copy_path` would have put in the clipboard (the real clipboard is never touched). */
@@ -371,6 +373,7 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
     savesAtQuit: null,
     indexReady: true,
     opDelayMs: 0,
+    failCopyAfter: null,
     revealed: [],
     copied: [],
     moveWarnings: [],
@@ -488,31 +491,110 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
 
   /** The new entry on "disk", then what the listing that follows tells the page. */
   function addEntry(root: string, tree: MockTree, entry: TreeEntry) {
-    const abs = joinAbs(root, entry.path);
-    const gone = deleted.delete(key(abs));
-    const others = gone ? tree.entries.filter((e) => e.path.toLowerCase() !== entry.path.toLowerCase()) : tree.entries;
-    tree.entries = sortEntries([...others, entry]);
-    if (!entry.isDir) {
-      tree.rels.push(entry.path);
-      tree.byRel.set(entry.path.toLowerCase(), entry);
-      createdNotes.add(key(abs));
-      files.set(key(abs), { text: "", mtimeMs: Math.max(Date.now(), baseMtime) });
+    addEntries(root, tree, [{ entry, file: entry.isDir ? undefined : { text: "", mtimeMs: Math.max(Date.now(), baseMtime) } }]);
+  }
+
+  /** As `addEntry` for several entries, served by one listing; `file` is the content of a file. */
+  function addEntries(root: string, tree: MockTree, added: { entry: TreeEntry; file?: MockFile }[]) {
+    const notes: { rel: string; text: string; tags: string[] }[] = [];
+    const fresh: string[] = [];
+    for (const { entry, file } of added) {
+      const abs = joinAbs(root, entry.path);
+      const gone = deleted.delete(key(abs));
+      const others = gone ? tree.entries.filter((e) => e.path.toLowerCase() !== entry.path.toLowerCase()) : tree.entries;
+      tree.entries = sortEntries([...others, entry]);
+      if (file) {
+        tree.rels.push(entry.path);
+        tree.byRel.set(entry.path.toLowerCase(), entry);
+        createdNotes.add(key(abs));
+        files.set(key(abs), file);
+        if (/\.(md|markdown)$/i.test(entry.path)) {
+          const found = scanTags(abs, file.text);
+          if (found.length) fragsByFile.set(key(abs), found);
+          notes.push({ rel: entry.path, text: file.text, tags: found.map((x) => x.tag) });
+        }
+      }
+      unlisted.add(key(abs));
+      fresh.push(key(abs));
     }
-    unlisted.add(key(abs));
     setTimeout(() => {
-      unlisted.delete(key(abs));
+      for (const k of fresh) unlisted.delete(k);
       emit("tree-updated", { root, fromSnapshot: false, entries: tree.entries });
-      if (entry.isDir || !samePath(root, indexRoot)) return;
+      if (!notes.length || !samePath(root, indexRoot)) return;
       index.setFiles(new FileIndex(tree.entries));
-      index.add(entry.path, "", []);
+      for (const n of notes) {
+        index.add(n.rel, n.text, n.tags);
+        if (n.text) noteLinks(n.rel, n.text);
+      }
+      tagCounts = null;
       linksGeneration++;
       if (control.tagsReady) {
         let occurrences = 0;
         for (const list of fragsByFile.values()) occurrences += list.length;
-        emit("tags-ready", { files: index.size, tags: counts().length, occurrences, ms: 0, fromCache: false, reread: 1, removed: 0, vault: root });
-        emit("index-ready", indexInfo(0, { reread: 1, removed: 0 }));
+        emit("tags-ready", { files: index.size, tags: counts().length, occurrences, ms: 0, fromCache: false, reread: notes.length, removed: 0, vault: root });
+        emit("index-ready", indexInfo(0, { reread: notes.length, removed: 0 }));
       }
     }, 20 * delayFactor);
+  }
+
+  // ---- copy and duplicate (docs/specs/tree-operations.md, I): same refusals, same order as the core
+
+  async function copyEntry(source: string, destParent: string, name: string): Promise<CopyResult> {
+    if (operationRunning) return fail("conflict", "another file operation is running", "busy");
+    operationRunning = true;
+    try {
+      await sleep(5);
+      if (control.opDelayMs) await new Promise((r) => setTimeout(r, control.opDelayMs));
+      if (journal && openRoot != null && samePath(journal.root, openRoot) && journal.info.state === "interrupted") return fail("conflict", "the last rename or move was interrupted", "busy");
+      const dir = listed(destParent, true);
+      const src = listed(source, false);
+      if (!src.rel) return fail("invalid", `the vault root cannot be copied: ${source}`, "protected");
+      if (!dir.isDir) return fail("invalid", `not a folder: ${destParent}`, "invalid_target");
+      const from = src.rel.toLowerCase();
+      const into = dir.rel.toLowerCase();
+      if (into === from || into.startsWith(from + "/")) return fail("invalid", `the destination is the source or inside it: ${destParent}`, "invalid_target");
+      const extension = src.isDir ? "" : extensionOf(basename(src.rel));
+      if (!src.isDir && extensionOf(name) !== extension) return fail("invalid", `the extension would change: ${name}`, "invalid_name");
+      // The stem follows the rules, and so does the whole name.
+      const stem = name.slice(0, name.length - (src.isDir ? 0 : extensionOf(name).length));
+      const reason = validateName(stem, "folder") ?? validateName(name, "folder");
+      if (reason) return fail("invalid", `invalid name (${reason}): ${name}`, "invalid_name");
+      const top = dir.rel ? `${dir.rel}/${name}` : name;
+      const tree = buildTree(dir.root);
+      const present = tree.entries.filter((e) => !deleted.has(key(joinAbs(dir.root, e.path))));
+      // A folder comes before what it holds (shorter path first).
+      const content = present
+        .filter((e) => e.path === src.rel || e.path.startsWith(src.rel + "/"))
+        .sort((a, b) => a.path.length - b.path.length);
+      const copies = content.map((e) => ({ from: joinAbs(dir.root, e.path), entry: { path: top + e.path.slice(src.rel.length), isDir: e.isDir } }));
+      if (copies.some((c) => joinAbs(dir.root, c.entry.path).length > MAX_PATH_UNITS)) return fail("invalid", `invalid name (path_too_long): ${name}`, "invalid_name");
+      if (present.some((e) => e.path.toLowerCase() === top.toLowerCase())) return fail("conflict", `an entry already exists: ${joinAbs(dir.root, top)}`, "exists");
+      if (copies.length > 10_000) return fail("invalid", "too much to copy", "too_many");
+      let count = copies.length;
+      let error: ApiError | undefined;
+      if (control.failCopyAfter != null && control.failCopyAfter < copies.length) {
+        count = control.failCopyAfter;
+        error = { kind: "io", message: "cannot copy a file (injected)" };
+        control.failCopyAfter = null;
+        if (!count) return fail(error.kind, error.message);
+      }
+      const made = copies.slice(0, count);
+      addEntries(
+        dir.root,
+        tree,
+        made.map(({ from, entry }) => {
+          if (entry.isDir) return { entry };
+          const original = load(from);
+          const image = images.get(key(from));
+          if (image) images.set(key(joinAbs(dir.root, entry.path)), image);
+          return { entry, file: { text: original?.text ?? "", size: original?.size, mtimeMs: Math.max(Date.now(), baseMtime) } };
+        }),
+      );
+      const folders = made.filter((c) => c.entry.isDir).length;
+      return { path: joinAbs(dir.root, top), files: made.length - folders, folders, skipped: 0, complete: !error, ...(error ? { error } : {}) };
+    } finally {
+      operationRunning = false;
+    }
   }
 
   // ---- rename and move (docs/specs/link-update.md, G): same refusals as the core, wikilinks rewritten by name or path
@@ -927,6 +1009,10 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
       const entry = listed(path, false);
       if (relative && !entry.rel) return fail("invalid", "the vault root has no relative path", "invalid_target");
       control.copied.push(relative ? entry.rel : entry.abs);
+    },
+    async copyEntry(source, destParent, name) {
+      control.calls.push("copy_entry");
+      return copyEntry(source, destParent, name);
     },
     async planMove(source, destParent, name) {
       control.calls.push("plan_move");

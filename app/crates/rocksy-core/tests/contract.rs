@@ -53,6 +53,24 @@ fn error_and_payload_json_shapes() {
         serde_json::to_value(rocksy_core::CreatedEntry { path: "/v/n.md".into() }).unwrap(),
         json!({"path": "/v/n.md"})
     );
+    let mut copy = rocksy_core::CopyResult {
+        path: "/v/a 1".into(),
+        files: 2,
+        folders: 1,
+        skipped: 3,
+        complete: true,
+        error: None,
+    };
+    assert_eq!(
+        serde_json::to_value(&copy).unwrap(),
+        json!({"path": "/v/a 1", "files": 2, "folders": 1, "skipped": 3, "complete": true})
+    );
+    copy.complete = false;
+    copy.error = Some(ApiError::invalid("msg").with_code(ErrorCode::TooMany));
+    let value = serde_json::to_value(&copy).unwrap();
+    assert_eq!(value["complete"], json!(false));
+    assert_eq!(value["error"], json!({"kind": "invalid", "message": "msg", "code": "too_many"}));
+    assert_eq!(serde_json::from_value::<rocksy_core::CopyResult>(value).unwrap(), copy);
     assert_eq!(serde_json::to_value(TagsProgress { done: 3, total: 9 }).unwrap(), json!({"done": 3, "total": 9}));
     assert_eq!(
         serde_json::to_value(TagsReady { files: 1, tags: 2, occurrences: 3, ms: 4 }).unwrap(),

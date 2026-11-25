@@ -1,7 +1,7 @@
 # Spec: file operations in the tree
 
 Status: normative
-Last verified at: branch feat/lot-e, 2026-11-25, E1, E2 and E (core and UI tests on Linux; E2 refusals and creations, `runs/2026-11-25_0237_lot-e2-file-commands/`, and the menu of E, `runs/2026-11-25_0324_lot-e-tree-menu/`, in the real app on a synthetic vault on local NTFS; the core tests of fsops on local NTFS at E1). I, core only (branch feat/lot-i-core, core tests on Linux and, run by hand, on local NTFS; no command, no interface). J and the rest of I are not implemented (target 0.4.0 and 0.5.0)
+Last verified at: branch feat/lot-e, 2026-11-25, E1, E2 and E (core and UI tests on Linux; E2 refusals and creations, `runs/2026-11-25_0237_lot-e2-file-commands/`, and the menu of E, `runs/2026-11-25_0324_lot-e-tree-menu/`, in the real app on a synthetic vault on local NTFS; the core tests of fsops on local NTFS at E1). I (branch feat/lot-i, 2026-11-25): core, command, mock and interface, core and UI tests on Linux and a real-app scenario on a synthetic vault on local NTFS (`runs/2026-11-25_0516_lot-i-copy/`). J is not implemented (target 0.5.0)
 
 ## Scope
 
@@ -9,7 +9,7 @@ The vault writes started from the file tree: new note, new folder, show in the f
 
 Rationale: `docs/decisions/0027-file-operations-in-the-vault.md` (which amends `docs/decisions/0003-vault-read-only-own-registry.md` and `docs/decisions/0012-markdown-only-saves-and-line-endings.md`) and `docs/decisions/0028-link-fidelity-and-rewrite-on-rename.md`. Input: `docs/handoffs/2026-11-25_acceptance-feedback-0.2.1.md` (sections 2, 5.2, 9).
 
-E1 (core primitives and the UI name rules), E2 (the four commands), E (the tree menu, the name dialog and the actions that call them), G (rename, cut and paste with link rewrite: commands, shell, interface state in `app/ui/src/fileops.ts`, tree menu entries in `app/ui/src/moveactions.ts`, and with it the shared "Open documents" and "Retargeting" rules, using `DocSync.suspend` and `DocSync.resume` in `app/ui/src/docsync.ts` and the shell hooks of `app/src-tauri/src/main.rs`) and the core part of I (`copy_entry` in the core, no command) are implemented; nothing else here is. Each lot adds the contract text given in its section to `app/CONTRACT.md`, in the same commit as its code. E2, the first lot with a vault write, replaced rule 2 of `AGENTS.md` with the text of ADR 0027.
+E1 (core primitives and the UI name rules), E2 (the four commands), E (the tree menu, the name dialog and the actions that call them), G (rename, cut and paste with link rewrite: commands, shell, interface state in `app/ui/src/fileops.ts`, tree menu entries in `app/ui/src/moveactions.ts`, and with it the shared "Open documents" and "Retargeting" rules, using `DocSync.suspend` and `DocSync.resume` in `app/ui/src/docsync.ts` and the shell hooks of `app/src-tauri/src/main.rs`) and I (copy and duplicate: the command `copy_entry`, the entries of `app/ui/src/copyactions.ts`) are implemented; J is not. Each lot adds the contract text given in its section to `app/CONTRACT.md`, in the same commit as its code. E2, the first lot with a vault write, replaced rule 2 of `AGENTS.md` with the text of ADR 0027.
 
 ## Lots
 
@@ -149,7 +149,7 @@ New stable codes (ADR 0016: the interface reacts to `code`, never to `message`).
 | `busy` | `conflict` | another file operation is running, or an interrupted journal waits for a decision | E2 |
 | `index_not_ready` | `conflict` | the tree comes from a snapshot, or (rename and move) the index is not reconciled | E2 |
 | `plan_stale` | `conflict` | the plan expired, was replaced, or the vault changed since it was computed | G |
-| `too_many` | `invalid` | the operation exceeds a size cap of this spec or of the link-update spec | G (in the core `ErrorCode` since F; also returned by `copy_entry`, core part of I) |
+| `too_many` | `invalid` | the operation exceeds a size cap of this spec or of the link-update spec | G (in the core `ErrorCode` since F; also returned by `copy_entry`, I) |
 | `trash_unavailable` | `io` | no system trash for this item: unsupported platform, volume without a recycle bin, or the shell would have deleted it permanently | J |
 
 Existing codes keep their meaning; `gone` is also returned by `save_file` for a tombstoned path (E1, wired by G and J).
@@ -324,7 +324,7 @@ Status: implemented.
 
 - Opened by a right click on a tree row, or on the empty area below the rows or the vault name above them (the vault root). Single selection: it acts on the row clicked, which is highlighted while the menu is open. The row clicked is the entry shown under the pointer, also when a listing arrived since the last render (the rows not yet redrawn): the menu then acts on that entry if the new tree still lists it, and opens nothing if not. The browser's own menu is not shown on the tree, nor on the vault name; the filter field keeps it. A context menu event that is not a right click (menu key, `Shift+F10`) opens nothing. No menu while the tree shown is not the one of the current vault.
 - An application element (not a native menu), escaped text only, positioned at the pointer and kept inside the window. Closes on Escape, a click outside, a scroll of the tree, the window losing focus, a vault change, and a `tree-updated` that no longer lists its entry; also when the focus moves elsewhere (a picker, a search field) and when another tab of the side panel is shown. Up and Down move between items (wrapping), Enter runs one; focus returns to the tree row afterwards (to the vault name when opened from it, to the tree when the row is gone), except after a click outside or a move of the focus, which keeps it. No new application shortcut is added; the keys of the menu and of the name dialog appear in the shortcut list (KS-3 of `docs/specs/keyboard-shortcuts.md`).
-- Items are registered by each lot in the registry of `app/ui/src/contextmenu.ts`, so G, I and J add items without editing E's code paths: a module of the lot returns its entries (`id`, `order`, `label`, the kinds of target `on`, an optional `visible`, `run`), as `app/ui/src/treeactions.ts` (E) and `app/ui/src/moveactions.ts` (G) do, and the sidebar adds them to the registry. The `order` values follow the table below, with gaps (New note 10, New folder 20, Copy path 80, Copy relative path 90, Show in the file explorer 100; Cut to Duplicate go between 30 and 70: Cut 30, Paste 50 and Rename 60 are used by G, 40 and 70 are left for Copy and Duplicate; Move to trash after 100). An item of a lot not merged is absent, not disabled, and so is Paste while the clipboard holds nothing to paste.
+- Items are registered by each lot in the registry of `app/ui/src/contextmenu.ts`, so G, I and J add items without editing E's code paths: a module of the lot returns its entries (`id`, `order`, `label`, the kinds of target `on`, an optional `visible`, `run`), as `app/ui/src/treeactions.ts` (E), `app/ui/src/moveactions.ts` (G) and `app/ui/src/copyactions.ts` (I) do, and the sidebar adds them to the registry. The `order` values follow the table below, with gaps (New note 10, New folder 20, Copy path 80, Copy relative path 90, Show in the file explorer 100; Cut to Duplicate go between 30 and 70: Cut 30, Paste 50 and Rename 60 are used by G, Copy 40 and Duplicate 70 by I; Move to trash after 100). An item of a lot not merged is absent, not disabled, and so is Paste while the clipboard holds nothing to paste.
 
 | Item (French label) | Root | Folder | File | Lot |
 |---|---|---|---|---|
@@ -369,7 +369,7 @@ Tests: Vitest with the mock (`app/ui/tests/treemenu.test.ts`: menu model, menu e
 
 ## I: copy and paste, duplicate
 
-Status: the core part is implemented (`app/crates/rocksy-core/src/fsops/copy.rs`). The command, the shell code, the contract text, the mock and the interface are not.
+Status: implemented (core `app/crates/rocksy-core/src/fsops/copy.rs`, command `copy_entry`, mock, interface `app/ui/src/copyactions.ts`).
 
 ### Command
 
@@ -389,7 +389,7 @@ Status: the core part is implemented (`app/crates/rocksy-core/src/fsops/copy.rs`
 - A file whose size or modification time changed while it was read is not published (`io`).
 - Not copied: timestamps (E1), alternate data streams, file attributes and permissions.
 - Copied notes are not rewritten: a relative Markdown link in a copy placed in another folder may stop resolving, as in Obsidian.
-- A copy whose name already exists elsewhere in the vault can take over links that resolve by name (shortest path first, `docs/decisions/0009-link-resolution-obsidian-style.md`). Not detected in this version; stated in `docs/status.md` and `release/README.md` by I.
+- A copy whose name already exists elsewhere in the vault can take over links that resolve by name (shortest path first, `docs/decisions/0009-link-resolution-obsidian-style.md`). Not detected in this version; stated in `docs/status.md` and `release/README.md`.
 
 ### Core API
 
@@ -398,19 +398,24 @@ pub const MAX_COPY_ENTRIES: usize = 10_000;
 pub const MAX_COPY_BYTES: u64 = 2 << 30;
 pub struct CopyResult { pub path: String, pub files: u32, pub folders: u32, pub skipped: u32, pub complete: bool, pub error: Option<ApiError> }
 pub fn copy_entry(vault: OpenVault<'_>, source: &str, dest_parent: &str, name: &str) -> Result<CopyResult>;
+pub fn run_copy(ops: &OperationLock, ops_dir: &Path, vault: OpenVault<'_>, source: &str, dest_parent: &str, name: &str, refresh: &mut dyn FnMut(&str)) -> Result<CopyResult>;
 pub fn free_copy_name<'a>(name: &str, kind: EntryKind, siblings: impl IntoIterator<Item = &'a str>, keep_if_free: bool) -> String;
 ```
 
-The command takes the `OperationLock` around `copy_entry` and, like every mutating command, answers `busy` while an interrupted move journal exists ("Where operations apply"; `copy_entry` itself checks neither), then posts a refresh with unknown changes, also after a partial copy (to be written with the command). Order of the checks in `copy_entry`: a vault open, `check_write` for the destination folder, a listed tree, `check_read` for the source, the guards of the source and of the destination folder, the name (rules, extension, target, length, free), `check_write` for the new path, then the content of a folder (caps, names and lengths inside). `free_copy_name` is the numbering rule below, for reference and tests: no command calls it, the interface chooses the name it sends.
+The command runs `run_copy`: it takes the `OperationLock` around `copy_entry` and, like every mutating command, answers `busy` while an interrupted move journal exists ("Where operations apply"; `copy_entry` itself checks neither), then posts a refresh with unknown changes after any copy that created something, a partial one included, never after a refusal. It runs on a command thread, never waits for the main thread (a close waits for it, however long), and takes neither the save lock nor the reconciliation gate of the move service: saves go on during a long copy (a source saved meanwhile is not published, see above), and a reconciliation that runs meanwhile only sees part of the copy until the refresh that follows. No own write is recorded. Order of the checks in `copy_entry`: a vault open, `check_write` for the destination folder, a listed tree, `check_read` for the source, the guards of the source and of the destination folder, the name (rules, extension, target, length, free), `check_write` for the new path, then the content of a folder (caps, names and lengths inside). `free_copy_name` is the numbering rule below, for reference and tests: no command calls it, the interface chooses the name it sends with its twin `freeCopyName` (`app/ui/src/newname.ts`); both play `app/testdata/copy_name_cases.json`.
 
 ### Interface
 
-- Copier puts `{ mode: "copy", path }` in the in-app clipboard (shared with Couper of G; cleared when the vault changes). A copied entry is not marked in the tree.
-- Coller with a copy: `copy_entry(source, target folder, name)`, where the name is the source name if free in the target folder, otherwise the first free "<stem> 1", "<stem> 2"… (extension kept; for a folder, "<name> 1"…), computed from the tree; on `exists` the next number is tried, at most 20 times. The clipboard keeps the entry (several pastes are possible).
+- Copier puts `{ mode: "copy", path }` in the in-app clipboard (shared with Couper of G; cleared when the vault changes; it follows a rename or move of its entry). A copied entry is not marked in the tree.
+- Coller with a copy: `copy_entry(source, target folder, name)`, where the name is the source name if free in the target folder, otherwise the first free "<stem> 1", "<stem> 2"… (extension kept; for a folder, "<name> 1"…), computed from the tree; on `exists` the next number is tried (the names refused count as taken, since the tree may not show them yet), at most 20 more times, then a message. Any other error stops at once with its message (`invalid_name` with the backend message as detail). The clipboard keeps the entry (several pastes are possible).
 - Dupliquer: the same in the source's own folder, always numbered.
-- After success the copy is revealed in the tree; a duplicated note is not opened. An incomplete copy shows a dialog with the number of entries copied and the reason.
+- Copy and duplicate flush no open document and retarget nothing ("Open documents"): the copy holds what is on disk, so text typed and not yet saved is not in it.
+- Nothing is sent while a rename, move or undo of this window runs, for a source or a target folder that left the tree, or from a menu of a vault no longer open.
+- After success the copy is revealed in the tree once a listing holds it (as a creation: nothing more after 15 s or if the vault changed); a duplicated note is not opened. An incomplete copy shows a dialog with the number of entries copied (files and folders), the reason chosen on the error code, and that what was copied stays; the partial copy is then revealed too.
 
-### Contract text to add (I)
+### Contract text added (I)
+
+`app/CONTRACT.md` holds the text below, with a paragraph on `copy_entry` in "File operations".
 
 ```markdown
 | `copy_entry` | `source`, `destParent`, `name` | `CopyResult`: copies a visible file or folder of the open vault into the vault root or a visible folder, under `name` (extension unchanged). Never replaces anything (`exists`); dot entries inside a folder are skipped; a link or junction inside refuses the copy (`protected`); at most 10 000 entries and 2 GiB (`too_many`). Notes are copied as they are, links are not rewritten |
@@ -435,9 +440,11 @@ type CopyResult = {
 | CP-4 | The caps are checked before anything is created | `more_than_10000_entries_create_nothing`, `more_than_2_gib_create_nothing` (Unix, sparse files) (`app/crates/rocksy-core/tests/copy_entry.rs`); `the_caps_are_checked_before_anything_is_created`, `a_file_grown_after_the_count_stops_the_copy_at_the_cap` (unit tests of `app/crates/rocksy-core/src/fsops/copy.rs`) |
 | CP-5 | A failed copy leaves no temporary file and deletes nothing it copied | `a_failure_stops_the_copy_and_deletes_nothing` (unit test); an unreadable file: `an_unreadable_file_stops_the_copy_and_what_was_copied_stays` (Unix), `a_locked_file_stops_the_copy_and_what_was_copied_stays` (Windows). A full disk: not covered by a test (simulated in E1-6) |
 | CP-6 | A copy never writes into the content of a note or a canvas (the copy is byte-identical to its source) | `a_file_of_any_kind_is_copied_byte_for_byte` (canvas, BOM and CRLF note, Latin-1, binary); `a_source_changed_during_its_copy_is_not_published` (unit test). A change that keeps size and modification time: not detected |
-| CP-7 | Paste and duplicate choose a free name from the tree and retry on `exists`, at most 20 times | the interface: not covered by a test yet. The numbering rule in the core: `copy_names_are_the_first_free_number` (unit test) |
+| CP-7 | Paste and duplicate choose a free name from the tree and retry on `exists`, at most 20 times | `gives the result of the core for every shared case`, `tries the next number on \`exists\`, at most 20 times` and the other tests of `copy, paste and duplicate against the mock` (`app/ui/tests/copy.test.ts`); the numbering rule in the core: `copy_names_are_the_first_free_number` (unit test), `shared_copy_name_cases` (`app/crates/rocksy-core/tests/copy_entry.rs`) |
+| CP-8 | The command holds the operation lock, answers `busy` while a journal is interrupted, and asks for a refresh after any copy that created something, never after a refusal | `the_command_holds_the_operation_lock_and_asks_for_a_refresh`, `a_partial_copy_asks_for_a_refresh` (Unix) (`app/crates/rocksy-core/tests/copy_entry.rs`), `an_interrupted_journal_makes_every_mutating_command_busy_until_undone_or_dismissed` (`app/crates/rocksy-core/tests/move_commands.rs`). The shell wiring (`send_refresh`, command thread): not covered by a test (real-app scenario `i-copy`) |
+| CP-9 | An incomplete copy is told to the user with the count and the reason; a duplicate is revealed and not opened; the clipboard keeps a copied entry | `shows a dialog for an incomplete copy, with the count and the reason, and reveals what was copied`, `duplicates a note under a numbered name, reveals it and does not open it`, `pastes a copied entry under its own name where it is free, numbered otherwise, and keeps the clipboard` (`app/ui/tests/copy.test.ts`); the incomplete dialog in the real app: not covered by a test |
 
-The other refusals of this section are covered by `only_visible_entries_of_the_open_vault_are_copied_into_it`, `names_extensions_and_targets_are_checked`, `an_entry_gone_since_the_listing_is_not_found`, `new_paths_stay_within_259_units_or_nothing_is_created`, `a_folder_too_deep_for_the_temporary_file_is_refused_on_windows_only`, `a_name_inside_that_cannot_be_created_as_it_is_refuses_the_copy` (Unix) in `app/crates/rocksy-core/tests/copy_entry.rs`, and the guards run again before each change by `the_guards_run_again_before_every_change` (unit test). That the shell holds the lock: not written.
+The other refusals of this section are covered by `only_visible_entries_of_the_open_vault_are_copied_into_it`, `names_extensions_and_targets_are_checked`, `an_entry_gone_since_the_listing_is_not_found`, `new_paths_stay_within_259_units_or_nothing_is_created`, `a_folder_too_deep_for_the_temporary_file_is_refused_on_windows_only`, `a_name_inside_that_cannot_be_created_as_it_is_refuses_the_copy` (Unix) in `app/crates/rocksy-core/tests/copy_entry.rs`, and the guards run again before each change by `the_guards_run_again_before_every_change` (unit test).
 
 ## J: move to the system trash
 

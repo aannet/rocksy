@@ -49,7 +49,7 @@ pub use fsops::{
     Tombstones, VaultGuard,
 };
 pub use fsops::{clipboard_text, create_entry, reveal_target, Created, CreatedEntry, OpenVault, OperationLock};
-pub use fsops::{copy_entry, free_copy_name, CopyResult, MAX_COPY_BYTES, MAX_COPY_ENTRIES};
+pub use fsops::{copy_entry, free_copy_name, run_copy, CopyResult, MAX_COPY_BYTES, MAX_COPY_ENTRIES};
 pub use own_writes::{ChangedPaths, FileStamp, OwnWrites};
 pub use refresh::{refresh_pass, RefreshOutcome};
 pub use search::{SearchHit, SearchMatch, SearchResult};

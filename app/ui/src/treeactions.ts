@@ -31,13 +31,14 @@ export interface TreeActionsDeps {
   reveal(rel: string): void;
 }
 
-type Operation = "createNote" | "createFolder" | "copyPath" | "reveal";
+export type Operation = "createNote" | "createFolder" | "copyPath" | "reveal" | "copyEntry";
 
 const FAILED: Record<Operation, TextKey> = {
   createNote: "file-ops.noteFailed",
   createFolder: "file-ops.folderFailed",
   copyPath: "file-ops.copyFailed",
   reveal: "file-ops.revealFailed",
+  copyEntry: "file-ops.copyEntryFailed",
 };
 
 /** The sentence for a refused or failed operation, from the code, the kind and the operation, never the message. */
@@ -52,7 +53,9 @@ export function fileOpErrorMessage(e: ApiError, operation: Operation): string {
     case "protected":
       return t("file-ops.errProtected");
     case "invalid_target":
-      return t("file-ops.errTarget");
+      return t(operation === "copyEntry" ? "file-ops.copyInvalidTarget" : "file-ops.errTarget");
+    case "too_many":
+      return operation === "copyEntry" ? t("file-ops.copyTooMany") : t(FAILED[operation], { message: e.message });
     case "invalid_name":
       return t("file-ops.errName", { message: e.message });
     default:
