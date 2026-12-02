@@ -245,6 +245,45 @@ describe("BUG-18: closing a tab while its save is in flight", () => {
   });
 });
 
+describe("SV-19: a closed document is never written again", () => {
+  it("a save in flight at the close finishes, but no retry nor autosave follows it", async () => {
+    const t = setup();
+    const a = await t.open(NOTE);
+    const before = t.control.textOf(NOTE);
+    t.type(a, "\nsaisi avant la fermeture");
+    t.control.failSaves.push(io());
+    const saving = t.sync.save(a);
+    t.sync.close(a);
+    await saving;
+    expect(a.saveError).toBe("io");
+    expect(t.clock.delays()).toEqual([]);
+    t.type(a, "\nsaisi après la fermeture");
+    expect(t.clock.delays()).toEqual([]);
+    await t.sync.save(a);
+    await t.sync.save(a, true);
+    expect(t.control.textOf(NOTE)).toBe(before);
+  });
+
+  it("closed while a file operation holds it: the end of the operation saves nothing, a later external change reloads nothing", async () => {
+    const t = setup();
+    const a = await t.open(NOTE);
+    const before = t.control.textOf(NOTE);
+    await t.sync.suspend(a);
+    t.type(a, "\nsaisi pendant l'opération");
+    expect(t.clock.delays()).toEqual([]);
+    t.sync.close(a);
+    t.sync.resume(a);
+    expect(a.suspended).toBe(false);
+    expect(t.clock.delays()).toEqual([]);
+    expect(t.control.textOf(NOTE)).toBe(before);
+    const typed = a.text;
+    t.sync.onFileChanged(a, a.mtimeMs + 1000);
+    expect(await t.sync.reload(a)).toBe(false);
+    expect(a.text).toBe(typed);
+    expect(a.conflict).toBeNull();
+  });
+});
+
 describe("BUG-2: reload after an external change", () => {
   it("does not overwrite what was typed while the disk was being read", async () => {
     const t = setup();

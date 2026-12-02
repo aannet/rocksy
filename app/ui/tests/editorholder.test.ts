@@ -128,6 +128,29 @@ describe("editor holder (SV-18)", () => {
     expect(a.state!.doc.toString()).toBe("# A edited in the other pane\n");
   });
 
+  it("a closed note gets its live text back, then is no longer held: keys typed before the next tab is read are neither its edits nor its saves", () => {
+    const s = setup();
+    const a = s.doc("C:\\v\\A.md", "# A\n");
+    const b: Doc = { path: "C:\\v\\B.md", pane: s.pane, kind: "md", loaded: false, state: null, scrollTop: 0 };
+    s.show(a);
+    const view = s.view();
+    view.type("typed before the close");
+    // What App.closeDoc does: the live text goes back into the note, then DocSync.close marks it closed.
+    if (s.holder.holds(a)) s.holder.stash(view, true);
+    a.closed = true;
+    expect(a.state!.doc.toString()).toBe("# A\ntyped before the close");
+    expect(s.holder.holder()).toBeNull();
+    // B, the next tab, is still being read: the view still shows the text of A.
+    view.type(" typed after the close");
+    expect(s.holder.viewOf(view, a)).toBeNull();
+    expect(s.holder.stateOf(view, a)!.doc.toString()).toBe("# A\ntyped before the close");
+    b.loaded = true;
+    b.state = createEditorState("# B\n", b.path, lp);
+    expect(s.show(b)).toBe(true);
+    expect(a.state!.doc.toString()).toBe("# A\ntyped before the close");
+    expect(view.state.doc.toString()).toBe("# B\n");
+  });
+
   it("gives the compartment updates to the live view, or to the snapshot it puts in the view", () => {
     const mark = StateEffect.define<null>();
     let pending = false;

@@ -12,6 +12,8 @@ export interface HeldDoc<P> {
   loaded: boolean;
   state: EditorState | null;
   scrollTop: number;
+  /** Its tab was closed (`DocSync.close`): the view no longer holds it. */
+  closed?: boolean;
 }
 
 /** What the holder needs of an `EditorView`. */
@@ -31,10 +33,13 @@ export class EditorHolder<P, D extends HeldDoc<P>, V extends HeldView> {
     private readonly syncEffects: (state: EditorState) => StateEffect<unknown>[] = () => [],
   ) {}
 
-  /** The document whose live state is in the view (null when none, or when that document went to another pane). */
+  /**
+   * The document whose live state is in the view (null when none, when that document went to another pane, or when its
+   * tab was closed: keys typed in the view before the next tab is shown are then nobody's edits, never saves).
+   */
   holder(): D | null {
     const d = this.held;
-    return d && d.pane === this.pane && d.kind === "md" && d.loaded && d.state ? d : null;
+    return d && d.pane === this.pane && d.kind === "md" && d.loaded && d.state && !d.closed ? d : null;
   }
 
   holds(doc: D): boolean {

@@ -710,6 +710,9 @@ export class App implements EditorHost {
     const pane = doc.pane;
     const i = pane.tabs.indexOf(doc);
     if (i < 0) return;
+    // The text of its editor goes back into the document, which then leaves the editor and is never saved again (SV-18, SV-19).
+    if (pane.held.holds(doc)) pane.stash();
+    this.sync.close(doc);
     pane.tabs.splice(i, 1);
     if (pane.active === doc) {
       pane.active = null;
@@ -1416,7 +1419,8 @@ export class App implements EditorHost {
   }
 
   private refreshPreviews(): void {
-    for (const p of this.panes) if (p.view && p.active?.kind === "md") refreshPreview(p.view);
+    // Also a hidden editor (a canvas or an image is shown): the note it holds is shown again without a new state (SV-18).
+    for (const p of this.panes) if (p.view && p.held.holder()) refreshPreview(p.view);
   }
 
   private refreshOutside(): void {
