@@ -3438,6 +3438,8 @@ dependencies = [
  "serde",
  "serde_json",
  "tantivy",
+ "windows",
+ "windows-core",
  "windows-sys 0.61.2",
 ]
 

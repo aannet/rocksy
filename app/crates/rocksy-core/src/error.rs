@@ -51,6 +51,8 @@ pub enum ErrorCode {
     PlanStale,
     /// A file operation beyond a size cap.
     TooMany,
+    /// A delete: no system trash for this item, which stays in place.
+    TrashUnavailable,
 }
 
 impl ErrorCode {
@@ -69,6 +71,7 @@ impl ErrorCode {
             ErrorCode::Busy => "busy",
             ErrorCode::PlanStale => "plan_stale",
             ErrorCode::TooMany => "too_many",
+            ErrorCode::TrashUnavailable => "trash_unavailable",
         }
     }
 }

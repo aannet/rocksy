@@ -248,6 +248,18 @@ impl VaultGuard {
         self.entries.iter().filter(|(_, dir)| !**dir).map(|(rel, _)| rel.as_str())
     }
 
+    /// Files and folders the tree lists below the folder `rel` (relative).
+    pub(super) fn count_below(&self, rel: &str) -> (u64, u64) {
+        let prefix = format!("{rel}/");
+        self.entries.iter().filter(|(path, _)| path.starts_with(&prefix)).fold((0, 0), |(files, folders), (_, dir)| {
+            if *dir {
+                (files, folders + 1)
+            } else {
+                (files + 1, folders)
+            }
+        })
+    }
+
     /// The absolute path of a relative one, as the guard builds it.
     pub(crate) fn abs(&self, rel: &str) -> PathBuf {
         if rel.is_empty() {

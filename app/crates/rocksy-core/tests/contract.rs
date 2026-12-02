@@ -42,6 +42,7 @@ fn error_and_payload_json_shapes() {
         (ErrorCode::Busy, "busy"),
         (ErrorCode::PlanStale, "plan_stale"),
         (ErrorCode::TooMany, "too_many"),
+        (ErrorCode::TrashUnavailable, "trash_unavailable"),
     ] {
         let error = ApiError::invalid("msg").with_code(code);
         let value = serde_json::to_value(&error).unwrap();
