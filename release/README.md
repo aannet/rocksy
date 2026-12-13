@@ -1,9 +1,11 @@
-# Rocksy 0.2.1 — installation and getting started
+# Rocksy 0.3.0 — installation and getting started
 
 Status: living
-Last verified at: release 0.2.1 (branch kb-restructure)
+Last verified at: release 0.2.1 (branch kb-restructure); version and 0.3.0 notes updated on branch feat/0.3-base, 2026-12-13
 
-Rocksy 0.2.1 is a fast Markdown editor for Windows 11. It opens any `.md` (with or without a vault) and reads an Obsidian vault without converting it. It is not yet a replacement for Obsidian: see "Limits".
+Rocksy 0.3.0 is a fast Markdown editor for Windows 11. It opens any `.md` (with or without a vault) and reads an Obsidian vault without converting it. It is not yet a replacement for Obsidian: see "Limits".
+
+**0.3.0 is a pre-release.** It is the first version that changes a vault beyond saving notes (create, rename, move, copy). These operations were tested on synthetic vaults on a local disk only, never on Google Drive nor on a real vault: try it on a copy of a vault first. The last stable version is 0.2.2.
 
 ## Contents
 
@@ -39,11 +41,11 @@ With `-AddToPath`, the folder is added to the user PATH (only once, even if the 
 
 **Uninstall**: `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall`. The script closes Rocksy the same way, then removes the installation folder, the shortcut, Rocksy's registry keys (its only "Open with" entry, not those of other applications) and its PATH entry, the others staying unchanged. The data in `%APPDATA%\dev.rocksy.app` (vault list, session) and `%LOCALAPPDATA%\dev.rocksy.app` (indexes, hence the text of the notes) is kept: delete these two folders by hand to erase everything.
 
-The script has still never been run on a machine (0.2.1 included): only its syntax and its PATH handling were checked. At first use, check the result ("Open with" on a `.md`, `rocksy` in a new terminal).
+The script has still never been run on a machine (0.3.0 included): only its syntax and its PATH handling were checked. At first use, check the result ("Open with" on a `.md`, `rocksy` in a new terminal).
 
 ## Interface language
 
-Not in the 0.2.1 binaries: from 0.3.0.
+From 0.3.0.
 
 The interface exists in French and English. At first start it follows the system language: French if it starts with `fr`, English otherwise. To change it: Ctrl+P > "Change language (langue)…" ("Changer de langue (language)…"), then "Français" or "English". The new language applies at the next start: close Rocksy and open it again.
 
@@ -73,7 +75,7 @@ Commands and labels are given in English, followed by the French label in parent
 | Canvas, `.txt` and other non-Markdown files | Read-only (padlock on the tab) |
 | Close | The close button first saves everything that is modified. If a save is impossible, or if autosave is turned off, Rocksy asks: save, quit without saving, or cancel |
 
-## What's new in 0.3.0 (not released)
+## What's new in 0.3.0 (pre-release)
 
 - **Menu of the file tree** (right click): new note, new folder, rename, cut, copy and paste, duplicate, copy path, show in file explorer. Besides saving notes, Rocksy only changes a vault when you ask for one of these: it adds empty notes and folders, adds copies, and renames or moves what you chose.
 - **Right panel** (Ctrl+Shift+B): outline, properties, tags, links and file information of the active note. The "Links" tab of the left panel moves there.
@@ -83,7 +85,16 @@ Commands and labels are given in English, followed by the French label in parent
 - **Shortcuts need their exact keys.** An extra modifier no longer triggers a shortcut: Ctrl+Shift+E no longer toggles Live Preview, Ctrl+Shift+S, Ctrl+Shift+O, Ctrl+Shift+W and Ctrl+Shift+P no longer run the command of the shorter combination.
 - **Rename a note with its links updated** (command palette, "Renommer la note active"): every link that pointed to the note keeps pointing to it, in every note of the vault. When some links or canvases cannot follow, a preview lists them before anything changes. "Annuler le dernier renommage ou déplacement" puts everything back. If Rocksy is stopped in the middle of one, it offers to undo it at the next opening of the vault. Renaming and moving a file or a folder from the file tree (right click: "Rename", or "Cut" then "Paste") does the same; a cut entry is dimmed until it is pasted.
 - **Title above a note**: the file name, without its extension, above the first line. Edit it and press Enter (or click elsewhere in the window) to rename the note, with the same link update; Esc restores the name. The title is not part of the note text. It is not editable for a read-only note, a note outside the open vault, a note in conflict, or while a rename, a move or its undo runs (hover it to see why). Switching to another window renames nothing; closing Rocksy drops a title you did not confirm.
-- **After an upgrade from 0.2.1 the system language decides**, even with an existing session: on a system that is not in French, the interface switches to English until you choose French.
+- **After an upgrade from 0.2.x the system language decides**, even with an existing session: on a system that is not in French, the interface switches to English until you choose French.
+- **Hidden entries of a vault are read-only.** A note in a folder whose name starts with a dot (`.trash`, `.git`), or whose own name does (`.hidden.md`), opens read-only inside a vault and is never saved, also when it is reached through a link or a junction. Earlier versions refused `.obsidian` only.
+- **No text lost around tabs.** The 0.2.2 fix is included (showing the open note again no longer brings back an older text), and a note whose tab is closed is never saved again by a late autosave or retry.
+- **Fixes to rename and move, found by a review before this release.** Undoing a move of a folder reloads the open notes that went back with it. A rename that only changes the case of a name no longer blocks the next renames and moves. A rename or move onto a path where a tab is still open (a tab left for a note deleted by another tool) is refused: close that tab first.
+
+## What's new in 0.2.2
+
+Fix release. No new feature.
+
+- **No more text lost when showing the open note again.** In 0.1.0 to 0.2.1, activating the note already on screen (a click on its tab, in the tree, in the quick switcher, on a link or a search result leading to it) could bring back an older text, which autosave then wrote to the file.
 
 ## What's new in 0.2.1
 
@@ -118,8 +129,8 @@ Fix release, from three audits (security, robustness, performance). No new featu
 
 ## What Rocksy writes, and where
 
-- In a vault or next to a file: **only** the `.md` or `.markdown` you save (atomic write: a temporary file `.<name>.…rocksy-tmp` in the same folder, renamed immediately). Never in `.obsidian/`, never in a `.canvas`, never in any other file type.
-- Builds made after 0.2.1 also contain the commands that create an empty note or an empty folder in the open vault, without ever replacing anything, the copy and duplicate of files and folders, which only add entries, and the rename with link update: the item is renamed in place (never copied, never replacing anything) and only the links that point to it are rewritten, in Markdown notes only (never a `.canvas`). The journal of the last rename and the original text of the notes it rewrote are kept in `%LOCALAPPDATA%\dev.rocksy.app\ops\`, never in the vault.
+- In a vault or next to a file: **only** the `.md` or `.markdown` you save (atomic write: a temporary file `.<name>.…rocksy-tmp` in the same folder, renamed immediately). Never in `.obsidian/` or another entry of a vault whose name starts with a dot, never in a `.canvas`, never in any other file type.
+- From 0.3.0, the file tree menu and the title add the commands that create an empty note or an empty folder in the open vault, without ever replacing anything, the copy and duplicate of files and folders, which only add entries, and the rename with link update: the item is renamed in place (never copied, never replacing anything) and only the links that point to it are rewritten, in Markdown notes only (never a `.canvas`). The journal of the last rename and the original text of the notes it rewrote are kept in `%LOCALAPPDATA%\dev.rocksy.app\ops\`, never in the vault.
 - The only possible deletion in a vault: when it opens, the `…rocksy-tmp` temporary files left by an interrupted save of Rocksy itself, if they are more than one hour old.
 - `%APPDATA%\dev.rocksy.app\` (follows a roaming profile): vault list, last session, list of files opened outside a vault (`opened.json`), timings log (`timings.jsonl`, no note content).
 - `%LOCALAPPDATA%\dev.rocksy.app\` (stays on the machine): tree snapshots, tag and link indexes, search index. The search index contains the text of your notes: treat this folder like your notes if you back it up or share it.
@@ -136,9 +147,10 @@ Fix release, from three audits (security, robustness, performance). No new featu
 - No mods and no store. No automatic import of Obsidian's vaults (manual add).
 - Tracking of external changes has not been verified on Google Drive: if it receives no notification, the update waits for the return to the window or for the vault to be reopened. A rename is seen as a deletion and an addition.
 - UTF-8 only. Files larger than 50 MB are refused.
-- The version after 0.2.1 changes the format of the link index (more links are found: `.markdown` notes, links in properties, links inside links): at its first opening each vault rereads all its notes once, in the background as for a first indexing. Going back to 0.2.1 afterwards does the same.
+- 0.3.0 changes the format of the link index (more links are found: `.markdown` notes, links in properties, links inside links): at its first opening each vault rereads all its notes once, in the background as for a first indexing. Going back to 0.2.x afterwards does the same.
 - Going back to an earlier exe after running 0.2.1 causes a full reindexing: the old version looks for its indexes in `%APPDATA%`, from where 0.2.1 moved them. Nothing is lost, but the first opening of the vault rereads all the notes.
 - Images of a note outside a vault are only displayed if they are in the note's folder or below it. Images of a vault located on a network share are not displayed.
 - Right after copying or syncing a large number of files, the first indexing can be slowed down and the search index completed in two steps (a few seconds): the status bar says so.
 - `install.ps1` has never been run (see "Install").
+- 0.3.0, rename, move, copy and create: tested on synthetic vaults on a local disk, in an isolated profile, driven without a physical keyboard or mouse (`runs/` notes of 2026-11-25 and 2026-12-13). Never tried on Google Drive, on a real vault, with Obsidian running on the same vault, or with a note being edited on another machine at the same time. Known defects of this version are listed in `docs/status.md`: among them, a save can replace a change made by another tool when that change left the modification time of the file as it was (conflict detection compares modification times only), a rename that fails can make the previous one impossible to undo, and a reference-style link definition (`[r]: Note.md`) is not rewritten by a rename.
 - Not tested so far on the real Google Drive vault nor cold after a restart: see `docs/archive/m2-resultats.md`. The 0.2.1 tests (the integration-audits runs of 2026-11-23 under `runs/`) used synthetic vaults, on a local disk, in an isolated profile: the second launch (single instance), the Windows dialogs, drag and drop and the move of the indexes between the two real folders are not covered.

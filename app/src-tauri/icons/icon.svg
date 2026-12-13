@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Rocksy">
+  <title>Rocksy</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2536"/><stop offset="1" stop-color="#253552"/></linearGradient>
+    <clipPath id="hull"><path d="M100 77 156 77 204 135.5 156 194 100 194 52 135.5Z"/></clipPath>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <g clip-path="url(#hull)">
+    <path fill="#98d6ff" stroke="#98d6ff" stroke-width="1" stroke-linejoin="round" d="M100 77 142 77 131 112 71.3 112Z"/>
+    <path fill="#589ee2" stroke="#589ee2" stroke-width="1" stroke-linejoin="round" d="M142 77 156 77 184.7 112 131 112Z"/>
+    <path fill="#7ab8f0" stroke="#7ab8f0" stroke-width="1" stroke-linejoin="round" d="M71.3 112 131 112 95 188 52 135.5Z"/>
+    <path fill="#5aa9e6" stroke="#5aa9e6" stroke-width="1" stroke-linejoin="round" d="M131 112 170 176 156 194 100 194 95 188Z"/>
+    <path fill="#3a80c4" stroke="#3a80c4" stroke-width="1" stroke-linejoin="round" d="M131 112 184.7 112 204 135.5 170 176Z"/>
+  </g>
+</svg>

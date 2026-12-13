@@ -9,7 +9,7 @@ Status values: `normative` (the rule; code and tests follow it), `living` (kept 
 
 | Document | Status | Last verified at | What it is |
 |---|---|---|---|
-| `README.md` | living | release 0.2.1 | Project front page: icon, short description, links |
+| `README.md` | living | release 0.2.1 | Project front page: logo, short description, links |
 | `AGENTS.md` | normative | release 0.2.1 | Entry point: rules, layout, commands, workflow, "done when" |
 | `CLAUDE.md` | living | release 0.2.1 | Imports `AGENTS.md`, plus Claude Code notes |
 | `app/CONTRACT.md` | normative | release 0.2.1 | The IPC contract between core, shell and UI: commands, events, types, errors |
@@ -36,6 +36,7 @@ Status values: `normative` (the rule; code and tests follow it), `living` (kept 
 | `docs/handoffs/code-signing.md` | living | not applicable | Open handoff: signing `rocksy.exe` |
 | `docs/handoffs/2026-11-25_acceptance-feedback-0.2.1.md` | living | release 0.2.1 | Open handoff: requested changes, impact, lots and order |
 | `docs/handoffs/2026-11-25_night-run.md` | living | release 0.2.1 | Open handoff: unattended run of waves W1 to W5, state and gates |
+| `docs/brand/` | living | not applicable | Logo and icon sources (SVG): `logo-light.svg` and `logo-dark.svg` (icon and name, for light and dark backgrounds), `mark.svg` (the gem alone); the app icon source is `app/src-tauri/icons/icon.svg`. The name is outlined from Inter Display SemiBold (SIL Open Font License 1.1), so no font is needed to display it |
 | `release/README.md` | living | release 0.2.1 | Install and usage, shipped with the release |
 | `app/crates/rocksy-core/README.md`, `app/ui/README.md` | living | 0.2.1 | French component readmes (no header), moved with the code, not translated |
 | `docs/archive/` | historical | not applicable | First sessions: plan, audits, spikes, dashboard (French, untouched) |

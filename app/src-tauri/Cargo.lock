@@ -3414,7 +3414,7 @@ dependencies = [
 
 [[package]]
 name = "rocksy"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "arboard",
  "log",
@@ -3430,7 +3430,7 @@ dependencies = [
 
 [[package]]
 name = "rocksy-core"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "libc",
  "memchr",
