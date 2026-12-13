@@ -322,3 +322,62 @@ fn watched_paths_follow_a_move_by_key() {
     assert_eq!(key_in(&map, "/v/b.md").as_deref(), Some("/v/b.md"));
     assert_eq!(key_in(&map, "/v/nothing.md"), None);
 }
+
+/// MV-18: a note inside the moved item, rewritten by the apply, is restored
+/// by the undo and reported where it went back to. The index and the
+/// `written` stamps follow that path, not the destination the note left.
+#[test]
+fn an_undo_leaves_no_note_of_the_item_at_its_old_place_in_the_index() {
+    let v = vault(&[("a/Note.md", "to [[a/Other]]"), ("a/Other.md", "x"), ("y.md", "")]);
+    let plan = v.svc.plan(&v.mv(), &MoveRequest { source: v.abs("a"), dest_parent: v.abs(""), name: "b".into() }).unwrap();
+    let applied = v.svc.apply(&v.mv(), &plan.plan_id, &mut Seen::default()).result.unwrap();
+    assert_eq!(applied.edited, vec![v.abs("b/Note.md")]);
+    assert_eq!(v.read("b/Note.md"), "to [[b/Other]]");
+    v.reconcile();
+
+    let r = v.svc.undo(&v.mv(), &v.roots, &mut Seen::default());
+    let result = r.result.unwrap();
+    assert!(result.moved && result.skipped.is_empty());
+    assert_eq!(result.edited, vec![v.abs("a/Note.md")]);
+    assert_eq!(r.written.iter().map(|(p, _)| p.clone()).collect::<Vec<_>>(), vec![v.abs("a/Note.md")]);
+    assert_eq!(v.read("a/Note.md"), "to [[a/Other]]");
+    assert!(!v.root.join("b").exists());
+    // Before any new pass: the restored text is indexed at the path the
+    // note has, and nothing is listed at the path it left.
+    assert!(v.index.outgoing_links(Path::new(&v.abs("a/Note.md"))).iter().any(|l| l.target == "a/Other"));
+    assert!(v.index.outgoing_links(Path::new(&v.abs("b/Note.md"))).is_empty());
+    let changes = rocksy_core::ChangedPaths::from_paths(vec![v.abs("a/Note.md")]);
+    assert!(v.own.only_own_writes(&changes));
+}
+
+/// After a case-only rename (same key on Windows) the index takes the
+/// spelling of the listing at the next pass, without reading the note
+/// again, so the next plan finds an index that lists the files of the tree.
+/// Windows only: elsewhere two cases are two files.
+#[cfg(windows)]
+#[test]
+fn a_case_only_rename_leaves_the_index_in_step_with_the_tree() {
+    let v = vault(&[("a/note.md", "x"), ("a/other.md", "[[note]]"), ("b/x.md", "[[note]]"), ("y.md", "")]);
+    // A note.
+    let plan = v.svc.plan(&v.mv(), &v.rename("a/note.md", "Note.md")).unwrap();
+    assert!(v.svc.apply(&v.mv(), &plan.plan_id, &mut Seen::default()).result.unwrap().moved);
+    v.reconcile();
+    assert!(v.svc.is_synced(&v.roots, &v.index));
+    let next = v.svc.plan(&v.mv(), &v.rename("y.md", "z.md"));
+    assert_eq!(code(&next), None, "{next:?}");
+    // A folder: every note below changes spelling.
+    let plan = v.svc.plan(&v.mv(), &v.rename("a", "A")).unwrap();
+    assert!(v.svc.apply(&v.mv(), &plan.plan_id, &mut Seen::default()).result.unwrap().moved);
+    v.reconcile();
+    let next = v.svc.plan(&v.mv(), &v.rename("y.md", "z.md"));
+    assert_eq!(code(&next), None, "{next:?}");
+    // The links still reach the note under its new spelling.
+    assert_eq!(v.index.backlinks(Path::new(&v.abs("A/Note.md"))).len(), 2);
+    // A note deleted and created again with another case, by another tool.
+    fs::remove_file(v.root.join("y.md")).unwrap();
+    v.reconcile();
+    fs::write(v.root.join("Y.md"), "").unwrap();
+    v.reconcile();
+    let next = v.svc.plan(&v.mv(), &v.rename("b/x.md", "w.md"));
+    assert_eq!(code(&next), None, "{next:?}");
+}

@@ -266,6 +266,14 @@ export class FileOps<D extends SyncDoc> {
         this.host.toast(t("file-ops.moveUnsaved", { name: blocking.name }));
         return null;
       }
+      // A tab is still open at the destination or below it (RN-20). The plan refuses a destination that exists, so
+      // this is a tab left for a file that is gone: after the move two tabs would share the path, and its
+      // "Recreate" (a forced save) would write its old text over the note that was moved there.
+      const occupying = this.host.docs().find((d) => movedPath(d.path, plan.dest, plan.dest) != null && movedPath(d.path, plan.source, plan.source) == null);
+      if (occupying) {
+        this.host.toast(t("file-ops.moveOccupied", { name: occupying.name }));
+        return null;
+      }
       if (plan.warnings.length && !(await this.host.confirmWarnings(plan))) return null;
       let result: ApplyResult;
       try {

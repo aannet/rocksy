@@ -6,9 +6,9 @@ mod common;
 
 use common::TempDir;
 use rocksy_core::{
-    add_vault, list_vaults, load_opened, load_session, read_file, remove_vault, save_file, save_opened,
-    save_session, AccessPolicy, ApiError, ErrorKind, FileContent, PathOrigin, PathStyle, SaveResult, Session,
-    VaultRef,
+    add_vault, list_vaults, load_opened, load_session, read_file, remove_vault, save_file_guarded, save_opened,
+    save_session, AccessPolicy, ApiError, ErrorCode, ErrorKind, FileContent, PathOrigin, PathStyle, SaveResult,
+    Session, VaultRef, DOT_ENTRY_REFUSED,
 };
 use std::fs;
 use std::path::Path;
@@ -30,8 +30,12 @@ impl Shell {
     }
 
     fn save(&self, path: &str, content: &str) -> Result<SaveResult, ApiError> {
-        self.policy.lock().unwrap().check_write(path, PathOrigin::Page)?;
-        save_file(Path::new(path), content, None)
+        self.policy.lock().unwrap().check_save(path)?;
+        let dot_entry = |target: &Path| {
+            let policy = self.policy.lock().unwrap();
+            policy.is_dot_entry_in_vault(&target.to_string_lossy()).then_some(DOT_ENTRY_REFUSED)
+        };
+        save_file_guarded(Path::new(path), content, None, &dot_entry)
     }
 }
 
@@ -185,4 +189,53 @@ fn access_windows_rules_hold_on_any_platform() {
     policy.check_read("//NAS/docs/note.md", page).unwrap();
     policy.check_write(r"\\?\UNC\nas\docs\note.md", page).unwrap();
     assert_refused(policy.check_read(r"\\nas\docs\other.md", page));
+}
+
+/// Rule 2: no save into a dot entry of a vault, by its own path or through
+/// a link of the vault; nothing is written, created or replaced.
+#[test]
+fn save_refuses_a_dot_entry_of_a_vault_also_through_a_link() {
+    let dir = TempDir::new("access-dot");
+    let data = dir.path().join("data");
+    // The vault itself sits below a dot folder: that is not a reason.
+    let vault = dir.path().join(".sync/vault");
+    dir.write(".sync/vault/a.md", "note\n");
+    let trashed = dir.write(".sync/vault/.trash/old.md", "trashed\n");
+    let git = dir.write(".sync/vault/.git/x.md", "git\n");
+    let hidden = dir.write(".sync/vault/.hidden.md", "hidden\n");
+    let nested = dir.write(".sync/vault/sub/.cache/x.md", "cache\n");
+    add_vault(&data, &vault).unwrap();
+    let shell = Shell { policy: Mutex::new(AccessPolicy::new(&list_vaults(&data))) };
+
+    shell.save(&text(&vault.join("a.md")), "changed\n").unwrap();
+    shell.save(&text(&vault.join("sub/new.md")), "new\n").unwrap();
+
+    for path in [&trashed, &git, &hidden, &nested] {
+        let before = fs::read_to_string(path).unwrap();
+        let err = shell.save(&text(path), "OVERWRITTEN").unwrap_err();
+        assert_eq!((err.kind, err.code), (ErrorKind::Invalid, Some(ErrorCode::ReadOnly)), "{err}");
+        assert_eq!(fs::read_to_string(path).unwrap(), before);
+        // Still readable: the document opens read-only.
+        assert_eq!(shell.read(&text(path)).unwrap().text, before);
+    }
+    // A new file is not created there either.
+    let created = vault.join(".trash/new.md");
+    assert!(shell.save(&text(&created), "x").is_err());
+    assert!(!created.exists());
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::symlink;
+        // A folder link and a file link of the vault that lead into a dot
+        // entry: the path has no dot component, the place written has one.
+        symlink(vault.join(".trash"), vault.join("bin")).unwrap();
+        symlink(&hidden, vault.join("shown.md")).unwrap();
+        for path in [vault.join("bin/old.md"), vault.join("bin/other.md"), vault.join("shown.md")] {
+            let err = shell.save(&text(&path), "OVERWRITTEN").unwrap_err();
+            assert_eq!((err.kind, err.code), (ErrorKind::Invalid, Some(ErrorCode::ReadOnly)), "{err}");
+        }
+        assert_eq!(fs::read_to_string(&trashed).unwrap(), "trashed\n");
+        assert_eq!(fs::read_to_string(&hidden).unwrap(), "hidden\n");
+        assert!(!vault.join(".trash/other.md").exists());
+    }
 }

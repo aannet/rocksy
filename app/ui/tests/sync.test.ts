@@ -476,6 +476,12 @@ describe("SEC-3 / BUG-21: read-only documents and refused files", () => {
     await expect(backend.saveFile("C:\\Temp\\Notes\\voisin.md", "x")).rejects.toMatchObject({ kind: "invalid" });
     await expect(backend.saveFile("C:\\Temp\\Notes\\memo.txt", "x")).rejects.toMatchObject({ kind: "invalid" });
     await expect(backend.saveFile(ROOT + "\\note.txt", "x")).rejects.toMatchObject({ kind: "invalid" });
+    // A dot entry of a vault is never written (SV-2), and opens read-only.
+    for (const dot of [ROOT + "\\.trash\\old.md", ROOT + "\\sub\\.cache\\x.md", ROOT + "\\.hidden.md"]) {
+      await expect(backend.saveFile(dot, "x")).rejects.toMatchObject({ kind: "invalid", code: "read_only" });
+      control.setFile(dot, "kept");
+      expect((await backend.readFile(dot)).readOnly).toBe(true);
+    }
     await expect(backend.openVault("D:\\Ailleurs")).rejects.toMatchObject({ kind: "invalid" });
     await expect(backend.buildTags("D:\\Ailleurs")).rejects.toMatchObject({ kind: "invalid" });
     control.setFile(ROOT + "\\gros.md", "x", 51 * 1024 * 1024);

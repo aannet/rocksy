@@ -1,0 +1,205 @@
+{
+ "app": {
+  "dataDir": "{IT}\\data-sv-fixes",
+  "args": []
+ },
+ "before": [
+  {
+   "py": "rmtree",
+   "path": "{IT}\\vfix"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\vfix\\a\\Note.md",
+   "text": "to [[a/Other]]\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\vfix\\a\\Other.md",
+   "text": "other\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\vfix\\plain.md",
+   "text": "plain\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\vfix\\cased.md",
+   "text": "cased\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\vfix\\gone.md",
+   "text": "gone\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\vfix\\other.md",
+   "text": "other text\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\vfix\\.trash\\old.md",
+   "text": "trashed\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\vfix\\.hidden.md",
+   "text": "hidden\n"
+  },
+  {
+   "py": "write",
+   "path": "{IT}\\vfix\\sub\\.cache\\x.md",
+   "text": "cache\n"
+  },
+  {
+   "py": "junction",
+   "path": "{IT}\\vfix\\bin",
+   "target": "{IT}\\vfix\\.trash"
+  }
+ ],
+ "steps": [
+  {
+   "wait": "window.rocksyReady",
+   "timeout": 20000
+  },
+  {
+   "evalfile": "helpers.js"
+  },
+  {
+   "eval": "T.addVault(T.it('vfix'))",
+   "save": "treeEntries"
+  },
+  {
+   "wait": "rocksy.indexEvents.some(e=>!e.fromCache&&e.searchReady)",
+   "timeout": 60000
+  },
+  {
+   "eval": "(()=>{const sleep=ms=>new Promise(r=>setTimeout(r,ms));\nwindow.F={sleep,\n rel:p=>p&&p.slice(rocksy.vaultRoot.length+1).replace(/\\\\/g,'/'),\n toast:()=>document.querySelector('.st-toast').textContent,\n // The index must be reconciled before a plan: the interface answers null with a toast until then.\n async op(fn){let r=null;for(let i=0;i<60&&!r;i++){r=await fn();if(!r)await sleep(300);}return r&&{moved:r.moved,source:F.rel(r.source),dest:F.rel(r.dest),edited:r.edited.map(F.rel),skipped:r.skipped.length};},\n async save(...p){try{await T.inv('save_file',{path:T.vault(...p),text:'OVERWRITTEN'});return 'saved';}catch(e){return e.kind+'/'+e.code;}},\n async readOnly(...p){return (await T.inv('read_file',{path:T.vault(...p)})).readOnly;},\n doc:()=>{const d=rocksy.activeDoc();return {path:F.rel(d.path),text:T.text(),dirty:d.dirty,conflict:d.conflict};}};return true;})()"
+  },
+  {
+   "eval": "(async()=>JSON.stringify({trash:await F.save('.trash','old.md'),hidden:await F.save('.hidden.md'),nested:await F.save('sub','.cache','x.md'),created:await F.save('.trash','new.md'),junction:await F.save('bin','old.md'),junctionNew:await F.save('bin','other.md'),normal:await F.save('plain.md')}))()",
+   "save": "S1_saves"
+  },
+  {
+   "eval": "(async()=>JSON.stringify({trash:await F.readOnly('.trash','old.md'),hidden:await F.readOnly('.hidden.md'),normal:await F.readOnly('plain.md')}))()",
+   "save": "S1_readOnly"
+  },
+  {
+   "py": "readtext",
+   "path": "{IT}\\vfix\\.trash\\old.md",
+   "save": "S1_trash_text"
+  },
+  {
+   "py": "readtext",
+   "path": "{IT}\\vfix\\.hidden.md",
+   "save": "S1_hidden_text"
+  },
+  {
+   "py": "readtext",
+   "path": "{IT}\\vfix\\sub\\.cache\\x.md",
+   "save": "S1_nested_text"
+  },
+  {
+   "py": "readtext",
+   "path": "{IT}\\vfix\\plain.md",
+   "save": "S1_plain_text"
+  },
+  {
+   "py": "listdir",
+   "path": "{IT}\\vfix\\.trash",
+   "save": "S1_trash_listing"
+  },
+  {
+   "eval": "T.open(T.vault('a','Note.md'))",
+   "save": "S2_opened"
+  },
+  {
+   "eval": "(async()=>JSON.stringify(await F.op(()=>rocksy.fileOps.move({source:T.vault('a'),destParent:rocksy.vaultRoot,name:'b'}))))()",
+   "save": "S2_apply"
+  },
+  {
+   "eval": "JSON.stringify(F.doc())",
+   "save": "S2_doc_after_apply"
+  },
+  {
+   "eval": "(async()=>JSON.stringify(await F.op(()=>rocksy.fileOps.undo())))()",
+   "save": "S2_undo"
+  },
+  {
+   "sleep": 1500
+  },
+  {
+   "eval": "JSON.stringify({doc:F.doc(),toast:F.toast()})",
+   "save": "S2_doc_after_undo"
+  },
+  {
+   "py": "readtext",
+   "path": "{IT}\\vfix\\a\\Note.md",
+   "save": "S2_disk_after_undo"
+  },
+  {
+   "sleep": 6000
+  },
+  {
+   "eval": "(async()=>JSON.stringify({doc:F.doc(),toast:F.toast(),out:(await T.inv('outgoing_links',{path:T.vault('a','Note.md')})).map(l=>l.target),ghost:(await T.inv('outgoing_links',{path:T.vault('b','Note.md')})).length}))()",
+   "save": "S2_after_poll"
+  },
+  {
+   "eval": "(async()=>JSON.stringify(await F.op(()=>rocksy.fileOps.rename(T.vault('cased.md'),'Cased.md'))))()",
+   "save": "S3_case_note"
+  },
+  {
+   "eval": "(async()=>JSON.stringify({r:await F.op(()=>rocksy.fileOps.rename(T.vault('plain.md'),'plain2.md')),toast:F.toast()}))()",
+   "save": "S3_next_rename"
+  },
+  {
+   "eval": "(async()=>JSON.stringify(await F.op(()=>rocksy.fileOps.rename(T.vault('a'),'A'))))()",
+   "save": "S3_case_folder"
+  },
+  {
+   "eval": "(async()=>JSON.stringify({r:await F.op(()=>rocksy.fileOps.rename(T.vault('plain2.md'),'plain3.md')),toast:F.toast(),doc:F.doc()}))()",
+   "save": "S3_next_rename_2"
+  },
+  {
+   "py": "listdir",
+   "path": "{IT}\\vfix",
+   "save": "S3_root_listing"
+  },
+  {
+   "py": "listdir",
+   "path": "{IT}\\vfix\\A",
+   "save": "S3_folder_listing"
+  },
+  {
+   "eval": "T.open(T.vault('gone.md'))",
+   "save": "S4_opened"
+  },
+  {
+   "py": "delete",
+   "path": "{IT}\\vfix\\gone.md"
+  },
+  {
+   "wait": "rocksy.activeDoc().conflict==='deleted'",
+   "timeout": 30000
+  },
+  {
+   "sleep": 2500
+  },
+  {
+   "eval": "(async()=>{const r=await rocksy.fileOps.rename(T.vault('other.md'),'gone.md');return JSON.stringify({result:r,toast:F.toast(),tabs:rocksy.focused.tabs.map(d=>F.rel(d.path)),conflict:rocksy.activeDoc().conflict});})()",
+   "save": "S4_rename_onto_stale_tab"
+  },
+  {
+   "py": "exists",
+   "path": "{IT}\\vfix\\gone.md",
+   "save": "S4_gone_exists"
+  },
+  {
+   "py": "readtext",
+   "path": "{IT}\\vfix\\other.md",
+   "save": "S4_other_text"
+  }
+ ]
+}

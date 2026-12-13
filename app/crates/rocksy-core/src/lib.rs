@@ -43,12 +43,12 @@ pub(crate) mod testutil;
 #[cfg(all(windows, any(test, feature = "test-trash")))]
 use {windows as _, windows_core as _};
 
-pub use access::{load_opened, save_opened, AccessPolicy, PathOrigin, PathStyle};
+pub use access::{load_opened, save_opened, AccessPolicy, PathOrigin, PathStyle, DOT_ENTRY_REFUSED};
 pub use appdata::{
     clean_vault_temp_files, migrate_derived_data, purge_vault_data, remove_stale_temp_files, DerivedData,
 };
 pub use error::{ApiError, ErrorCode, ErrorKind, Result};
-pub use files::{check_external_url, is_savable_name, read_file, save_file, FileContent, SaveResult};
+pub use files::{check_external_url, is_savable_name, read_file, save_file, save_file_guarded, FileContent, SaveResult};
 pub use fsops::{
     check_extension_kept, content_hash, copy_file_new, create_dir_new, create_file_new, rename_case_only,
     rename_no_replace, validate_name, Checked, ContentHash, Destination, EntryKind, NameReason, SourceUse,

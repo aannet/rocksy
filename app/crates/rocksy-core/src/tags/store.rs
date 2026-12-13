@@ -202,7 +202,14 @@ impl Inner {
     fn file_id(&mut self, path: &str, rel: &str) -> u32 {
         let key = path_key(path);
         if let Some(&id) = self.by_path.get(&key) {
-            self.files[id as usize].present = true;
+            // An entry that was dropped comes back under the spelling it is
+            // given (a note deleted, then created again with another case).
+            // A present entry keeps its own: only a listing may change it
+            // (the reconciliation), never a path sent by the page.
+            if !self.files[id as usize].present {
+                self.files[id as usize].present = true;
+                self.adopt_spelling(id, path, rel);
+            }
             return id;
         }
         let id = self.files.len() as u32;
@@ -214,6 +221,27 @@ impl Inner {
         });
         self.by_path.insert(key, id);
         id
+    }
+
+    /// Gives the entry `file` the spelling of `path` and `rel` when it
+    /// differs from the one it has: the same key, another case (a case-only
+    /// rename on Windows, or a note deleted and created again with another
+    /// case). The listing is the reference: the move engine compares the
+    /// spellings of the index with those of the tree. Returns whether the
+    /// entry changed.
+    pub fn adopt_spelling(&mut self, file: u32, path: &str, rel: &str) -> bool {
+        let data = &mut self.files[file as usize];
+        if data.path == path && data.rel == rel {
+            return false;
+        }
+        data.path = path.to_string();
+        data.rel = rel.to_string();
+        // What the links resolve to is unchanged, but everything that names
+        // the note (link snapshot, graph, plans) must be read again.
+        self.generation += 1;
+        self.graph_generation += 1;
+        self.links_generation = next_stamp();
+        true
     }
 
     fn clear_occs(&mut self, file: u32) {
@@ -386,5 +414,47 @@ impl Inner {
         } else {
             rel
         }
+    }
+}
+
+#[cfg(test)]
+mod spelling_tests {
+    use super::*;
+
+    /// On Windows two spellings of a path share one key. The entry follows
+    /// the listing, and whatever names the note is invalidated.
+    #[test]
+    fn an_entry_adopts_another_spelling_of_its_path() {
+        let mut inner = Inner::with_root("/v");
+        inner.put_file("/v/a/note.md", "a/note.md", Some((1, 1)), false, FileParsed::default());
+        let id = inner.by_path[&path_key("/v/a/note.md")];
+        let (generation, links, graph) = (inner.generation, inner.links_generation, inner.graph_generation);
+
+        assert!(!inner.adopt_spelling(id, "/v/a/note.md", "a/note.md"));
+        assert_eq!((inner.generation, inner.links_generation, inner.graph_generation), (generation, links, graph));
+
+        assert!(inner.adopt_spelling(id, "/v/a/Note.md", "a/Note.md"));
+        let data = &inner.files[id as usize];
+        assert_eq!((data.path.as_str(), data.rel.as_str(), data.meta), ("/v/a/Note.md", "a/Note.md", Some((1, 1))));
+        assert!(inner.generation > generation && inner.graph_generation > graph);
+        assert_ne!(inner.links_generation, links);
+    }
+
+    /// A dropped entry found again by its key takes the spelling given; a
+    /// present one keeps its own.
+    #[test]
+    fn a_dropped_entry_comes_back_under_the_given_spelling() {
+        let mut inner = Inner::with_root("/v");
+        inner.put_file("/v/x.md", "x.md", Some((1, 1)), false, FileParsed::default());
+        let id = inner.by_path[&path_key("/v/x.md")];
+        // Same key by construction: the map is asked with the first spelling.
+        inner.drop_file("/v/x.md");
+        inner.files[id as usize].present = false;
+        inner.by_path.insert(path_key("/v/X.md"), id);
+        assert_eq!(inner.file_id("/v/X.md", "X.md"), id);
+        assert_eq!(inner.files[id as usize].rel, "X.md");
+        // Present: unchanged.
+        assert_eq!(inner.file_id("/v/X.md", "x.md"), id);
+        assert_eq!(inner.files[id as usize].rel, "X.md");
     }
 }

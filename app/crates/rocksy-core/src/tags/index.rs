@@ -699,6 +699,7 @@ impl TagIndex {
         let removed;
         let known_before;
         let others_changed;
+        let mut respelled = false;
         // Whether the notes already known are in tree order (they are not
         // after a pass that was interrupted before it could reorder them).
         let mut ordered = true;
@@ -720,6 +721,10 @@ impl TagIndex {
                         seen[id as usize] = true;
                         ordered &= last_id.is_none_or(|last| last < id);
                         last_id = Some(id);
+                        // Same key, another case: the listing's spelling
+                        // (a case-only rename leaves size and mtime alone,
+                        // so the note is not read again).
+                        respelled |= live.adopt_spelling(id, &file.path, &file.rel);
                         let data = &live.files[id as usize];
                         (data.meta == Some(file.meta), data.unreadable)
                     }
@@ -838,7 +843,7 @@ impl TagIndex {
         }
         // Tags and links are rewritten whole (megabytes on a large vault):
         // only when this pass changed something, or to create the file.
-        let changed = reread > 0 || removed > 0 || others_changed;
+        let changed = reread > 0 || removed > 0 || others_changed || respelled;
         let persisted = self.persist(data_dir, !changed).unwrap_or(false);
         if cancelled {
             return Ok(None);

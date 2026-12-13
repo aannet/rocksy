@@ -134,7 +134,9 @@ fn forbidden_reason(path: &Path) -> Option<&'static str> {
 }
 
 /// Whether the name and location of `path` allow `save_file` at all:
-/// `.md` or `.markdown`, not a `.canvas`, not under `.obsidian`. Computed on
+/// `.md` or `.markdown`, not a `.canvas`, not under `.obsidian` (the rule on
+/// the other dot entries of a vault needs the vault roots: it is
+/// [`crate::AccessPolicy::check_save`]). Computed on
 /// the string, without touching the file system (the checks that need the
 /// disk, links and short names, are left to [`save_file`]). The shell uses
 /// it, together with its access policy, for `FileContent.readOnly`.
@@ -284,6 +286,21 @@ fn resolve_target(path: &Path) -> Result<(PathBuf, bool)> {
 ///   retried for about two seconds; the conflict check runs again before
 ///   every attempt.
 pub fn save_file(path: &Path, text: &str, expected_mtime_ms: Option<u64>) -> Result<SaveResult> {
+    save_file_guarded(path, text, expected_mtime_ms, &|_| None)
+}
+
+/// [`save_file`] with one more refusal, decided by the caller on the path
+/// the write really reaches (directory resolved, final link followed):
+/// `refuse` returns the reason, and the save then fails with `invalid`,
+/// code `read_only`, before anything is written. The shell passes the rule
+/// on dot entries of a vault ([`crate::AccessPolicy::is_dot_entry_in_vault`]),
+/// so that a link inside the vault cannot lead a save into one.
+pub fn save_file_guarded(
+    path: &Path,
+    text: &str,
+    expected_mtime_ms: Option<u64>,
+    refuse: &dyn Fn(&Path) -> Option<&'static str>,
+) -> Result<SaveResult> {
     let path_string = path_str(path)?.to_string();
     if !path.is_absolute() {
         return Err(ApiError::invalid(format!("path must be absolute: {path_string}")));
@@ -299,6 +316,9 @@ pub fn save_file(path: &Path, text: &str, expected_mtime_ms: Option<u64>) -> Res
         return Err(ApiError::invalid(format!("{reason}: {path_string}")).with_code(ErrorCode::ReadOnly));
     }
     if let Some(reason) = forbidden_reason_on_disk(&target, parent_resolved) {
+        return Err(ApiError::invalid(format!("{reason}: {path_string}")).with_code(ErrorCode::ReadOnly));
+    }
+    if let Some(reason) = refuse(&target) {
         return Err(ApiError::invalid(format!("{reason}: {path_string}")).with_code(ErrorCode::ReadOnly));
     }
 

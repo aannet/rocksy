@@ -67,6 +67,7 @@ const en: Translation<typeof fr> = {
   "file-ops.moveTooMany": "Operation too large (10,000 files, 1,000 notes or 20,000 links at most).",
   "file-ops.moveFailed": "The rename or move failed: {message}",
   "file-ops.moveUnsaved": "“{name}” is not saved or is in conflict: nothing was changed.",
+  "file-ops.moveOccupied": "An open tab, “{name}”, already sits at that path: close it first. Nothing was changed.",
   "file-ops.moveDone": { one: "Done: one link updated.", other: "Done: {count} links updated." },
   "file-ops.moveDonePartial": { one: "Done, but only one note was updated: see the list.", other: "Done, but only {count} notes were updated: see the list." },
   "file-ops.previewTitle": "Rename or move “{name}”?",

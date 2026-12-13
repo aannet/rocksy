@@ -242,7 +242,9 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
 
   /** Contract: writing is allowed under a registered vault or in a file opened explicitly, `.md` / `.markdown` only. */
   const canWrite = (abs: string) => !!vaultOf(abs) || opened.has(key(abs));
-  const writable = (abs: string) => canWrite(abs) && isMarkdownPath(abs) && !/[\\/]\.obsidian[\\/]/i.test(abs);
+  /** Contract (SV-2): no save into a dot entry of a registered vault (a component below the vault root starts with a dot). */
+  const dotEntryInVault = (abs: string) => !!vaultOf(abs)?.rel.split(/[\\/]/).some((c) => c.startsWith("."));
+  const writable = (abs: string) => canWrite(abs) && isMarkdownPath(abs) && !/[\\/]\.obsidian[\\/]/i.test(abs) && !dotEntryInVault(abs);
 
   function load(abs: string): MockFile | null {
     const k = key(abs);
@@ -957,6 +959,7 @@ export function createMock(params: URLSearchParams): { backend: Backend; control
       if (isNetworkPath(path) && !canWrite(path)) return fail("invalid", `network path refused: ${path}`, "network_path");
       if (!canWrite(path)) return fail("invalid", `writing not allowed (outside the registered vaults and the files opened by the user): ${path}`, "not_allowed");
       if (/[\\/]\.obsidian[\\/]/i.test(path)) return fail("invalid", `writing inside .obsidian is not allowed: ${path}`, "read_only");
+      if (dotEntryInVault(path)) return fail("invalid", `writing inside a dot entry of a vault is not allowed: ${path}`, "read_only");
       if (!isMarkdownPath(path)) return fail("invalid", `only .md and .markdown files can be saved, other files are read-only: ${path}`, "read_only");
       // A path moved away by a rename or move less than 60 s ago is not recreated, forced save or not.
       const moved = tombstones.get(key(path));

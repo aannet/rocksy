@@ -340,7 +340,7 @@ fn read_for_page(state: &AppState, path: &str) -> ApiResult<PageFile> {
     let read_only = {
         let policy = lock(&state.policy);
         policy.check_read(path, PathOrigin::Page)?;
-        !core::is_savable_name(Path::new(path)) || policy.check_write(path, PathOrigin::Page).is_err()
+        !core::is_savable_name(Path::new(path)) || policy.check_save(path).is_err()
     };
     let content = core::read_file(Path::new(path))?;
     lock(&state.watched).insert(content.path.clone(), Watched { mtime_ms: content.mtime_ms, misses: 0 });
@@ -396,12 +396,17 @@ fn save_file(
         // writes with no operation in between (RN-19). Taken before any other
         // lock; an apply holds it for writing without waiting on a save.
         let _no_move = state.moves.save_guard();
-        lock(&state.policy).check_write(&path, PathOrigin::Page)?;
+        lock(&state.policy).check_save(&path)?;
         let abs = absolute_string(Path::new(&path)).unwrap_or_else(|_| path.clone());
         // A path the app has just moved away is not recreated by a late
         // (even forced) autosave.
         state.tombstones.check_save(&abs)?;
-        let saved = core::save_file(Path::new(&path), &text, expected_mtime_ms)?;
+        // Rule 2 again on the place the write really reaches: a link of the
+        // vault must not lead a save into a dot entry (SV-2).
+        let dot_entry = |target: &Path| {
+            lock(&state.policy).is_dot_entry_in_vault(&target.to_string_lossy()).then_some(core::DOT_ENTRY_REFUSED)
+        };
+        let saved = core::save_file_guarded(Path::new(&path), &text, expected_mtime_ms, &dot_entry)?;
         // Everything below only happens after a successful save.
         // The watcher will report this write: it must not cost a listing.
         state.own_writes.record(&abs, saved.size, saved.mtime_ms, saved.created);

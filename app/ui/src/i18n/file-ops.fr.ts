@@ -68,6 +68,7 @@ const fr = {
   "file-ops.moveTooMany": "Opération trop grande (10 000 fichiers, 1 000 notes ou 20 000 liens au plus).",
   "file-ops.moveFailed": "Le renommage ou déplacement a échoué : {message}",
   "file-ops.moveUnsaved": "« {name} » n'est pas enregistré ou est en conflit : rien n'a été modifié.",
+  "file-ops.moveOccupied": "Un onglet ouvert, « {name} », occupe déjà ce chemin : fermez-le d'abord. Rien n'a été modifié.",
   "file-ops.moveDone": { one: "Fait : {count} lien mis à jour.", other: "Fait : {count} liens mis à jour." },
   "file-ops.moveDonePartial": { one: "Fait, mais {count} note seulement mise à jour : voir la liste.", other: "Fait, mais seulement {count} notes mises à jour : voir la liste." },
   "file-ops.previewTitle": "Renommer ou déplacer « {name} » ?",

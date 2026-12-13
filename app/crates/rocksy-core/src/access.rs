@@ -23,7 +23,7 @@
 
 use crate::atomic::write_data_file;
 use crate::error::{ApiError, ErrorCode, Result};
-use crate::paths::key_is_inside;
+use crate::paths::{key_is_inside, key_rel};
 use crate::session::Session;
 use crate::vaults::VaultRef;
 use serde::{Deserialize, Serialize};
@@ -158,6 +158,9 @@ impl Normalized {
         (dot > 0 && dot + 1 < name.len()).then(|| name[dot + 1..].to_lowercase())
     }
 }
+
+/// Why a save into a dot entry of a vault is refused.
+pub const DOT_ENTRY_REFUSED: &str = "writing inside a dot entry of a vault is not allowed";
 
 fn invalid(what: &str, raw: &str) -> ApiError {
     ApiError::invalid(format!("{what}: {raw}"))
@@ -505,6 +508,36 @@ impl AccessPolicy {
         ))
     }
 
+    /// Does `path` lie under a registered vault with a component below the
+    /// vault root that starts with a dot (`.obsidian`, `.trash`, `.git`,
+    /// `.hidden.md`)? Rule 2 of the project: the app never writes there.
+    /// A dot component above the vault root does not count, and a path
+    /// that cannot be interpreted or lies outside every vault is not one.
+    pub fn is_dot_entry_in_vault(&self, path: &str) -> bool {
+        let Ok(n) = normalize(path, self.style) else { return false };
+        let key = n.key();
+        let windows = self.style == PathStyle::Windows;
+        let sep = n.sep();
+        self.vaults
+            .iter()
+            .filter_map(|v| key_rel(&key, &v.key, windows))
+            .any(|below| below.split(sep).any(|component| component.starts_with('.')))
+    }
+
+    /// May the page save `path`? [`AccessPolicy::check_write`], and not a
+    /// dot entry of a registered vault ([`AccessPolicy::is_dot_entry_in_vault`]).
+    /// The extension and the `.canvas` rules, and the same dot rule on the
+    /// path once links are resolved, are checked by `save_file_guarded`.
+    ///
+    /// Errors: `invalid` (code `read_only` for a dot entry).
+    pub fn check_save(&self, path: &str) -> Result<()> {
+        self.check_write(path, PathOrigin::Page)?;
+        if self.is_dot_entry_in_vault(path) {
+            return Err(refused(ErrorCode::ReadOnly, DOT_ENTRY_REFUSED, path));
+        }
+        Ok(())
+    }
+
     /// Is `path` exactly the root of a registered vault? (`open_vault`,
     /// `build_tags`, `Session.activeVault`.)
     ///
@@ -834,6 +867,48 @@ mod tests {
         refused(p.check_read(r"D:\docs\..\secret.md", Page));
         refused(p.check_read(r"D:\docs2\a.md", Page));
         refused(p.check_read(r"D:\a.md", Page));
+    }
+
+    #[test]
+    fn a_save_into_a_dot_entry_of_a_vault_is_refused() {
+        let mut p = AccessPolicy::with_style(Windows, &[vault(r"C:\Users\me\.sync\Vault"), vault(r"D:\")]);
+        for ok in [
+            r"C:\Users\me\.sync\Vault\a.md",
+            r"C:\Users\me\.sync\Vault\sub\a.b.md",
+            r"D:\a.md",
+            r"D:\sub\note.md",
+        ] {
+            assert!(!p.is_dot_entry_in_vault(ok), "{ok}");
+            p.check_save(ok).unwrap();
+        }
+        for ko in [
+            r"C:\Users\me\.sync\Vault\.trash\old.md",
+            r"c:/users/ME/.sync/vault/.GIT/x.md",
+            r"\\?\C:\Users\me\.sync\Vault\sub\.cache\x.md",
+            r"C:\Users\me\.sync\Vault\.hidden.md",
+            r"C:\Users\me\.sync\Vault\.obsidian\x.md",
+            r"D:\.trash\old.md",
+            r"D:\.hidden.md",
+        ] {
+            assert!(p.is_dot_entry_in_vault(ko), "{ko}");
+            let e = p.check_save(ko).unwrap_err();
+            assert_eq!((e.kind, e.code), (ErrorKind::Invalid, Some(ErrorCode::ReadOnly)), "{ko}");
+            // Reading stays allowed: the document opens read-only.
+            p.check_read(ko, Page).unwrap();
+        }
+        // Outside every vault the rule does not apply: a file opened
+        // explicitly keeps its write access, whatever its name.
+        assert!(!p.is_dot_entry_in_vault(r"C:\Users\me\.sync\other\.x.md"));
+        p.allow_opened(r"E:\.notes\.draft.md").unwrap();
+        p.check_save(r"E:\.notes\.draft.md").unwrap();
+        // Opened explicitly, but inside a vault: still refused.
+        p.allow_opened(r"D:\.trash\old.md").unwrap();
+        assert!(p.check_save(r"D:\.trash\old.md").is_err());
+
+        let u = AccessPolicy::with_style(Unix, &[vault("/home/me/.local/v")]);
+        u.check_save("/home/me/.local/v/a.md").unwrap();
+        assert!(u.check_save("/home/me/.local/v/.trash/a.md").is_err());
+        assert!(u.check_save("/home/me/.local/v/a/.b.md").is_err());
     }
 
     #[test]

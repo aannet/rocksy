@@ -516,6 +516,17 @@ pub fn undo(ops_dir: &Path, guard: &VaultGuard, hooks: &mut dyn Hooks) -> Result
     let r = if back.is_ok() { "done" } else { "failed" };
     journal::append(&journal_path, &json!({ "undoMove": r }))?;
 
+    // The notes were restored where the item was; the outcome gives their
+    // paths after the run. A note inside the item went back with it.
+    if moved {
+        for note in &mut edited {
+            note.path = rebase(&note.path, &dest, &source);
+        }
+        for s in &mut skipped {
+            s.path = rebase(&s.path, &dest, &source);
+        }
+    }
+
     let mut outcome = Outcome {
         moved,
         source: dest,

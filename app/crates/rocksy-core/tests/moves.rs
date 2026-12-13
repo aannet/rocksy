@@ -593,6 +593,16 @@ fn apply_writes_a_journal_that_undo_reverses_byte_for_byte() {
     let back = v.undo().unwrap();
     assert!(back.moved && back.ended && back.skipped.is_empty(), "{back:?}");
     assert_eq!(back.edited.len(), 4);
+    // The outcome names the notes where they are after the undo (MV-18):
+    // those inside the item went back with it.
+    let mut restored: Vec<String> =
+        back.edited.iter().map(|n| n.path.strip_prefix(&v.roots).unwrap().to_string_lossy().replace('\\', "/")).collect();
+    restored.sort();
+    assert!(restored.contains(&"a/Note.md".to_string()) && restored.contains(&"y.md".to_string()), "{restored:?}");
+    assert!(!restored.iter().any(|p| p.starts_with("z/")), "{restored:?}");
+    for note in &back.edited {
+        assert_eq!(fs::read_to_string(&note.path).unwrap(), note.text, "{:?}", note.path);
+    }
     let now = v.fp();
     assert_eq!(now.keys().collect::<Vec<_>>(), before.keys().collect::<Vec<_>>());
     for (k, s) in &now {

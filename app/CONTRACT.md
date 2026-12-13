@@ -20,7 +20,7 @@ app/
 
 ## Hard rules
 
-- Never write into `.obsidian/`, into the content of a `.canvas`, or next to a file outside a vault. Writes into a vault: `save_file` on a `.md` or `.markdown` (atomic: temporary file in the same folder + rename; the temporary file starts with `.`, ends with `.rocksy-tmp` and is deleted on failure), and the file operations of the open vault (see "File operations"). Nothing in a vault is ever deleted permanently: a delete moves the item to the system trash, or is refused.
+- Never write into `.obsidian/` or another dot entry of a vault, into the content of a `.canvas`, or next to a file outside a vault. Writes into a vault: `save_file` on a `.md` or `.markdown` (atomic: temporary file in the same folder + rename; the temporary file starts with `.`, ends with `.rocksy-tmp` and is deleted on failure), and the file operations of the open vault (see "File operations"). Nothing in a vault is ever deleted permanently: a delete moves the item to the system trash, or is refused.
 - Only exception to the previous point: when a vault is opened (`open_vault`), Rocksy may delete its own orphaned atomic-write temporary files (name starting with `.` and ending with `.rocksy-tmp`), older than one hour, in the visible folders of the vault.
 - Rocksy's own data: never in the vault, never computed from the vault. Two folders (see "Application data"): the vault list and the session in the roaming data folder; derived and bulky data (tree snapshots, indexes) in the local data folder.
 - The web page is not trusted: every path it sends is checked by the backend (see "File access"), and no command lets it widen its own rights (see "What the page cannot do").
@@ -91,8 +91,8 @@ The backend keeps two lists, which the page cannot modify directly: the register
 - **Network paths** (`\\server\share`, `//server/share`, `\\?\UNC\…`) coming from the page: refused, unless it is exactly an explicitly opened file or a path under a vault registered on a share. Images and links of a note located on a network share are not loaded. Device paths (`\\.\…`, `\\?\Volume{…}`, `\??\…`) are always refused.
 - **Registering a vault** (`add_vault`) gives the page read and write access to the whole folder: the page therefore does not choose this folder. `add_vault` only accepts a folder returned by the native `pick_folder` dialog during the current session (list kept by the backend, bounded to 32 folders, not persisted), or an already registered vault (no new right). Only exception, for automated tests: in an isolated instance (`ROCKSY_DATA_DIR` set, hence decided by whoever launches the process and not by the page), `add_vault` accepts any folder.
 - Refusals are the `invalid` error: `read_file`, `save_file` for a path not allowed; `open_vault` and `build_tags` for a folder that is not a registered vault; `add_vault` for a folder not chosen in the dialog. Those the interface must recognise carry a `code` (see "Errors"). `set_session` returns no error: it removes what is not allowed.
-- `save_file` only accepts `.md` and `.markdown`; `.obsidian/` and `.canvas` remain forbidden, including through a link or a Windows short name.
-- `FileContent.readOnly` is true when `save_file` would be refused for this path (non-Markdown extension, or write not allowed). The interface then opens the document read-only: no editing, no autosave.
+- `save_file` only accepts `.md` and `.markdown`; `.obsidian/` and `.canvas` remain forbidden, including through a link or a Windows short name. Inside a registered vault, a path with a component below the vault root that starts with a dot (`.trash/x.md`, `.hidden.md`) is refused too, also through a link.
+- `FileContent.readOnly` is true when `save_file` would be refused for this path (non-Markdown extension, dot entry of a vault, or write not allowed). The interface then opens the document read-only: no editing, no autosave.
 - Open files are only watched (`file-changed`) if they are readable according to these rules: the backend never touches a path that is not allowed on behalf of the page.
 - `asset:` protocol (images): limited to registered vaults and to the folders of explicitly opened files; `.obsidian/` excluded; no network path (images of a vault placed on a network share are not displayed).
 
@@ -139,7 +139,7 @@ After `create_note` and `create_folder` the entry is in the tree only after the 
 | `too_large` | `invalid` | `read_file`: file larger than 50 MiB |
 | `network_path` | `invalid` | `read_file`, `save_file`: network path not allowed |
 | `not_allowed` | `invalid` | `read_file`, `save_file`: path outside the registered vaults and the opened files; `open_vault`, `build_tags`: folder that is not a registered vault; `add_vault`: folder not chosen in the dialog |
-| `read_only` | `invalid` | `save_file`: extension other than `.md`/`.markdown`, `.canvas`, `.obsidian/` |
+| `read_only` | `invalid` | `save_file`: extension other than `.md`/`.markdown`, `.canvas`, `.obsidian/`, dot entry of a vault |
 | `gone` | `conflict` | `save_file` with `expectedMtimeMs`: the file no longer exists on disk; `save_file` with or without it: the path was moved away by the app less than 60 s ago and does not exist |
 | `invalid_name` | `invalid` | file operations: the name breaks a rule of "Names", or the path is too long |
 | `exists` | `conflict` | file operations: an entry with this name (case-insensitive) is already in the destination folder |

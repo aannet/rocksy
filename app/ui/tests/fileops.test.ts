@@ -234,6 +234,36 @@ describe("rename and move: the sequence", () => {
     expect(t.control.saves.slice(saves).every((s) => s.expectedMtimeMs != null)).toBe(true);
   });
 
+  it("refuses a destination where a tab is still open, so its Recreate can never overwrite the moved note (RN-20)", async () => {
+    const t = await setup();
+    // A tab left for a note that another tool deleted: banner "deleted / Recreate".
+    const stale = await t.open("Notes/Lecture.md");
+    t.control.remove(t.abs("Notes/Lecture.md"));
+    stale.path = t.abs("Notes/Ancienne.md");
+    stale.name = "Ancienne";
+    stale.conflict = "deleted";
+    const moving = await t.open("Notes/Idées en vrac.md");
+    const result = await t.ops.rename(t.abs("Notes/Idées en vrac.md"), "Ancienne.md");
+    expect(result).toBeNull();
+    expect(t.toasts.at(-1)).toContain("Ancienne");
+    expect(t.control.calls).not.toContain("apply_plan");
+    expect(moving.path).toBe(t.abs("Notes/Idées en vrac.md"));
+    expect(t.text("Notes/Idées en vrac.md")).toBe(FILES["Notes/Idées en vrac.md"]);
+    expect(moving.suspended || stale.suspended).toBe(false);
+    // The same below a moved folder: a stale tab under the destination folder.
+    stale.path = t.abs("Archives/Projets/Vieux.md");
+    expect(await t.ops.move({ source: t.abs("Projets"), destParent: t.abs("Archives"), name: "Projets" })).toBeNull();
+    expect(t.control.calls).not.toContain("apply_plan");
+    // Once the tab is closed, the rename goes through.
+    t.docs.splice(t.docs.indexOf(stale), 1);
+    expect((await t.ops.rename(t.abs("Notes/Idées en vrac.md"), "Ancienne.md"))?.moved).toBe(true);
+    // A case-only rename is not stopped by the documents of the item itself.
+    await tick(60);
+    const cased = await t.ops.rename(t.abs("Notes/Ancienne.md"), "ANCIENNE.md");
+    expect(cased?.moved, t.toasts.at(-1)).toBe(true);
+    expect(moving.path).toBe(t.abs("Notes/ANCIENNE.md"));
+  });
+
   it("retargets the open documents of a moved folder and reloads the rewritten ones without the reloaded toast (RN-6, RN-7)", async () => {
     const t = await setup();
     const inside = await t.open("Projets/Plan.md");
